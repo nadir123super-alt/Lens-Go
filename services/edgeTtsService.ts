@@ -147,6 +147,34 @@ class EdgeTtsService {
   }
 
   /**
+   * 播放前将音频会话切换为「纯播放」模式。
+   *
+   * 关键修复：app/_layout.tsx 与 recordingService.forceSpeakerOutput() 会把全局音频会话
+   * 设为 allowsRecordingIOS: true（Android 上对应 MODE_IN_COMMUNICATION / PlayAndRecord）。
+   * 该模式会把音频路由到听筒，并可能静音 expo-speech 使用的媒体流（STREAM_MUSIC），
+   * 导致「点击没声音」。因此在每次 Speech.speak() 前，必须把会话切回纯播放模式。
+   */
+  private async preparePlaybackSession(): Promise<void> {
+    try {
+      const { Audio, InterruptionModeAndroid, InterruptionModeIOS } = await import('expo-av');
+      await Audio.setAudioModeAsync({
+        // ★ 关键：关闭录音模式，让系统走媒体播放通道（扬声器）
+        allowsRecordingIOS: false,
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: false,
+        shouldDuckAndroid: false,
+        playThroughEarpieceAndroid: false,
+        defaultToSpeaker: true,
+        interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+        interruptionModeIOS: InterruptionModeIOS.DuckOthers,
+      } as any);
+      console.log('[TTS] ✅ 音频会话已切换为纯播放模式 (Speaker)');
+    } catch (e: any) {
+      console.warn('[TTS] ⚠️ 切换播放音频会话失败:', e?.message);
+    }
+  }
+
+  /**
    * 使用系统 TTS 播放单段文本（核心方法）
    */
   async speak(options: TtsOptions): Promise<() => void> {
@@ -156,6 +184,9 @@ class EdgeTtsService {
 
     // 先停止上一段
     this.stop();
+
+    // ★ 关键修复：播放前切换为纯播放音频会话，避免被录音模式静音
+    await this.preparePlaybackSession();
 
     const token = ++this.playToken;
     this.isPlaying = true;

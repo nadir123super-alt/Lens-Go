@@ -142,17 +142,21 @@ export default function RootLayout() {
       (async () => {
         try {
           const { Audio, InterruptionModeAndroid, InterruptionModeIOS } = await import('expo-av');
+          // ★ 关键修复：默认使用「纯播放」模式（allowsRecordingIOS: false）。
+          // 若默认开启录音模式（Android 对应 MODE_IN_COMMUNICATION），会把音频路由到听筒
+          // 并静音 expo-speech 的媒体流，导致 TTS「点击没声音」。
+          // 录音场景由 recordingService.startRecording() 内部单独切换为录音模式。
           await Audio.setAudioModeAsync({
-            allowsRecordingIOS: true,
+            allowsRecordingIOS: false,
             playsInSilentModeIOS: true,
             staysActiveInBackground: false,
             shouldDuckAndroid: false,
             playThroughEarpieceAndroid: false,
             defaultToSpeaker: true,
-            interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-            interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+            interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+            interruptionModeIOS: InterruptionModeIOS.DuckOthers,
           } as any);
-          console.log('[RootLayout] ✅ 全局音频会话已初始化 (PlayAndRecord + Speaker)');
+          console.log('[RootLayout] ✅ 全局音频会话已初始化 (纯播放模式 + Speaker)');
 
           // 强制扬声器输出 + 打印音频路由状态
           const { forceSpeakerOutput, logAudioRouteStatus, initAudioEnhancements } = await import('@/services/recordingService');

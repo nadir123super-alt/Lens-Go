@@ -35,18 +35,21 @@ export const VOLUME_THRESHOLD_DB = -65;
  */
 export async function forceSpeakerOutput(): Promise<void> {
   try {
-    // iOS: 通过 Audio.setAudioModeAsync 设置 defaultToSpeaker
+    // ★ 关键修复：此处用于「TTS 播放前」确保扬声器输出，必须使用纯播放模式。
+    // 若设为 allowsRecordingIOS: true（Android 对应 MODE_IN_COMMUNICATION），
+    // 会把音频路由到听筒并静音 expo-speech 的媒体流，导致「点击没声音」。
+    // 录音场景由 startRecording() 内部单独切换为录音模式，不受此处影响。
     await Audio.setAudioModeAsync({
-      allowsRecordingIOS: true,
+      allowsRecordingIOS: false,
       playsInSilentModeIOS: true,
       staysActiveInBackground: false,
       shouldDuckAndroid: false,
       defaultToSpeaker: true,
-      interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-      interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+      interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+      interruptionModeIOS: InterruptionModeIOS.DuckOthers,
       playThroughEarpieceAndroid: false,
     } as any);
-    console.log('[forceSpeakerOutput] ✅ Audio.setAudioModeAsync (Speaker)');
+    console.log('[forceSpeakerOutput] ✅ Audio.setAudioModeAsync (Speaker / 纯播放模式)');
   } catch (e: any) {
     console.warn('[forceSpeakerOutput] ⚠️ setAudioModeAsync 失败:', e?.message);
   }
