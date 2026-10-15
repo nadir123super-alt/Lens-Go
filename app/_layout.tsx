@@ -12,6 +12,7 @@ import AppLogo from '@/components/AppLogo';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/services/AuthContext';
 import { initDictionary } from '@/services/dictionaryService';
+import { initExamples } from '@/services/exampleService';
 import { PracticeProvider } from '@/services/practiceContext';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -171,6 +172,9 @@ export default function RootLayout() {
 
       // 初始化词典（异步，不阻塞 UI）
       initDictionary();
+
+      // 初始化本地例句库（Tatoeba 英中对照，异步，不阻塞 UI）
+      initExamples();
 
       // 初始化语音偏好设置（加载语速到内存缓存）
       (async () => {

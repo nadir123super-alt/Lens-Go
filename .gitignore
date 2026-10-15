@@ -50,3 +50,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Tatoeba 原始语料（体积大，仅用于本地构建 assets/examples.db）
+/tatoeba/

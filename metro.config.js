@@ -15,7 +15,7 @@ if (isWeb) {
   // The web build never uses the dictionary (guarded by Platform.OS === 'web').
   const defaultResolver = config.resolver.resolveRequest;
   config.resolver.resolveRequest = (context, moduleName, platform) => {
-    if (moduleName.includes('dictionary.db')) {
+    if (moduleName.includes('dictionary.db') || moduleName.includes('examples.db')) {
       return { type: 'empty' };
     }
     if (defaultResolver) {

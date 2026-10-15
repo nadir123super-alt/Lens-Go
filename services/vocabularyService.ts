@@ -16,6 +16,7 @@
  *   校验不通过则抛出错误，防止脏数据写入
  */
 import { fetchPhrasesForObject } from './aiService';
+import { findExamples } from './exampleService';
 import { supabase } from './supabaseClient';
 
 // AI API Key（从环境变量读取 - 文字任务使用 DeepSeek）
@@ -373,6 +374,25 @@ async function ensurePhrases(
   if (bankResult && bankResult.phrases) {
     console.log(`📤 [vocabularyService] 从 ${source === 'search' ? 'search_word_bank' : 'shared_word_bank'} 获取例句: ${word}`);
     return bankResult.phrases;
+  }
+
+  // 步骤 2.5：词库未命中 → 查询本地例句库（Tatoeba 英中对照，毫秒级，避免调用 AI）
+  // 仅拍照识别场景启用（search 场景保持原有「词库 → AI」逻辑不变）
+  if (source === 'camera') {
+    try {
+      const localExamples = await findExamples(word, 2);
+      if (localExamples.length >= 2) {
+        const phrasesFromDict = localExamples.map(ex => ({ e: ex.en, c: ex.cn }));
+        console.log(`📖 [vocabularyService] 从本地例句库获取例句: ${word} (${phrasesFromDict.length} 条)`);
+        // 异步写回共享词库，下次可直接命中词库（不阻塞主流程）
+        if (translation) {
+          asyncWriteSharedWordBank(word, translation, phrasesFromDict);
+        }
+        return phrasesFromDict;
+      }
+    } catch (e: any) {
+      console.warn(`⚠️ [vocabularyService] 本地例句库查询失败，继续走 AI: ${e?.message || e}`);
+    }
   }
 
   // 步骤 3：词库未命中，调用 AI 生成（带重试机制）
