@@ -260,9 +260,10 @@ function rowToVocabEntry(row: NotebookRow): VocabEntry {
   return {
     id: row.id,
     word: row.word,
-    translation: row.translation || '',
+    translation: sanitizeSentence(row.translation || ''),
     usage: row.usage || '',
-    phrases,
+    // 兜底清洗：历史数据可能残留下划线等标记符号，读取时统一清除
+    phrases: sanitizePhrases(phrases),
     imagePath: row.image_path || '',
     source: (row.source === 'camera' ? 'camera' : 'search') as 'camera' | 'search',
     timestamp: new Date(row.created_at).getTime(),

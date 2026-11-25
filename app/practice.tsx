@@ -68,6 +68,7 @@ import {
 
 import edgeTtsService from '@/services/edgeTtsService';
 import { recordLearningActivity } from '@/services/studyStatsService';
+import { sanitizeSentence } from '@/services/textCleaner';
 import { destroyTTS, initTTS, stopTTS } from '@/services/ttsService';
 
 type Phase =
@@ -1077,7 +1078,7 @@ export default function PracticeScreen() {
                   </View>
                 );
               })()}
-              <Text style={styles.sentenceTransText}>{current?.phrases?.[0]?.c}</Text>
+              <Text style={styles.sentenceTransText}>{sanitizeSentence(current?.phrases?.[0]?.c || '')}</Text>
               {sentenceScoreLabel !== null && (
                 <View style={styles.scoreBadgeContainer}>
                   <View style={styles.scoreBadge}>
