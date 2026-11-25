@@ -22,6 +22,7 @@
  *   - 提取 [计] [医] [法] 等领域标签
  */
 import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
+import { sanitizeSentence } from '@/services/textCleaner';
 import { isWordFavorited, toggleFavorite } from '@/services/vocabularyService';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -198,44 +199,15 @@ function FieldTag({ tag }: { tag: string }) {
   );
 }
 
-const DashedWords = ({text, style}: {text: string; style?: any}) => {
-  const cleanedText = text.replace(/_/g, '').trim().replace(/\s+/g, ' ');
-  let words = cleanedText.split(' ');
-  if (words.length === 1 && cleanedText.length > 1) {
-    words = cleanedText.split('');
-  }
-  const borderColor = 'rgba(255, 255, 255, 0.3)';
-
-  const isPunctuationOnly = (word: string) => /^[。,.!?？！，]+$/.test(word);
-
-  return (
-    <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', width: '100%'}}>
-      {words.map((word, i) => {
-        const hasBorder = !isPunctuationOnly(word);
-        return (
-          <View
-            key={i}
-            style={{
-              alignSelf: 'flex-start',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 20,
-              paddingBottom: hasBorder ? 0 : 0,
-              marginRight: 10,
-              marginBottom: 8,
-              ...(hasBorder && {
-                borderBottomWidth: 1.5,
-                borderStyle: 'solid',
-                borderBottomColor: borderColor,
-              }),
-            }}
-          >
-            <Text style={[style, {textAlign: 'center'}]}>{word}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
+/**
+ * 例句文本渲染
+ * 注意：例句一律不带下划线（不做逐词 borderBottom 渲染），仅做纯文本展示；
+ * 下划线等标记符号已在数据源头（textCleaner.sanitizeSentence）清除。
+ */
+const PlainSentence = ({text, style}: {text: string; style?: any}) => {
+  const cleanedText = sanitizeSentence(text);
+  if (!cleanedText) return null;
+  return <Text style={style}>{cleanedText}</Text>;
 };
 
 export default function WordDetailScreen() {
@@ -465,8 +437,8 @@ export default function WordDetailScreen() {
                     <Feather name="volume-2" size={16} color={ANCHOR} />
                   </TouchableOpacity>
                 </View>
-                <DashedWords text={p.e} style={styles.exampleEn} />
-                <DashedWords text={p.c} style={styles.exampleCn} />
+                <PlainSentence text={p.e} style={styles.exampleEn} />
+                <PlainSentence text={p.c} style={styles.exampleCn} />
               </View>
             ))}
           </View>

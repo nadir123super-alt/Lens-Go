@@ -17,6 +17,7 @@ import { analyzeCroppedPatch, analyzeImage, fetchPhrasesForObject, fetchWordDeta
 import { detector } from '@/services/realtimeDetection';
 import { evaluateRecording, requestAudioPermission, startRecording, stopRecording } from '@/services/recordingService';
 import { recordLearningActivity } from '@/services/studyStatsService';
+import { sanitizeSentence } from '@/services/textCleaner';
 import { autoAddVocabulary, getVocabulary, VocabEntry } from '@/services/vocabularyService';
 import { Feather } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -26,20 +27,20 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    Linking,
-    Modal,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { PinchGestureHandler, State } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -93,44 +94,15 @@ const DETECTION_INTERVAL = 200;
 const CROP_SIZE = 300;
 const { width: SCREEN_W } = Dimensions.get('window');
 
-const DashedWords = ({text, style}: {text: string; style?: any}) => {
-  const cleanedText = text.replace(/_/g, '').trim().replace(/\s+/g, ' ');
-  let words = cleanedText.split(' ');
-  if (words.length === 1 && cleanedText.length > 1) {
-    words = cleanedText.split('');
-  }
-  const borderColor = 'rgba(255, 255, 255, 0.3)';
-
-  const isPunctuationOnly = (word: string) => /^[。,.!?？！，]+$/.test(word);
-
-  return (
-    <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', width: '100%'}}>
-      {words.map((word, i) => {
-        const hasBorder = !isPunctuationOnly(word);
-        return (
-          <View
-            key={i}
-            style={{
-              alignSelf: 'flex-start',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 20,
-              paddingBottom: hasBorder ? 0 : 0,
-              marginRight: 10,
-              marginBottom: 8,
-              ...(hasBorder && {
-                borderBottomWidth: 1.5,
-                borderStyle: 'solid',
-                borderBottomColor: borderColor,
-              }),
-            }}
-          >
-            <Text style={[style, {textAlign: 'center'}]}>{word}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
+/**
+ * 例句文本渲染
+ * 注意：拍照识别的例句一律不带下划线（不做逐词 borderBottom 渲染），
+ * 仅做纯文本展示；下划线等标记符号已在数据源头（textCleaner.sanitizeSentence）清除。
+ */
+const PlainSentence = ({text, style}: {text: string; style?: any}) => {
+  const cleanedText = sanitizeSentence(text);
+  if (!cleanedText) return null;
+  return <Text style={style}>{cleanedText}</Text>;
 };
 
 let globalRequestId = 0;
@@ -1123,8 +1095,8 @@ function DetailCard({
                       <Text style={styles.exampleNumText}>{idx + 1}</Text>
                     </View>
                   </View>
-                  <DashedWords text={phrase.e} style={styles.phraseEn} />
-                  <DashedWords text={phrase.c} style={styles.phraseCn} />
+                  <PlainSentence text={phrase.e} style={styles.phraseEn} />
+                  <PlainSentence text={phrase.c} style={styles.phraseCn} />
                 </View>
                 {/* 🔊 播放按钮：点击 TTS 朗读例句，无录音/评测 */}
                 <TouchableOpacity

@@ -31,3 +31,51 @@ export function cleanTextForSpeech(text: string): string {
     // 首尾去空格
     .trim();
 }
+
+/**
+ * 清洗「例句/翻译」文本 —— 用于数据入库与 UI 展示的源头治理
+ *
+ * 与 cleanTextForSpeech 的区别：
+ *   - 下划线直接删除（而不是替换为空格），避免出现 "I _like_ it" → "I  like  it" 的多余空格
+ *   - 同时清理其它常见的填空/占位符号（* ~ ` 以及连续的点）
+ *   - 合并多余空格、修正标点前的空格
+ *
+ * 目标：任何进入数据库 / 进入 UI 的例句，都不允许携带下划线等标记符号。
+ *
+ * @param text 原始文本（AI 返回、词库返回、本地例句库返回）
+ * @returns 清洗后的纯文本
+ */
+export function sanitizeSentence(text: string): string {
+  if (!text || typeof text !== 'string') return '';
+
+  return text
+    // 下划线（含连续下划线）直接删除
+    .replace(/_+/g, '')
+    // 其它填空/强调占位符号删除
+    .replace(/[*~`]+/g, '')
+    // 连续 3 个及以上的点（省略号占位）压缩为单个省略号
+    .replace(/\.{3,}/g, '...')
+    // 全角/半角空白统一为普通空格
+    .replace(/[\u00A0\u3000]/g, ' ')
+    // 连续空格合并
+    .replace(/\s+/g, ' ')
+    // 标点前多余空格
+    .replace(/\s+([,.!?;:，。！？；：])/g, '$1')
+    // 首尾去空格
+    .trim();
+}
+
+/**
+ * 批量清洗例句数组（e=英文，c=中文）
+ * 任一条清洗后为空则丢弃该条，保证不写入脏数据
+ */
+export function sanitizePhrases<T extends { e: string; c: string }>(phrases: T[]): T[] {
+  if (!Array.isArray(phrases)) return [];
+  return phrases
+    .map((p) => ({
+      ...p,
+      e: sanitizeSentence(p?.e),
+      c: sanitizeSentence(p?.c),
+    }))
+    .filter((p) => p.e.length > 0 && p.c.length > 0);
+}

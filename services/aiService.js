@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { sanitizeSentence } from './textCleaner';
 
 const ZHIPU_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const DEEPSEEK_API_URL = 'https://api.deepseek.com/v1/chat/completions';
@@ -140,6 +141,7 @@ export async function analyzeCroppedPatch(croppedBase64, apiKey) {
             '⚠️ 关键约束：每个 en 字段必须且只能包含一个完整的英语句子。严禁将两个或多个句子合并到一个 en 字段中，只能有一个句号或感叹号或问号。\n' +
             '⚠️ 每个 cn 字段也必须且只能包含一个完整的中文句子，只能有一个句号或感叹号或问号。\n' +
             '⚠️ 严格禁止：不得使用任何表情符号（emoji）、颜文字或特殊符号。只返回纯文本内容。\n' +
+            '⚠️ 严格禁止：英文例句和中文翻译中绝对不允许出现下划线 "_"、星号 "*"、波浪号 "~" 等任何标记符号，也不允许用下划线强调单词。\n' +
             '你必须且只能返回如下固定 JSON 格式（不要任何 Markdown 标记或额外文字）：\n' +
             '{"word":"lamp","translation":"台灯","examples":[{"en":"Could you turn on the lamp?","cn":"你能把台灯打开吗？"},{"en":"This lamp gives such a warm and cozy glow.","cn":"这盏灯发出温暖舒适的光。"}]}\n' +
             '请确保 JSON 结构完整，必须以 } 结尾。\n' +
@@ -203,12 +205,18 @@ export async function analyzeCroppedPatch(croppedBase64, apiKey) {
     const parsed = safeParseJson(jsonString);
     // 兼容新旧格式：优先解析 word/translation/examples，兼容 l/t/phrases
     if (parsed.word && parsed.translation && Array.isArray(parsed.examples)) {
-      return { word: parsed.word, translation: parsed.translation, examples: parsed.examples };
+      // 源头清洗：例句一律去除下划线等标记符号
+      const cleanExamples = parsed.examples
+        .map((ex) => ({ en: sanitizeSentence(ex?.en), cn: sanitizeSentence(ex?.cn) }))
+        .filter((ex) => ex.en.length > 0 && ex.cn.length > 0);
+      return { word: parsed.word, translation: sanitizeSentence(parsed.translation), examples: cleanExamples };
     }
     // 兼容旧格式老数据
     if (parsed.l && parsed.t && Array.isArray(parsed.phrases)) {
-      const oldExamples = parsed.phrases.map((p) => ({ en: p.e, cn: p.c }));
-      return { word: parsed.l, translation: parsed.t, examples: oldExamples };
+      const oldExamples = parsed.phrases
+        .map((p) => ({ en: sanitizeSentence(p.e), cn: sanitizeSentence(p.c) }))
+        .filter((ex) => ex.en.length > 0 && ex.cn.length > 0);
+      return { word: parsed.l, translation: sanitizeSentence(parsed.t), examples: oldExamples };
     }
     throw new Error('返回数据缺少必要字段（word + translation + examples 或 l + t + phrases）');
   } catch (parseError) {
@@ -462,6 +470,7 @@ async function generatePhrasesWithAI(label, apiKey) {
         `请针对这个单词给出 2 个短小地道的英语口语例句，并带中文翻译。严禁任何开场白，直接返回纯 JSON。\n` +
         `使用极简字段名：e 表示英文，c 表示中文。\n` +
         `生成的英文例句单词之间保持正常空格。\n` +
+        `⚠️ 严格禁止：英文例句和中文翻译中绝对不允许出现下划线 "_"、星号 "*"、波浪号 "~" 等任何标记符号，也不允许用下划线强调单词。\n` +
         `关键要求：生成的中文翻译必须根据语义词组使用空格进行分隔。例如：不要输出'他正在吃苹果'，必须输出'他 正在 吃 苹果'。\n` +
         `在生成中文翻译时，请按自然的语义词组（而不是单个汉字）进行空格分隔。例如：输出'煎鱼 的 时候 记得 打开 抽油烟机'，而不是'煎 鱼 的 时 候...'。\n` +
         `确保专有名词（如'抽油烟机'、'冰箱'）作为一个整体词块，中间不要加空格。\n` +
@@ -525,8 +534,11 @@ async function generatePhrasesWithAI(label, apiKey) {
   if (parsed.phrases.length < 2) {
     throw new Error(`AI 返回例句不足（仅返回 ${parsed.phrases.length} 条，需要至少 2 条）`);
   }
-  
-  return parsed.phrases;
+
+  // 源头清洗：例句一律去除下划线等标记符号
+  return parsed.phrases
+    .map((p) => ({ e: sanitizeSentence(p?.e), c: sanitizeSentence(p?.c) }))
+    .filter((p) => p.e.length > 0 && p.c.length > 0);
 }
 
 /**
@@ -556,6 +568,7 @@ export async function searchWordDefinition(word, apiKey) {
         `2. 词性及详细用法说明\n` +
         `3. 3个不同语境下的地道例句\n` +
         `使用极简字段名：l 表示英文名，t 表示中文翻译，pos 表示词性，usage 表示用法说明，examples 为例句数组（每个例句 e 表示英文，c 表示中文）。\n` +
+        `⚠️ 严格禁止：英文例句和中文翻译中绝对不允许出现下划线 "_"、星号 "*"、波浪号 "~" 等任何标记符号，也不允许用下划线强调单词。\n` +
         `⚠️ 关键约束：每个 e 字段必须且只能包含一个完整的英语句子。严禁将两个或多个句子合并到一个 e 字段中，只能有一个句号或感叹号或问号。\n` +
         `⚠️ 每个 c 字段也必须且只能包含一个完整的中文句子，只能有一个句号或感叹号或问号。\n` +
         `必须且只能返回纯 JSON（不要 Markdown 标记），结构如下：\n` +
@@ -614,12 +627,16 @@ export async function searchWordDefinition(word, apiKey) {
       throw new Error('返回数据缺少必要字段（l, t, examples）');
     }
     // 兼容旧版 phrases 字段
+    const rawExamples = parsed.examples || parsed.phrases || [];
     return {
       l: parsed.l,
-      t: parsed.t,
+      t: sanitizeSentence(parsed.t),
       pos: parsed.pos || '',
       usage: parsed.usage || '',
-      examples: parsed.examples || parsed.phrases || [],
+      // 源头清洗：例句一律去除下划线等标记符号
+      examples: rawExamples
+        .map((ex) => ({ e: sanitizeSentence(ex?.e), c: sanitizeSentence(ex?.c) }))
+        .filter((ex) => ex.e.length > 0 && ex.c.length > 0),
     };
   } catch (parseError) {
     console.error('=== 查词返回原始内容 ===');
@@ -863,6 +880,7 @@ async function callAiForWordDetails(word, apiKey) {
         `⚠️ 关键约束：每个英文例句必须且只能包含一个完整的英语句子。严禁将两个或多个句子合并到一个英文例句中，只能有一个句号或感叹号或问号。\n` +
         `⚠️ 每个中文翻译也必须且只能包含一个完整的中文句子，只能有一个句号或感叹号或问号。\n` +
         `⚠️ 严格禁止：不得使用任何表情符号（emoji）、颜文字或特殊符号。只返回纯文本内容。\n` +
+        `⚠️ 严格禁止：英文例句和中文翻译中绝对不允许出现下划线 "_"、星号 "*"、波浪号 "~" 等任何标记符号，也不允许用下划线强调单词。\n` +
         `⚠️ 重要：You MUST return exactly 2 example sentences for each word in JSON format. If you cannot provide them, return an error instead of an empty field.（你必须为每个单词返回准确的 2 个例句。如果无法提供，请返回错误而不是空字段。）\n` +
         `必须返回纯 JSON 格式（不要任何 Markdown 标记或额外文字）：\n` +
         `{\n` +
@@ -939,11 +957,12 @@ async function callAiForWordDetails(word, apiKey) {
 
   return {
     word: parsed.word,
-    definition: parsed.definition,
-    example_en_1: parsed.example_en_1 || '',
-    example_cn_1: parsed.example_cn_1 || '',
-    example_en_2: parsed.example_en_2 || '',
-    example_cn_2: parsed.example_cn_2 || '',
+    definition: sanitizeSentence(parsed.definition),
+    // 源头清洗：例句一律去除下划线等标记符号
+    example_en_1: sanitizeSentence(parsed.example_en_1 || ''),
+    example_cn_1: sanitizeSentence(parsed.example_cn_1 || ''),
+    example_en_2: sanitizeSentence(parsed.example_en_2 || ''),
+    example_cn_2: sanitizeSentence(parsed.example_cn_2 || ''),
   };
 }
 

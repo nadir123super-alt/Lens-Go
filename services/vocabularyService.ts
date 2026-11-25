@@ -18,6 +18,7 @@
 import { fetchPhrasesForObject } from './aiService';
 import { findExamples } from './exampleService';
 import { supabase } from './supabaseClient';
+import { sanitizePhrases, sanitizeSentence } from './textCleaner';
 
 // AI API Key（从环境变量读取 - 文字任务使用 DeepSeek）
 const API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || '';
@@ -355,9 +356,9 @@ async function ensurePhrases(
   source: 'search' | 'camera' = 'search',
   translation?: string
 ): Promise<Array<{ e: string; c: string }>> {
-  // 如果已有足够例句，直接返回
+  // 如果已有足够例句，直接返回（源头清洗：一律去除下划线等标记符号）
   if (phrases && phrases.length >= 2) {
-    return phrases;
+    return sanitizePhrases(phrases);
   }
 
   // 步骤 1：优先查询对应来源的共享词库（性能优化：查询共享库在调用 AI 之前）
@@ -373,7 +374,7 @@ async function ensurePhrases(
   // 步骤 2：词库命中处理（已保证有完整两条例句）
   if (bankResult && bankResult.phrases) {
     console.log(`📤 [vocabularyService] 从 ${source === 'search' ? 'search_word_bank' : 'shared_word_bank'} 获取例句: ${word}`);
-    return bankResult.phrases;
+    return sanitizePhrases(bankResult.phrases);
   }
 
   // 步骤 2.5：词库未命中 → 查询本地例句库（Tatoeba 英中对照，毫秒级，避免调用 AI）
@@ -382,7 +383,7 @@ async function ensurePhrases(
     try {
       const localExamples = await findExamples(word, 2);
       if (localExamples.length >= 2) {
-        const phrasesFromDict = localExamples.map(ex => ({ e: ex.en, c: ex.cn }));
+        const phrasesFromDict = sanitizePhrases(localExamples.map(ex => ({ e: ex.en, c: ex.cn })));
         console.log(`📖 [vocabularyService] 从本地例句库获取例句: ${word} (${phrasesFromDict.length} 条)`);
         // 异步写回共享词库，下次可直接命中词库（不阻塞主流程）
         if (translation) {
@@ -402,7 +403,7 @@ async function ensurePhrases(
   console.log(`📝 [vocabularyService] 为 "${word}" 通过 AI 生成 ${generatedPhrases.length} 个例句`);
 
   // 确保至少有两条例句
-  const finalPhrases = generatedPhrases.slice(0, 2);
+  const finalPhrases = sanitizePhrases(generatedPhrases.slice(0, 2));
   if (finalPhrases.length < 2) {
     throw new Error(`AI 返回例句不足（仅返回 ${finalPhrases.length} 条，需要至少 2 条）`);
   }
@@ -471,7 +472,7 @@ export async function addVocabulary(
     .insert({
       user_id: userId,
       word: normalizedWord,
-      translation,
+      translation: sanitizeSentence(translation),
       usage: usage || '',
       phrases: JSON.stringify(finalPhrases),
       image_path: imagePath || '',
@@ -540,7 +541,7 @@ export async function autoAddVocabulary(
     .insert({
       user_id: userId,
       word: normalizedWord,
-      translation,
+      translation: sanitizeSentence(translation),
       usage: usage || '',
       phrases: JSON.stringify(finalPhrases),
       image_path: imagePath || '',

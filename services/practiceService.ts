@@ -20,6 +20,7 @@
  *   - getPendingScores()/clearPendingScores(): evaluation-summary.tsx 读取/清除
  */
 import { evaluateWithISE } from './iflytekService';
+import { sanitizeSentence } from './textCleaner';
 import { getVocabulary, updateMastery, updateSentenceMastery, VocabEntry } from './vocabularyService';
 
 export interface CardScore {
@@ -137,7 +138,8 @@ export function skipCard(session: PracticeSession): PracticeSession {
 export function getCurrentSentence(session: PracticeSession): string {
   const word = getCurrentWord(session);
   if (word?.phrases && word.phrases.length > 0) {
-    return word.phrases[0].e;
+    // 兜底清洗：历史数据可能残留下划线，展示/朗读/评测前统一去除
+    return sanitizeSentence(word.phrases[0].e);
   }
   return '';
 }
