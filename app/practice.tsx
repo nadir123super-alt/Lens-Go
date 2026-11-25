@@ -498,6 +498,12 @@ export default function PracticeScreen() {
 
   // ===== 听音（用户点击）=====
   const handlePlaySound = useCallback(() => {
+    // ★ 互斥保护：录音中禁止播放原声，避免麦克风与扬声器冲突
+    if (phase === 'recording') {
+      console.log('[practice] 录音中，忽略听音请求');
+      return;
+    }
+
     const w = getCurrentWord(session!);
     if (!w) return;
 
@@ -1089,8 +1095,12 @@ export default function PracticeScreen() {
             </Animated.View>
           )}
 
-          {/* ---- 发音按钮 ---- */}
-          <TouchableOpacity style={styles.soundBtn} onPress={handlePlaySound}>
+          {/* ---- 发音按钮（录音中禁用，避免与麦克风冲突）---- */}
+          <TouchableOpacity
+            style={[styles.soundBtn, phase === 'recording' && { opacity: 0.35 }]}
+            onPress={handlePlaySound}
+            disabled={phase === 'recording'}
+          >
             <Feather name="volume-2" size={28} color={ANCHOR} />
             <Text style={styles.soundBtnText}>听{isWordStage ? '单词' : '例句'}音</Text>
           </TouchableOpacity>

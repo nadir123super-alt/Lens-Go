@@ -36,6 +36,11 @@ const DEFAULT_USER_ID = 'default_user';
  * 如果未登录则使用默认 ID，防止写入脏数据
  */
 async function getCurrentUserId(): Promise<string> {
+  // ★ 性能优化：优先读本地 session（无网络往返）
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user?.id) {
+    return session.user.id;
+  }
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
     console.warn('⚠️ [studyStats] getCurrentUserId: 用户未登录，使用默认ID');

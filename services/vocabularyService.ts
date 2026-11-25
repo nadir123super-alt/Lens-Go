@@ -23,6 +23,19 @@ import { sanitizePhrases, sanitizeSentence } from './textCleaner';
 // AI API Key（从环境变量读取 - 文字任务使用 DeepSeek）
 const API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || '';
 
+// ─── 生词本内存缓存 ──────────────────────────────────────────
+// ★ 性能优化：避免每次进入页面都发起网络请求（GFW 下极慢）。
+// 缓存 30 秒，任何写操作（增删改）都会主动失效，保证数据一致性。
+let _vocabCache: VocabEntry[] | null = null;
+let _vocabCacheAt = 0;
+const VOCAB_CACHE_TTL_MS = 30_000;
+
+/** 主动失效缓存（写操作后调用） */
+export function invalidateVocabularyCache(): void {
+  _vocabCache = null;
+  _vocabCacheAt = 0;
+}
+
 // ─── 共享词库操作函数 ─────────────────────────────────────────
 
 /**
@@ -235,8 +248,17 @@ interface NotebookRow {
 /**
  * 获取当前登录用户的 ID
  * 如果未登录则抛出错误
+ *
+ * ★ 性能优化：优先读本地 session（纯本地，无网络往返），
+ * 避免每次 CRUD 都调用 getUser() 触发一次网络请求（GFW 下极慢）。
+ * 仅当本地无 session 时才回退到 getUser()。
  */
 async function getCurrentUserId(): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user?.id) {
+    return session.user.id;
+  }
+  // 本地无 session 时兜底（极少发生）
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     throw new Error('用户未登录，请先登录');
@@ -321,6 +343,10 @@ export function isDataComplete(data: {
  * 从 Supabase 加载当前用户的所有生词
  */
 async function loadAll(): Promise<VocabEntry[]> {
+  // ★ 命中缓存（30 秒内）直接返回，避免重复网络请求
+  if (_vocabCache && Date.now() - _vocabCacheAt < VOCAB_CACHE_TTL_MS) {
+    return _vocabCache;
+  }
   try {
     const userId = await getCurrentUserId();
     const { data, error } = await supabase
@@ -331,13 +357,17 @@ async function loadAll(): Promise<VocabEntry[]> {
 
     if (error) {
       console.warn('[vocabularyService] loadAll 查询失败:', error.message);
-      return [];
+      // 查询失败时若有旧缓存，返回旧缓存（避免页面空白）
+      return _vocabCache || [];
     }
 
-    return (data || []).map((row: any) => rowToVocabEntry(row as NotebookRow));
+    const result = (data || []).map((row: any) => rowToVocabEntry(row as NotebookRow));
+    _vocabCache = result;
+    _vocabCacheAt = Date.now();
+    return result;
   } catch (err: any) {
     console.warn('[vocabularyService] loadAll 异常:', err?.message || err);
-    return [];
+    return _vocabCache || [];
   }
 }
 
@@ -485,6 +515,7 @@ export async function addVocabulary(
     throw new Error(`保存失败: ${error.message}`);
   }
 
+  invalidateVocabularyCache();
   console.log(`📝 [addVocabulary] 已保存: ${word} (source: ${source})`);
   return 'saved';
 }
@@ -554,6 +585,7 @@ export async function autoAddVocabulary(
     throw new Error(`保存失败: ${error.message}`);
   }
 
+  invalidateVocabularyCache();
   console.log('📝 [autoAddVocabulary] 写入完成，返回 saved');
   return 'saved';
 }
@@ -726,6 +758,8 @@ export async function removeVocabularyByWordAndSource(word: string, source: 'cam
 
     if (error) {
       console.error(`❌ [removeVocabularyByWordAndSource] 删除失败: ${word} (${source})`, error.message);
+    } else {
+      invalidateVocabularyCache();
     }
   } catch (err: any) {
     console.warn('[removeVocabularyByWordAndSource] 异常:', err?.message || err);
@@ -747,6 +781,8 @@ export async function removeVocabularyByWord(word: string): Promise<void> {
 
     if (error) {
       console.error(`❌ [removeVocabularyByWord] 删除失败: ${word}`, error.message);
+    } else {
+      invalidateVocabularyCache();
     }
   } catch (err: any) {
     console.warn('[removeVocabularyByWord] 异常:', err?.message || err);
@@ -774,6 +810,8 @@ export async function removeVocabulary(id: string): Promise<void> {
 
     if (error) {
       console.error(`❌ [removeVocabulary] 删除失败: ${id}`, error.message);
+    } else {
+      invalidateVocabularyCache();
     }
   } catch (err: any) {
     console.warn('[removeVocabulary] 异常:', err?.message || err);
@@ -812,6 +850,8 @@ export async function updateSentenceMastery(id: string, score: number, sentenceT
 
     if (error) {
       console.warn('[vocabularyService] updateSentenceMastery 失败:', error.message);
+    } else {
+      invalidateVocabularyCache();
     }
   } catch (err: any) {
     console.warn('[vocabularyService] updateSentenceMastery 异常:', err?.message || err);
@@ -847,6 +887,8 @@ export async function updateMastery(id: string, score: number): Promise<void> {
 
     if (error) {
       console.warn('[vocabularyService] updateMastery 失败:', error.message);
+    } else {
+      invalidateVocabularyCache();
     }
   } catch (err: any) {
     console.warn('[vocabularyService] updateMastery 异常:', err?.message || err);
@@ -868,6 +910,7 @@ export async function clearVocabulary(): Promise<void> {
       console.error('❌ [clearVocabulary] 清空失败:', error.message);
       throw new Error(`清空失败: ${error.message}`);
     }
+    invalidateVocabularyCache();
     console.log('📝 [clearVocabulary] 已清空所有生词');
   } catch (err: any) {
     console.warn('[clearVocabulary] 异常:', err?.message || err);

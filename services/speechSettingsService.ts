@@ -57,6 +57,9 @@ export function setAiConversationRate(rate: number | null): void {
  */
 async function getCurrentUserId(): Promise<string | null> {
   try {
+    // ★ 性能优化：优先读本地 session（无网络往返）
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id) return session.user.id;
     const { data: { user } } = await supabase.auth.getUser();
     return user?.id || null;
   } catch {

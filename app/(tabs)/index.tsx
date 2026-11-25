@@ -198,15 +198,17 @@ export default function HomeScreen() {
   // 加载用户资料（头像 + 昵称）
   const loadUserProfile = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      // ★ 性能优化：优先读本地 session（无网络往返），避免每次聚焦都调用 getUser()
+      const { data: { session } } = await supabase.auth.getSession();
+      const uid = session?.user?.id;
+      if (!uid) return;
 
-      setUserId(user.id);
+      setUserId(uid);
 
       const { data: profile } = await supabase
         .from('profiles')
         .select('avatar_type, nickname')
-        .eq('id', user.id)
+        .eq('id', uid)
         .single();
 
       if (profile) {
@@ -215,7 +217,7 @@ export default function HomeScreen() {
       }
 
       // 在 loadUserProfile 内部直接加载统计数据，避免闭包中 userId 未更新的问题
-      loadStats(user.id);
+      loadStats(uid);
     } catch (err) {
       console.warn('[HomeScreen] 加载用户资料失败:', err);
     }

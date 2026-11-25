@@ -121,7 +121,8 @@ export default function RootLayout() {
 
   // ★ 强制展示自定义 Splash 封面，不管字体是否已加载
   // 即使字体已缓存（loaded 瞬间为 true），也至少展示 SPLASH_MIN_DISPLAY_MS 毫秒
-  const SPLASH_MIN_DISPLAY_MS = 2000;
+  // ★ 性能优化：从 2000ms 降到 600ms，显著缩短冷启动等待（原 2 秒纯等待无实际作用）
+  const SPLASH_MIN_DISPLAY_MS = 600;
   const [showSplash, setShowSplash] = useState(true);
 
   // ★ 所有 useEffect 必须在任何条件 return 之前声明，以遵守 React Hooks 规则

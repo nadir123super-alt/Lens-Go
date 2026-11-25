@@ -17,7 +17,6 @@
  *   - initializedRef: resolveAuthState 首次执行完毕前禁止路由跳转
  *   - 500ms 强制延迟: 给本地 Token 存储留出读取时间
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useSegments } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
@@ -168,6 +167,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     resolvingRef.current = true;
     try {
+      // ★ 关键优化：先读本地 session（纯本地，无网络），有本地 session 就立即乐观登录。
+      // 这样即使网络被墙/超时，用户也不会被踢回登录页（解决"退出后台再进来又要登录"）。
+      const { data: localData } = await supabase.auth.getSession();
+      const localSession = localData?.session;
+
+      if (localSession?.user) {
+        // 本地有 session → 立即乐观设为 authenticated，先渲染主页面
+        const localUid = localSession.user.id;
+        console.log('[AuthContext] 本地 session 存在，乐观登录, user.id =', localUid);
+        setUserId(localUid);
+        setUserEmail(localSession.user.email || '');
+        setAuthState('authenticated');
+        initializedRef.current = true;
+        setIsInitializing(false);
+      }
+
       // Step 1: 获取当前用户（自动处理 token 刷新）
       // ★ 加超时保护：网络卡住时最多等待 AUTH_INIT_TIMEOUT_MS，避免白屏
       const { data: { user }, error: userError } = await withTimeout(
@@ -179,6 +194,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (userError) {
         // getUser 失败：可能是网络错误或 refresh token 过期
         console.warn('[AuthContext] getUser 失败:', userError.message);
+
+        // ★ 若本地已有 session，说明只是网络问题（GFW/超时），保持登录状态，不要踢回登录页
+        if (localSession?.user) {
+          console.log('[AuthContext] getUser 失败但本地 session 有效 → 保持登录（网络问题，不踢出）');
+          initializedRef.current = true;
+          setIsInitializing(false);
+          return;
+        }
 
         // 尝试用 refreshSession 兜底（getUser 在某些版本可能不自动刷新）
         const { data: refreshData, error: refreshError } = await withTimeout(
@@ -218,6 +241,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!user) {
+        // ★ 若本地仍有 session，说明 getUser 返回空可能是网络/服务端瞬时问题，保持登录
+        if (localSession?.user) {
+          console.log('[AuthContext] getUser 返回空但本地 session 有效 → 保持登录');
+          initializedRef.current = true;
+          setIsInitializing(false);
+          return;
+        }
         console.log('[AuthContext] 无用户 → unauthenticated');
         setAuthState('unauthenticated');
         setUserId(null);
@@ -373,8 +403,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     try {
       console.log('[AuthContext] signOut: 开始退出登录');
+      // ★ 只清除 Supabase 自身的 session key，不要 AsyncStorage.clear()
+      // 否则会连带清掉其他业务缓存（语音速率、引导标记等），且可能误删 session 存储导致异常
       await supabase.auth.signOut();
-      await AsyncStorage.clear();
       setAuthState('unauthenticated');
       setUserId(null);
       setUserEmail(null);
