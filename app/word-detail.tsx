@@ -209,6 +209,9 @@ function FieldTag({ tag }: { tag: string }) {
  *   1. UI 上画的线（borderBottom）→ 保留，这是设计效果
  *   2. 文本里的 "_" 字符（如 "I _like_ it"）→ 必须清除，否则会显示成乱码
  * 第 2 类由 sanitizeSentence 在渲染前清除。
+ *
+ * ⚠️ 对齐方式：必须保持左对齐（不要加 justifyContent: 'center'），
+ * 否则整句会被居中显示，与原始设计不一致。
  */
 const WordBlocks = ({text, style}: {text: string; style?: any}) => {
   const cleanedText = sanitizeSentence(text);
@@ -225,7 +228,7 @@ const WordBlocks = ({text, style}: {text: string; style?: any}) => {
   const isPunctuationOnly = (word: string) => /^[。,.!?？！，；;:：]+$/.test(word);
 
   return (
-    <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', width: '100%'}}>
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', width: '100%'}}>
       {words.map((word, i) => {
         const hasBorder = !isPunctuationOnly(word);
         return (
@@ -236,8 +239,9 @@ const WordBlocks = ({text, style}: {text: string; style?: any}) => {
               alignItems: 'center',
               justifyContent: 'center',
               minWidth: 20,
+              paddingBottom: hasBorder ? 2 : 0,
               marginRight: 10,
-              marginBottom: 8,
+              marginBottom: 12,
               ...(hasBorder && {
                 borderBottomWidth: 1.5,
                 borderStyle: 'solid',
