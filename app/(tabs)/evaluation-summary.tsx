@@ -27,6 +27,7 @@ import { usePracticeContext } from '@/services/practiceContext';
 import {
   getAverageScore,
   getScoreFeedback,
+  getScoreStars,
   isAllPerfect
 } from '@/services/practiceService';
 
@@ -121,8 +122,9 @@ export default function EvaluationSummaryScreen() {
           />
         </View>
         <Text style={styles.summaryTitle}>练习完成！</Text>
+        <Text style={styles.summaryStars}>{getScoreStars(avgScore)}</Text>
         <Text style={styles.summaryScore}>
-          平均分 {avgScore} {perfect ? '🏆' : ''}
+          整体表现 {getScoreFeedback(avgScore).level} {perfect ? '🏆' : ''}
         </Text>
         {perfect && (
           <Text style={styles.perfectBadge}>今日口语任务达成！</Text>
@@ -149,8 +151,8 @@ export default function EvaluationSummaryScreen() {
                   <View
                     style={[styles.scoreDot, { backgroundColor: wFb.color }]}
                   />
-                  <Text style={[styles.scoreValue, { color: wFb.color }]}>
-                    {s.wordScore}
+                  <Text style={[styles.scoreStarsSmall, { color: wFb.color }]}>
+                    {getScoreStars(s.wordScore)}
                   </Text>
                   <Text style={styles.scoreLevelText}>{wFb.level}</Text>
                 </View>
@@ -162,8 +164,8 @@ export default function EvaluationSummaryScreen() {
                     <View
                       style={[styles.scoreDot, { backgroundColor: sFb.color }]}
                     />
-                    <Text style={[styles.scoreValue, { color: sFb.color }]}>
-                      {s.sentenceScore}
+                    <Text style={[styles.scoreStarsSmall, { color: sFb.color }]}>
+                      {getScoreStars(s.sentenceScore)}
                     </Text>
                     <Text style={styles.scoreLevelText}>{sFb.level}</Text>
                   </View>
@@ -225,6 +227,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: '#fff',
+  },
+  summaryStars: {
+    fontSize: 30,
+    fontWeight: '900',
+    color: '#FFD700',
+    letterSpacing: 4,
+    marginTop: 4,
   },
   summaryScore: {
     fontSize: 17,
@@ -305,6 +314,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     minWidth: 28,
     textAlign: 'right',
+  },
+  scoreStarsSmall: {
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
   scoreLevelText: {
     fontSize: 12,

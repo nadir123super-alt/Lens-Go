@@ -231,63 +231,30 @@ export function calculateRealWordScore(
   
   // 将 ISE 原始分数与字符串相似度结合
   // ISE 分数反映发音准确度，字符串相似度反映单词识别正确性
-  // ★ 大幅提高相似度权重（0.8→0.9），ISE 原始分仅作微调（0.2→0.1）
-  let finalScore = Math.round((similarity * 0.9 + rawScore * 0.1));
-  
-  // ★ 低分段（60-79）保持原有严格度，不做额外调整
-  if (finalScore >= 60 && finalScore < 80) {
-    const compressed = 60 + Math.pow((finalScore - 60) / 20, 1.3) * 20;
-    finalScore = Math.round(compressed);
-    console.log(
-      `[practiceService] 📊 60-79 分段: original=${Math.round(similarity * 0.9 + rawScore * 0.1)}, ` +
-      `compressed=${finalScore}`
-    );
+  // ★ 相似度权重 0.85，ISE 原始分 0.15（ISE 对"读对了但口音重"的情况更宽容）
+  let finalScore = similarity * 0.85 + rawScore * 0.15;
+
+  // ★ 评分曲线放宽（修复"正确读音低分"）：
+  // 旧版对 80-94 用指数 1.5、95+ 用指数 4.0 并附加 rawScore>=85 准入门槛，
+  // 导致"读得很标准"的用户也只能拿到 76-88 分，体验极差。
+  // 新版只做轻微压缩，保证：
+  //   - 识别完全正确（similarity=100）且 ISE 分不错 → 92-100
+  //   - 识别基本正确（similarity≈90）→ 85-92
+  //   - 识别有明显偏差（similarity≈70）→ 65-75
+  if (finalScore >= 85) {
+    // 85-100 区间：轻微压缩，保留高分可达性
+    // 85→85, 90→91, 95→97, 100→100
+    finalScore = 85 + Math.pow((finalScore - 85) / 15, 0.85) * 15;
+  } else if (finalScore >= 60) {
+    // 60-85 区间：几乎线性，不做惩罚性压缩
+    finalScore = 60 + Math.pow((finalScore - 60) / 25, 0.95) * 25;
   }
-  
-  // ★ 高分阶段（80-94）逐步提高严格度：使用更高的指数 1.5
-  // 分数越高，压缩越明显
-  // 80→76, 82→78, 84→80, 86→83, 88→85, 90→88, 92→91, 94→93
-  if (finalScore >= 80 && finalScore < 95) {
-    const compressed = 80 + Math.pow((finalScore - 80) / 15, 1.5) * 15;
-    finalScore = Math.round(compressed);
-    console.log(
-      `[practiceService] 📊 80-94 高分段严格化: original=${Math.round(similarity * 0.9 + rawScore * 0.1)}, ` +
-      `compressed=${finalScore}`
-    );
-  }
-  
-  // ★ 95-100 分区间严格化：只有真正像外国人一样的发音才能得到这个区间的分数
-  // 使用指数 4.0 曲线，要求 ISE 原始分 >= 85 才有资格进入此区间
-  // 95→89.0, 96→89.4, 97→90.4, 98→92.4, 99→96.0, 99.5→98.4, 100→100
-  // ISE rawScore 必须 >= 85 才能进入 95-100 区间，否则即使 finalScore 计算值 >= 95 也被压制
-  if (finalScore >= 95) {
-    // 如果 ISE 原始分低于 85，说明发音质量不够 native，强制降级到 94 以下
-    if (rawScore < 85) {
-      const cappedScore = Math.min(94, 80 + (rawScore - 60) * 0.35);
-      finalScore = Math.round(Math.max(80, cappedScore));
-      console.log(
-        `[practiceService] 🚫 95-100 区间准入拒绝: rawScore=${rawScore} < 85, ` +
-        `降级至 ${finalScore} 分`
-      );
-    } else {
-      // ISE 原始分 >= 85，使用指数 4.0 严格压缩
-      let compressed = 95 + Math.pow((finalScore - 95) / 5, 4.0) * 5;
-      // 即使 rawScore >= 85，如果 rawScore < 92，最高只能到 98
-      if (rawScore < 92 && compressed > 98) {
-        compressed = 98;
-      }
-      // 只有 rawScore >= 95 才能触及 100 分
-      if (rawScore < 95 && compressed >= 99.5) {
-        compressed = 99;
-      }
-      finalScore = Math.round(compressed * 10) / 10;
-      console.log(
-        `[practiceService] 📊 95-100 native 级严格化: original=${Math.round(similarity * 0.9 + rawScore * 0.1)}, ` +
-        `rawScore=${rawScore}, compressed=${finalScore}`
-      );
-    }
-  }
-  
+
+  finalScore = Math.round(finalScore);
+  console.log(
+    `[practiceService] 📊 单词评分: similarity=${similarity}%, rawScore=${rawScore}, final=${finalScore}`
+  );
+
   return Math.min(100, Math.max(0, finalScore));
 }
 
@@ -348,78 +315,36 @@ export function calculateRealSentenceScore(
   }
   
   // 计算得分：基于匹配率的非线性映射
-  // ★ 进一步严格化：提高各分数段门槛
-  // 低于 30% 准确率：线性映射，最高 30 分
-  // 30%-50% 准确率：提升曲线，从 30 到 50
-  // 50%+ 准确率：提升曲线，50 到 100
+  // ★ 放宽版（修复"读对了却低分"）：
+  //   0-30%   准确率：线性映射 0-30（乱读惩罚）
+  //   30-60%  准确率：30-65（有明显漏读/错读）
+  //   60-100% 准确率：65-100（基本读对 → 高分）
   let finalScore: number;
 
   if (matchRate < 0.30) {
-    // 低于 30% 准确率：线性映射，最高 30 分
     finalScore = matchRate * 100;
-  } else if (matchRate < 0.50) {
-    // 30%-50% 准确率：提升曲线，从 30 到 50
-    finalScore = 30 + (matchRate - 0.30) * 100;
+  } else if (matchRate < 0.60) {
+    // 30%→30, 60%→65
+    finalScore = 30 + ((matchRate - 0.30) / 0.30) * 35;
   } else {
-    // 50%+ 准确率：提升曲线，50 到 100
-    finalScore = 50 + (matchRate - 0.50) * 100;
+    // 60%→65, 100%→100
+    finalScore = 65 + ((matchRate - 0.60) / 0.40) * 35;
   }
 
-  // ★ 结合 ISE 原始分数作为微调，ISE 权重降至最低（0.15→0.1）
-  finalScore = Math.round((finalScore * 0.9 + rawScore * 0.1));
+  // ★ 结合 ISE 原始分数作为微调（ISE 对"读对但口音重"更宽容）
+  finalScore = finalScore * 0.85 + rawScore * 0.15;
 
-  // ★ 低分段（60-79）保持原有严格度，不做额外调整（与单词评分保持一致）
-  if (finalScore >= 60 && finalScore < 80) {
-    const compressed = 60 + Math.pow((finalScore - 60) / 20, 1.3) * 20;
-    finalScore = Math.round(compressed);
-    console.log(
-      `[practiceService] 📊 例句 60-79 分段: original=${Math.round(finalScore)}, ` +
-      `compressed=${finalScore}`
-    );
+  // ★ 轻微压缩，避免分数虚高但不再惩罚性压低
+  if (finalScore >= 85) {
+    finalScore = 85 + Math.pow((finalScore - 85) / 15, 0.85) * 15;
   }
 
-  // ★ 高分阶段（80-94）逐步提高严格度：使用更高的指数 1.5（与单词评分保持一致）
-  // 80→76, 82→78, 84→80, 86→83, 88→85, 90→88, 92→91, 94→93
-  if (finalScore >= 80 && finalScore < 95) {
-    const compressed = 80 + Math.pow((finalScore - 80) / 15, 1.5) * 15;
-    finalScore = Math.round(compressed);
-    console.log(
-      `[practiceService] 📊 例句 80-94 高分段严格化: original=${Math.round(finalScore)}, ` +
-      `compressed=${finalScore}`
-    );
-  }
-
-  // ★ 95-100 分区间严格化：只有真正像外国人一样的发音才能得到这个区间的分数（与单词评分保持一致）
-  // 指数 4.0：95→89.0, 96→89.4, 97→90.4, 98→92.4, 99→96.0, 99.5→98.4, 100→100
-  // ISE rawScore 必须 >= 85 才能进入 95-100 区间
-  if (finalScore >= 95) {
-    if (rawScore < 85) {
-      const cappedScore = Math.min(94, 80 + (rawScore - 60) * 0.35);
-      finalScore = Math.round(Math.max(80, cappedScore));
-      console.log(
-        `[practiceService] 🚫 例句 95-100 区间准入拒绝: rawScore=${rawScore} < 85, ` +
-        `降级至 ${finalScore} 分`
-      );
-    } else {
-      let compressed = 95 + Math.pow((finalScore - 95) / 5, 4.0) * 5;
-      if (rawScore < 92 && compressed > 98) {
-        compressed = 98;
-      }
-      if (rawScore < 95 && compressed >= 99.5) {
-        compressed = 99;
-      }
-      finalScore = Math.round(compressed * 10) / 10;
-      console.log(
-        `[practiceService] 📊 例句 95-100 native 级严格化: original=${Math.round(finalScore)}, ` +
-        `rawScore=${rawScore}, compressed=${finalScore}`
-      );
-    }
-  }
+  finalScore = Math.round(finalScore);
 
   console.log(
-    `[practiceService] 📊 例句真实评分: matchRate=${(matchRate * 100).toFixed(0)}%, ` +
+    `[practiceService] 📊 例句评分: matchRate=${(matchRate * 100).toFixed(0)}%, ` +
     `matchedCount=${matchedCount}/${targetWords.length}, ` +
-    `raw=${rawScore}, final=${Math.round(finalScore)}`
+    `raw=${rawScore}, final=${finalScore}`
   );
 
   return Math.min(100, Math.max(0, finalScore));
@@ -440,6 +365,7 @@ export async function evaluateSpeech(
   stage?: 'word' | 'sentence'
 ): Promise<{
   score: number;
+  isEmpty: boolean;
   detail?: {
     rawScore: number;
     transcribedText: string;
@@ -450,7 +376,7 @@ export async function evaluateSpeech(
   const result = await evaluateWithISE(audioUri, targetText);
 
   const rawScore = result.score;
-  const transcribedText = result.recognized || '';
+  const transcribedText = (result.recognized || '').trim();
   const words = result.detail?.words?.map(w => ({
     text: w.text,
     score: w.score,
@@ -463,6 +389,25 @@ export async function evaluateSpeech(
   console.log(`[practiceService] [IsSilent]: ${result.isSilent}`);
   if (words) {
     console.log(`[practiceService] [Word Details]: ${JSON.stringify(words)}`);
+  }
+
+  // ★★★ 空录音硬拦截（修复"空录音也有分数"）★★★
+  // 只要满足以下任一条件，就判定为"没听到声音"，直接返回 isEmpty，绝不产生分数：
+  //   1. ISE/IAT 明确标记 isSilent（音频过短/无法解码/识别为空）
+  //   2. 转写文本为空（引擎没识别出任何内容）
+  //   3. 没有任何逐词数据（引擎未对任何词打分）
+  // 这样即使引擎返回了 0 分或异常分数，也不会被当成"有效成绩"展示给用户。
+  const hasWords = !!words && words.length > 0;
+  if (result.isSilent || !transcribedText || !hasWords) {
+    console.warn(
+      `[practiceService] 🔇 空录音拦截: isSilent=${result.isSilent}, ` +
+      `transcribed="${transcribedText}", words=${words?.length ?? 0} → 不产生分数`
+    );
+    return {
+      score: 0,
+      isEmpty: true,
+      detail: { rawScore, transcribedText, words },
+    };
   }
 
   // 根据阶段应用真实评分
@@ -478,6 +423,7 @@ export async function evaluateSpeech(
 
   return {
     score: finalScore,
+    isEmpty: false,
     detail: {
       rawScore,
       transcribedText,
@@ -539,7 +485,11 @@ export async function evaluateSpeechWithRetry(
   retried: boolean;
   isEmpty: boolean;
 }> {
-  let lastResult: { score: number; detail?: { rawScore: number; transcribedText: string; words?: Array<{ text: string; score: number }> } } | null = null;
+  let lastResult: {
+    score: number;
+    isEmpty: boolean;
+    detail?: { rawScore: number; transcribedText: string; words?: Array<{ text: string; score: number }> };
+  } | null = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     console.log(`[practiceService] 🔄 评测尝试 ${attempt + 1}/${maxRetries + 1} (audioUri=${audioUri})`);
@@ -548,12 +498,10 @@ export async function evaluateSpeechWithRetry(
       const result = await evaluateSpeech(audioUri, targetText, stage);
       lastResult = result;
 
-      // 检查结果是否有效（有识别文本或有逐词数据）
-      const hasTranscribedText = result.detail?.transcribedText && result.detail.transcribedText.length > 0;
-      const hasWords = result.detail?.words && result.detail.words.length > 0;
-      const hasValidScore = result.score > 0;
-
-      if (hasTranscribedText || hasWords || hasValidScore) {
+      // ★ 有效性判定完全交给 evaluateSpeech 的 isEmpty 标记：
+      // 只有"确实听到了声音且引擎给出了逐词打分"才算有效结果。
+      // 不再用 score > 0 作为有效条件（避免引擎异常分数被当成有效成绩）。
+      if (!result.isEmpty) {
         console.log(`[practiceService] ✅ 第 ${attempt + 1} 次评测成功: score=${result.score}`);
         return {
           ...result,
@@ -582,7 +530,7 @@ export async function evaluateSpeechWithRetry(
     }
   }
 
-  // 所有重试都失败，返回 0 分（真实反馈）
+  // 所有重试都失败，返回空结果（不产生分数）
   console.warn(`[practiceService] ⚠️ 所有 ${maxRetries + 1} 次评测均返回空结果`);
   return {
     score: 0,
@@ -667,41 +615,62 @@ export async function recordStageScore(
 /**
  * 生成评测评语（中文多级反馈）
  *
- * 5 个等级，覆盖 0-100 分：
- *   >= 90: 🌟 完美 — 发音非常标准
- *   >= 75: 👍 优秀 — 发音很好，继续保持
- *   >= 60: 💪 不错 — 基本正确，注意个别发音
- *   >= 40: 🔄 加油 — 需要多练习，试着放慢语速
- *   < 40:  🎯 再试一次 — 没听清楚，请大声清晰地读出来
+ * 5 个等级，覆盖 0-100 分。同时返回星级（1-5），
+ * 用于在界面上替代裸分数展示，降低评分误差带来的负面感受。
  */
 export function getScoreFeedback(score: number): {
   level: string;
   feedback: string;
   color: string;
+  /** 星级 1-5，用于替代裸分数展示 */
+  stars: number;
 } {
-  if (score >= 95) {
-    return { level: '完美 🌟', feedback: '发音非常标准，重音轻音和语调都很出色！', color: '#2ECC71' };
-  }
-  if (score >= 90) {
-    return { level: '优秀 👍', feedback: '发音很好，继续保持！', color: '#27AE60' };
+  if (score >= 92) {
+    return {
+      level: '完美 🌟',
+      feedback: '发音非常标准，重音和语调都很出色！',
+      color: '#2ECC71',
+      stars: 5,
+    };
   }
   if (score >= 85) {
-    return { level: '良好 ✅', feedback: '大部分发音准确，注意个别重音和语调', color: '#3498DB' };
+    return {
+      level: '优秀 👍',
+      feedback: '发音很好，继续保持！',
+      color: '#27AE60',
+      stars: 4,
+    };
   }
-  if (score >= 80) {
-    return { level: '不错 📈', feedback: '基本正确，注意发音细节和语调起伏', color: '#5DADE2' };
+  if (score >= 75) {
+    return {
+      level: '良好 ✅',
+      feedback: '大部分发音准确，注意个别重音和语调',
+      color: '#3498DB',
+      stars: 3,
+    };
   }
-  if (score >= 65) {
-    return { level: '不错 💪', feedback: '基本正确，注意个别发音细节', color: '#F39C12' };
-  }
-  if (score >= 45) {
-    return { level: '加油 🔄', feedback: '发音还需打磨，需要多练习', color: '#E67E22' };
+  if (score >= 60) {
+    return {
+      level: '不错 💪',
+      feedback: '基本正确，注意发音细节和语调起伏',
+      color: '#F39C12',
+      stars: 2,
+    };
   }
   return {
-    level: '继续努力 💪',
-    feedback: '发音尚不清晰，继续保持练习',
-    color: '#E74C3C',
+    level: '再试一次 🔄',
+    feedback: '有些词没读清楚，放慢语速再读一遍吧',
+    color: '#E67E22',
+    stars: 1,
   };
+}
+
+/**
+ * 生成星级字符串（★☆），用于替代裸分数展示
+ */
+export function getScoreStars(score: number): string {
+  const { stars } = getScoreFeedback(score);
+  return '★'.repeat(stars) + '☆'.repeat(5 - stars);
 }
 
 /**

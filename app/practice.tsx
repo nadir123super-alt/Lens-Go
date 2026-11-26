@@ -49,6 +49,7 @@ import {
   getCurrentSentence,
   getCurrentWord,
   getScoreFeedback,
+  getScoreStars,
   isAllPerfect,
   PracticeSession,
   recordStageScore,
@@ -1021,7 +1022,9 @@ export default function PracticeScreen() {
               {wordScoreLabel !== null && (
                 <View style={styles.scoreBadgeContainer}>
                   <View style={styles.scoreBadge}>
-                    <Text style={styles.scoreBadgeText}>单词 {wordScoreLabel} 分</Text>
+                    <Text style={styles.scoreBadgeText}>
+                      单词 {getScoreStars(wordScoreLabel)} {getScoreFeedback(wordScoreLabel).level}
+                    </Text>
                   </View>
                 </View>
               )}
@@ -1088,7 +1091,9 @@ export default function PracticeScreen() {
               {sentenceScoreLabel !== null && (
                 <View style={styles.scoreBadgeContainer}>
                   <View style={styles.scoreBadge}>
-                    <Text style={styles.scoreBadgeText}>例句 {sentenceScoreLabel} 分</Text>
+                    <Text style={styles.scoreBadgeText}>
+                      例句 {getScoreStars(sentenceScoreLabel)} {getScoreFeedback(sentenceScoreLabel).level}
+                    </Text>
                   </View>
                 </View>
               )}
@@ -1108,7 +1113,10 @@ export default function PracticeScreen() {
           {/* ---- 分数覆盖层 ---- */}
           {showScoreOverlay && feedback && (
             <View style={styles.scoreOverlay}>
-              <Text style={[styles.scoreBig, { color: feedback.color }]}>{score}</Text>
+              {/* ★ 不再直接展示裸分数，改为星级 + 等级 + 鼓励语 */}
+              <Text style={[styles.scoreStars, { color: feedback.color }]}>
+                {getScoreStars(score)}
+              </Text>
               <Text style={[styles.scoreLevel, { color: feedback.color }]}>{feedback.level}</Text>
               <Text style={styles.scoreFeedback}>{feedback.feedback}</Text>
               {phase === 'sentence_transition_pause' && (
@@ -1507,6 +1515,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   scoreBig: { fontSize: 72, fontWeight: '900', marginBottom: 4 },
+  scoreStars: { fontSize: 44, fontWeight: '900', marginBottom: 6, letterSpacing: 4 },
   scoreLevel: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
   scoreFeedback: { fontSize: 16, color: 'rgba(255,255,255,0.8)', textAlign: 'center', paddingHorizontal: 24 },
   transitionHint: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.6)', marginTop: 16 },
