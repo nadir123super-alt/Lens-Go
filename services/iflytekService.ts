@@ -773,7 +773,10 @@ export async function evaluateWithISE(
   const score = iseResult.totalScore || iseResult.dimensions?.total_score || 0;
   const recognized = iseResult.words?.map(w => w.text).join(' ') || '';
 
-  console.log(`[iflytekService] ✅ ISE 评测完成: score=${score}, words=${recognized}, isRejected=${iseResult.isRejected}`);
+  console.log(
+    `[iflytekService] ✅ ISE 评测完成: score=${score}, words=${recognized || '(无逐词数据)'}, ` +
+    `wordCount=${iseResult.words?.length ?? 0}, isRejected=${iseResult.isRejected}`
+  );
 
   // ===== 8. 结果有效性验证 =====
   // 即使 code=0，以下情况仍应触发 IAT fallback：

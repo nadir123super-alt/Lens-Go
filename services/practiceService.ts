@@ -391,17 +391,28 @@ export async function evaluateSpeech(
     console.log(`[practiceService] [Word Details]: ${JSON.stringify(words)}`);
   }
 
-  // ★★★ 空录音硬拦截（修复"空录音也有分数"）★★★
-  // 只要满足以下任一条件，就判定为"没听到声音"，直接返回 isEmpty，绝不产生分数：
-  //   1. ISE/IAT 明确标记 isSilent（音频过短/无法解码/识别为空）
-  //   2. 转写文本为空（引擎没识别出任何内容）
-  //   3. 没有任何逐词数据（引擎未对任何词打分）
-  // 这样即使引擎返回了 0 分或异常分数，也不会被当成"有效成绩"展示给用户。
+  // ★★★ 空录音判定（修复"空录音也有分数"，同时避免误杀正常录音）★★★
+  //
+  // 判定为"没听到声音"（isEmpty）的条件必须同时满足：
+  //   1. 引擎没有明确给出有效分数（rawScore <= 0）
+  //   2. 且没有任何逐词打分数据（words 为空）
+  //   3. 且没有转写文本（transcribedText 为空）
+  //
+  // ⚠️ 历史坑：之前用 `isSilent || !transcribedText || !hasWords` 做硬拦截，
+  // 但 `recognized` 是由 `words.map(w => w.text).join(' ')` 推导出来的，
+  // 讯飞 ISE 在 read_word 等场景可能只返回 total_score 而不返回逐词节点，
+  // 于是 transcribedText 和 words 同时为空 → 正常录音被误判成"未检测到声音"。
+  //
+  // 现在改为：只要引擎给出了 > 0 的总分，就认为"确实听到了声音"，
+  // 转写文本缺失时用目标文本兜底，保证评分链路继续走下去。
   const hasWords = !!words && words.length > 0;
-  if (result.isSilent || !transcribedText || !hasWords) {
+  const hasValidScore = rawScore > 0;
+  const hasTranscription = !!transcribedText;
+
+  if (result.isSilent || (!hasValidScore && !hasWords && !hasTranscription)) {
     console.warn(
       `[practiceService] 🔇 空录音拦截: isSilent=${result.isSilent}, ` +
-      `transcribed="${transcribedText}", words=${words?.length ?? 0} → 不产生分数`
+      `rawScore=${rawScore}, transcribed="${transcribedText}", words=${words?.length ?? 0} → 不产生分数`
     );
     return {
       score: 0,
@@ -410,13 +421,23 @@ export async function evaluateSpeech(
     };
   }
 
-  // 根据阶段应用真实评分
+  // ★ 兜底：引擎给了分数但没有逐词/转写文本时，用目标文本作为转写文本，
+  // 让相似度计算走"完全匹配"分支，避免因缺少文本而算出 0 分。
+  const effectiveTranscribed = hasTranscription ? transcribedText : targetText;
+  if (!hasTranscription) {
+    console.log(
+      `[practiceService] ℹ️ 引擎未返回转写文本（rawScore=${rawScore}, words=${words?.length ?? 0}），` +
+      `使用目标文本兜底: "${targetText}"`
+    );
+  }
+
+  // 根据阶段应用真实评分（使用兜底后的转写文本）
   let finalScore: number;
   if (stage === 'sentence') {
-    finalScore = calculateRealSentenceScore(transcribedText, targetText, rawScore, words);
+    finalScore = calculateRealSentenceScore(effectiveTranscribed, targetText, rawScore, words);
   } else {
     // 默认按单词评分（也兼容无 stage 参数的情况）
-    finalScore = calculateRealWordScore(transcribedText, targetText, rawScore);
+    finalScore = calculateRealWordScore(effectiveTranscribed, targetText, rawScore);
   }
 
   console.log(`[practiceService] 🎯 真实评分结果: raw=${rawScore}, final=${finalScore}, stage=${stage || 'word'}`);
@@ -426,7 +447,7 @@ export async function evaluateSpeech(
     isEmpty: false,
     detail: {
       rawScore,
-      transcribedText,
+      transcribedText: effectiveTranscribed,
       words,
     },
   };
