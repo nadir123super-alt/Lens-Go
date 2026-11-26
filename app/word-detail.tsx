@@ -200,14 +200,43 @@ function FieldTag({ tag }: { tag: string }) {
 }
 
 /**
- * 例句文本渲染
- * 注意：例句一律不带下划线（不做逐词 borderBottom 渲染），仅做纯文本展示；
- * 下划线等标记符号已在数据源头（textCleaner.sanitizeSentence）清除。
+ * 例句文本渲染（逐词块状排版）
+ *
+ * 保留原 DashedWords 的「逐词独立 View + 自动换行」排版效果，
+ * 但**不再绘制下划线**（去掉 borderBottomWidth / borderBottomColor）。
+ *
+ * 下划线等标记符号已在数据源头（textCleaner.sanitizeSentence）清除，
+ * 这里再做一次兜底清洗，确保不会出现 "_" 残留。
  */
-const PlainSentence = ({text, style}: {text: string; style?: any}) => {
+const WordBlocks = ({text, style}: {text: string; style?: any}) => {
   const cleanedText = sanitizeSentence(text);
   if (!cleanedText) return null;
-  return <Text style={style}>{cleanedText}</Text>;
+
+  let words = cleanedText.split(' ');
+  // 单个长词（如中文整句无空格）按字符拆分，保证块状排版不塌陷
+  if (words.length === 1 && cleanedText.length > 1) {
+    words = cleanedText.split('');
+  }
+
+  return (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', width: '100%'}}>
+      {words.map((word, i) => (
+        <View
+          key={i}
+          style={{
+            alignSelf: 'flex-start',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minWidth: 20,
+            marginRight: 10,
+            marginBottom: 8,
+          }}
+        >
+          <Text style={[style, {textAlign: 'center'}]}>{word}</Text>
+        </View>
+      ))}
+    </View>
+  );
 };
 
 export default function WordDetailScreen() {
@@ -437,8 +466,8 @@ export default function WordDetailScreen() {
                     <Feather name="volume-2" size={16} color={ANCHOR} />
                   </TouchableOpacity>
                 </View>
-                <PlainSentence text={p.e} style={styles.exampleEn} />
-                <PlainSentence text={p.c} style={styles.exampleCn} />
+                <WordBlocks text={p.e} style={styles.exampleEn} />
+                <WordBlocks text={p.c} style={styles.exampleCn} />
               </View>
             ))}
           </View>
