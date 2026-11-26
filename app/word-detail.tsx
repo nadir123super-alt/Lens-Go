@@ -200,13 +200,15 @@ function FieldTag({ tag }: { tag: string }) {
 }
 
 /**
- * 例句文本渲染（逐词块状排版）
+ * 例句文本渲染（逐词块状排版 + 逐词下划线）
  *
- * 保留原 DashedWords 的「逐词独立 View + 自动换行」排版效果，
- * 但**不再绘制下划线**（去掉 borderBottomWidth / borderBottomColor）。
+ * 排版：每个单词一个独立 View，flexWrap 自动换行，词间保留间距。
+ * 下划线：每个单词下方绘制一条细线（borderBottom），与原 DashedWords 一致。
  *
- * 下划线等标记符号已在数据源头（textCleaner.sanitizeSentence）清除，
- * 这里再做一次兜底清洗，确保不会出现 "_" 残留。
+ * ⚠️ 注意区分两种「下划线」：
+ *   1. UI 上画的线（borderBottom）→ 保留，这是设计效果
+ *   2. 文本里的 "_" 字符（如 "I _like_ it"）→ 必须清除，否则会显示成乱码
+ * 第 2 类由 sanitizeSentence 在渲染前清除。
  */
 const WordBlocks = ({text, style}: {text: string; style?: any}) => {
   const cleanedText = sanitizeSentence(text);
@@ -218,23 +220,35 @@ const WordBlocks = ({text, style}: {text: string; style?: any}) => {
     words = cleanedText.split('');
   }
 
+  const borderColor = 'rgba(255, 255, 255, 0.3)';
+  // 纯标点不画线（避免出现孤立的短横线）
+  const isPunctuationOnly = (word: string) => /^[。,.!?？！，；;:：]+$/.test(word);
+
   return (
     <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', width: '100%'}}>
-      {words.map((word, i) => (
-        <View
-          key={i}
-          style={{
-            alignSelf: 'flex-start',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minWidth: 20,
-            marginRight: 10,
-            marginBottom: 8,
-          }}
-        >
-          <Text style={[style, {textAlign: 'center'}]}>{word}</Text>
-        </View>
-      ))}
+      {words.map((word, i) => {
+        const hasBorder = !isPunctuationOnly(word);
+        return (
+          <View
+            key={i}
+            style={{
+              alignSelf: 'flex-start',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: 20,
+              marginRight: 10,
+              marginBottom: 8,
+              ...(hasBorder && {
+                borderBottomWidth: 1.5,
+                borderStyle: 'solid',
+                borderBottomColor: borderColor,
+              }),
+            }}
+          >
+            <Text style={[style, {textAlign: 'center'}]}>{word}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 };
