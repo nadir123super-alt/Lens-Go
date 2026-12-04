@@ -9,12 +9,18 @@ export function useWordIllustration(input: IllustrationInput) {
   const { word, translation, definition } = input;
   useEffect(() => {
     let current = true;
-    if (key) {
-      wordIllustrations.get({ word, translation, definition }).then(result => {
-        if (current) setState({ key, result });
-      });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    async function load() {
+      const result = await wordIllustrations.get({ word, translation, definition }).catch(() => ({ status: 'unavailable' as const, retryAfterMs: 60_000 }));
+      if (!current) return;
+      setState({ key, result });
+      // No spinner, placeholder or error dialog. Only terminal results stop retries.
+      if (result.status === 'unavailable' || result.status === 'pending') {
+        retry = setTimeout(() => { if (current) void load(); }, Math.max(1000, result.retryAfterMs));
+      }
     }
-    return () => { current = false; };
+    if (key) void load();
+    return () => { current = false; clearTimeout(retry); };
   }, [key, word, translation, definition]);
   // Never render the previous word's image during a route parameter change.
   return key ? (state.key === key ? state.result : null) : { status: 'skipped' as const };

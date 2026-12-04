@@ -14,7 +14,7 @@ interface Dependencies {
   pause?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 type Entry = { key: string; expires: number; result: IllustrationResult };
-const STORAGE_KEY = '@lensgo/word-illustrations/v1';
+const STORAGE_KEY = '@lensgo/word-illustrations/final-v2';
 const MAX_ENTRIES = 128;
 const REQUEST_TIMEOUT = 110_000;
 const unavailable = (ms = 60_000): IllustrationResult => ({ status: 'unavailable', retryAfterMs: ms });
@@ -46,7 +46,7 @@ export function createIllustrationClient(deps: Dependencies) {
           for (const entry of entries.slice(-MAX_ENTRIES)) {
             if (!entry || typeof entry.key !== 'string' || entry.key.length > 3000 || !Number.isFinite(entry.expires) || entry.expires <= now()) continue;
             const result = parseIllustrationResult(entry.result);
-            if (result && result.status !== 'pending') cache.set(entry.key, { key: entry.key, result, expires: entry.expires });
+            if (result && (result.status === 'ready' || result.status === 'skipped')) cache.set(entry.key, { key: entry.key, result, expires: entry.expires });
           }
         }
       } catch { /* Corrupt or unavailable local storage must not block the page. */ }
@@ -61,13 +61,13 @@ export function createIllustrationClient(deps: Dependencies) {
     for (const [id, entry] of cache) if (entry.expires <= now()) cache.delete(id);
     while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
     // Serialize writes so an older response cannot overwrite a newer disk snapshot.
-    persistQueue = persistQueue.catch(() => {}).then(() => deps.storage.setItem(STORAGE_KEY, JSON.stringify([...cache.values()]))).catch(() => {});
+    persistQueue = persistQueue.catch(() => {}).then(() => deps.storage.setItem(STORAGE_KEY, JSON.stringify([...cache.values()].filter(entry => entry.result.status === 'ready' || entry.result.status === 'skipped')))).catch(() => {});
   }
 
   async function load(input: IllustrationInput, key: string): Promise<IllustrationResult> {
     await hydrate();
     const cached = cache.get(key);
-    if (cached && cached.expires > now()) return cached.result;
+    if (cached && cached.expires > now()) return cached.result.status === 'unavailable' ? { ...cached.result, retryAfterMs: Math.max(1000, cached.expires - now()) } : cached.result;
     if (serviceBackoffUntil > now()) return unavailable(serviceBackoffUntil - now());
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;

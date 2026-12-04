@@ -65,6 +65,7 @@ const ready = { status: 'ready', sprite };
     assert.equal(core.normalizeIllustrationInput({ word: '3D printer', translation: '3D打印机' }).word, '3d printer');
     for (const value of [null, {}, { word: 'cap' }, { word: '<script>', translation: '帽子' }, { word: 'a'.repeat(101), translation: '帽子' }]) assert.equal(core.normalizeIllustrationInput(value), null);
   });
+  await test('long dictionary definitions retain screening instead of silently skipping',()=>{const value=core.normalizeIllustrationInput({...input,definition:'long dictionary context '.repeat(200)});assert.ok(value);assert.equal(value.definition.length,1600);assert.equal(core.illustrationIdentity(value),core.illustrationIdentity(input));});
   await test('48-cell grid, strict palette and integer SVG paths', () => {
     assert.equal(core.isPixelSprite(sprite), true);
     assert.ok(core.spritePaths(sprite).length > 0);
@@ -284,6 +285,24 @@ const ready = { status: 'ready', sprite };
     assert.equal(resumed.id, task.id); assert.equal(next.seen.saved[0][2].task.id, task.id);
   });
 
+  await test('empty sprites are not successful results; failures never persist to disk and restart retries',async()=>{
+    assert.equal(core.isPixelSprite({...sprite,pixels:'0'.repeat(2304)}),false);
+    assert.equal(core.parseIllustrationResult({status:'ready',sprite:{...sprite,pixels:'0'.repeat(2304)}}),null);
+    const disk=storage();let calls=0;
+    const first=createIllustrationClient({storage:disk,request:async()=>{calls++;return invalid();}});
+    assert.equal((await first.get(input)).status,'unavailable');await new Promise(r=>setTimeout(r,0));
+    assert.ok(!JSON.stringify(disk.data()).includes('unavailable'));
+    const restart=createIllustrationClient({storage:disk,request:async()=>{calls++;return ready;}});
+    assert.equal((await restart.get(input)).status,'ready');assert.equal(calls,2);
+  });
+  await test('detail hook silently retries failure, stops at success and cancels timers on leave',async()=>{
+    let effect,updates=[],timers=[],calls=0;
+    const exports={};const code=ts.transpileModule(fs.readFileSync(path.join(root,'hooks/useWordIllustration.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+    vm.runInNewContext(code,{exports,require(name){if(name==='react')return {useEffect:fn=>effect=fn,useState:()=>[{key:'',result:null},update=>updates.push(update)]};if(name.includes('wordIllustrationService'))return {wordIllustrations:{get:async()=>++calls===1?invalid():ready}};if(name.includes('wordIllustration'))return core;throw new Error(name);},setTimeout(fn,delay){const item={fn,delay};timers.push(item);return item;},clearTimeout(item){timers=timers.filter(x=>x!==item);}});
+    exports.useWordIllustration(input);const cleanup=effect();await new Promise(r=>setTimeout(r,0));assert.equal(calls,1);assert.equal(timers[0].delay,60000);assert.equal(updates[0].result.status,'unavailable');
+    const retry=timers.shift();retry.fn();await new Promise(r=>setTimeout(r,0));assert.equal(calls,2);assert.equal(updates[1].result.status,'ready');assert.equal(timers.length,0);cleanup();
+    calls=0;exports.useWordIllustration(other);const leave=effect();await new Promise(r=>setTimeout(r,0));assert.equal(timers.length,1);leave();assert.equal(timers.length,0);
+  });
   const db = new PGlite();
   try {
     await db.exec('create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key);');
@@ -353,6 +372,42 @@ const ready = { status: 'ready', sprite };
         await assert.rejects(() => claim());
         await db.exec('reset role');
       }
+    });
+    await test('final-only cache migration preserves artwork and moves unfinished work out',async()=>{
+      await reset();
+      await db.query("insert into word_illustrations(cache_key,style_version,word,translation,status,sprite) values($1,$2,'cap','瓶盖','ready',$3)",[key,core.ILLUSTRATION_STYLE,JSON.stringify(sprite)]);
+      await db.query("insert into word_illustrations(cache_key,style_version,word,translation,status) values($1,$2,'love','爱','skipped'),($3,$2,'cup','杯子','unavailable')",[key2,core.ILLUSTRATION_STYLE,'e'.repeat(64)]);
+      await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261205030000_word_illustration_final_cache.sql'),'utf8'));
+      assert.equal((await claim()).status,'ready');assert.equal((await claim(key2)).status,'skipped');
+      assert.equal((await db.query('select count(*)::int n from word_illustrations')).rows[0].n,2);
+      assert.equal((await db.query('select count(*)::int n from word_illustration_jobs')).rows[0].n,1);
+      await assert.rejects(()=>db.query("insert into word_illustrations(cache_key,style_version,word,translation,status) values($1,$2,'cup','杯','pending')",['f'.repeat(64),core.ILLUSTRATION_STYLE]));
+    });
+    await test('failed generation never becomes final cache, retries can succeed and reuse across users',async()=>{
+      await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');
+      const complete=async(token,result)=>(await db.query('select complete_word_illustration($1,$2,$3) done',[key,token,JSON.stringify(result)])).rows[0].done;
+      let lease=await claim();assert.equal(lease.status,'claimed');
+      assert.equal(await complete(lease.token,{status:'unavailable',retryAfterMs:1000}),true);
+      assert.equal((await db.query('select count(*)::int n from word_illustrations')).rows[0].n,0);
+      await db.exec("update word_illustration_jobs set retry_at=now()-interval '1 second'");
+      lease=await claim();assert.equal(lease.status,'claimed');
+      await assert.rejects(()=>complete(lease.token,{status:'ready',sprite:{...sprite,pixels:'0'.repeat(2304)}}));
+      assert.equal(await complete(lease.token,ready),true);
+      assert.equal((await claim(key,secondUser)).status,'ready');
+      assert.equal((await db.query('select count(*)::int n from word_illustration_jobs')).rows[0].n,0);
+      assert.equal(await complete(lease.token,ready),false,'stale completion cannot overwrite success');
+    });
+    await test('confirmed non-drawable is final; transient tasks stay isolated and RLS protects them',async()=>{
+      await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');
+      let lease=await claim();
+      await db.query('select complete_word_illustration($1,$2,$3)',[key,lease.token,JSON.stringify({status:'skipped'})]);
+      assert.equal((await claim(key,secondUser)).status,'skipped');
+      lease=await claim(key2);
+      await db.query('select complete_word_illustration($1,$2,$3)',[key2,lease.token,JSON.stringify({status:'pending',retryAfterMs:5000,task:{id:'task-demo',label:'瓶盖'}})]);
+      assert.equal((await db.query('select count(*)::int n from word_illustrations')).rows[0].n,1);
+      await db.exec("update word_illustration_jobs set retry_at=now()-interval '1 second'");
+      assert.equal((await claim(key2)).task.id,'task-demo');
+      for(const role of ['anon','authenticated']){await db.exec('set role '+role);await assert.rejects(()=>db.query('select * from word_illustration_jobs'));await assert.rejects(()=>db.query('select complete_word_illustration($1,$2,$3)',[key,lease.token,'{}']));await db.exec('reset role');}
     });
   } finally { await db.close(); }
   console.log(`PASS: ${count} offline behavior suites; no live model/account/database requests.`);

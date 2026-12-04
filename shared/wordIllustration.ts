@@ -31,9 +31,9 @@ export function normalizeIllustrationInput(value: unknown): IllustrationInput | 
   if (typeof input.word !== 'string' || typeof input.translation !== 'string') return null;
   const word = normalize(input.word).toLowerCase();
   const translation = normalize(input.translation);
-  const definition = typeof input.definition === 'string' ? normalize(input.definition) : '';
+  const definition = typeof input.definition === 'string' ? normalize(input.definition).slice(0, 1600) : '';
   // A translation is required: never guess a sense from the spelling alone.
-  if (!word || word.length > 100 || !translation || translation.length > 1200 || definition.length > 1600) return null;
+  if (!word || word.length > 100 || !translation || translation.length > 1200) return null;
   if (!/^[a-z0-9][a-z0-9\s.'’()\/-]*$/i.test(word) || !/[a-z]/i.test(word)) return null;
   return { word, translation, ...(definition ? { definition } : {}) };
 }
@@ -50,6 +50,8 @@ export function isPixelSprite(value: unknown): value is PixelSprite {
   if (sprite.palette[0] !== 'transparent' || !sprite.palette.slice(1).every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) return false;
   if (typeof sprite.label !== 'string' || !sprite.label.trim() || sprite.label.length > 80) return false;
   if (typeof sprite.pixels !== 'string' || sprite.pixels.length !== SPRITE_SIZE * SPRITE_SIZE) return false;
+  const foreground = sprite.pixels.replace(/0/g, '').length;
+  if (foreground < 24 || foreground > 2200) return false;
   return [...sprite.pixels].every(char => PIXEL_ALPHABET.indexOf(char) >= 0 && PIXEL_ALPHABET.indexOf(char) < sprite.palette.length);
 }
 
