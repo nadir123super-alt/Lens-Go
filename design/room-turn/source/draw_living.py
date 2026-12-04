@@ -3,11 +3,24 @@ import pixel_base as b
 from pixel_base import p,wp,wl,plane,fu,fv,wall,wallline,wallpoly,box,poly,line,rect,ellipse,shadow,surface_oval
 
 PALETTE={
- 'wall1':'#DC9E99','wall2':'#F2C3AB','wall3':'#FFE0BC',
- 'red0':'#853E48','red1':'#BD5260','red2':'#E97E7D','red3':'#FFB297',
- 'blue0':'#344B78','blue1':'#4A7AB2','blue2':'#83B4D5','blue3':'#C4E0E7',
- 'floor0':'#9C683D','floor1':'#BF8E4D','floor2':'#DDAE6C',
- 'floor3':'#F0C98B','floor4':'#FFE2B1','shadow':'#AF946B','contact':'#816C51',
+ 'wall1':'#BC6485',
+ 'wall2':'#F1ADC3',
+ 'wall3':'#FFE4D9',
+ 'red0':'#702150',
+ 'red1':'#C42775',
+ 'red2':'#FF568D',
+ 'red3':'#FFA6C8',
+ 'blue0':'#2A376C',
+ 'blue1':'#365ADA',
+ 'blue2':'#69ADFF',
+ 'blue3':'#D0E8FF',
+ 'floor0':'#885036',
+ 'floor1':'#B77B44',
+ 'floor2':'#D99E62',
+ 'floor3':'#F2C58B',
+ 'floor4':'#FFE8BD',
+ 'shadow':'#9C7D69',
+ 'contact':'#664958',
 }
 
 def windows_and_art():

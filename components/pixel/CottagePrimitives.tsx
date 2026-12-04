@@ -9,7 +9,7 @@ const M = PIXEL;
 const inkContext = createContext<string>(M.ink);
 const dark = ['#000', '#000000', '#1a1a1a', '#1e1e1e', '#222', '#222222', '#262626', '#2a2a2a', '#333', '#333333', '#3d3d3d'];
 const palette = new Set(Object.values(M).map(color => color.toLowerCase()));
-const legacy: Record<string, string> = { '#f2f7f2': M.background, '#283f3a': M.ink, '#566b62': M.muted, '#27685f': M.primary, '#1e514a': M.primaryEdge, '#d8eee4': M.leaf, '#a8c0b2': M.outline, '#bba17f': M.wood, '#c4e0d2': M.leaf };
+const legacy: Record<string, string> = { '#fff3d7': M.background, '#fffcf0': M.surface, '#443529': M.ink, '#75604d': M.muted, '#466d42': M.primary, '#315934': M.primaryInk, '#2f4b32': M.primaryEdge, '#ddeab4': M.leaf, '#d0b58a': M.outline, '#fffbef': M.white, '#a1443c': M.error, '#c18a43': M.wood, '#f7e3b5': M.cream, '#3f6d43': M.green, '#2e4d35': M.greenEdge, '#d2e9f5': M.sky, '#2e6384': M.skyInk, '#ffdbb9': M.peach, '#995238': M.peachInk, '#ffe69b': M.gold, '#78551c': M.goldInk, '#f7cfd5': M.rose, '#974658': M.roseInk, '#e7d9f2': M.purple, '#674a83': M.purpleInk, '#deebbf': M.selected, '#856037': M.warmEdge, '#f2f7f2': M.background, '#283f3a': M.ink, '#566b62': M.muted, '#27685f': M.primary, '#1e514a': M.primaryEdge, '#d8eee4': M.leaf, '#a8c0b2': M.outline, '#bba17f': M.wood, '#c4e0d2': M.leaf };
 function family(value: string) {
   const hex = value.match(/^#([\da-f]{6})(?:[\da-f]{2})?$/i);
   const rgba = value.match(/^rgba?\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)/i);

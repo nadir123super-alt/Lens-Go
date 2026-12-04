@@ -1,3 +1,4 @@
+import { COTTAGE as C } from '@/components/pixel/CottageTheme';
 import { WordDetailHero } from '@/components/pixel/WordDetailHero';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/word-detail.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, ScrollView, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
@@ -585,7 +586,7 @@ const styles = StyleSheet.forPage('app/word-detail.tsx').create({
   meaningSoundRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   meaningColumn: { flex: 1, minWidth: 0 },
   firstMeaningRow: { minHeight: 44 },
-  wordPronunciation: { width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D2E9F5', borderRadius: 3 },
+  wordPronunciation: { width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.blue, borderRadius: 3, borderTopWidth: 2, borderTopColor: C.blueLight, borderBottomWidth: 3, borderBottomColor: C.blueEdge },
   translationSection: {
     marginBottom: 4,
   },

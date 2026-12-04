@@ -10,7 +10,7 @@ import {PixelIcon} from './CottageIcons';
 import {StorageChestSprite} from './StorageChestSprite';
 import {PixelRoomCarousel} from './PixelRoomCarousel';
 
-const WOOD={edge:'#69432E',side:'#A66B35',body:'#D99B4E',light:'#FFDB8A',paper:'#FFE1A0',slot:'#F7CA82',slotTop:'#C98D4B',slotSide:'#FFDFA0',ink:'#5B3C29',muted:'#805C37'};
+const WOOD={edge:'#573443',side:'#AA5F2A',body:'#E9A446',light:'#FFE58F',paper:'#FFF6DB',slot:'#FFE8B3',slotTop:'#C88B3C',slotSide:'#FFF5D8',ink:'#352B43',muted:'#6A596C'};
 
 export function CatRoomWithStorage({userId}:{userId?:string}){
   const active=useIsFocused();

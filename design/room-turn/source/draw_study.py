@@ -3,10 +3,20 @@ import pixel_base as b
 from pixel_base import p,wp,wl,plane,fu,fv,wall,wallline,wallpoly,box,poly,line,rect,ellipse,shadow,surface_oval
 
 PALETTE={
- 'wall1':'#90B7BF','wall2':'#B6D6D4','wall3':'#DFEBCA',
- 'blue0':'#293F69','blue1':'#3B6C9C','blue2':'#63A2D0','blue3':'#B0DDE9',
- 'floor0':'#9C653D','floor1':'#BE8B49','floor2':'#DBAA5F','floor3':'#EDC17C','floor4':'#FFDC9D',
- 'shadow':'#9F906C','contact':'#6B6754',
+ 'wall1':'#559F9C',
+ 'wall2':'#9DD7C3',
+ 'wall3':'#E2F2D4',
+ 'blue0':'#253274',
+ 'blue1':'#235CD0',
+ 'blue2':'#359EF4',
+ 'blue3':'#A4E4FF',
+ 'floor0':'#8E5337',
+ 'floor1':'#BC8147',
+ 'floor2':'#DDA563',
+ 'floor3':'#F3C783',
+ 'floor4':'#FFE8B4',
+ 'shadow':'#827766',
+ 'contact':'#514A52',
 }
 
 def windows_and_board():

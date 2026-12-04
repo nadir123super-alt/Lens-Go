@@ -54,10 +54,10 @@ const s = StyleSheet.create({
   vertical: { flexDirection: 'column' },
   button: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderWidth: 2, borderBottomWidth: 4 },
   flexButton: { flex: 1, minWidth: 0 }, fullButton: { width: '100%' },
-  confirm: { backgroundColor: C.primary, borderColor: C.primaryEdge, borderTopColor: '#83A15D', borderLeftColor: '#83A15D' },
+  confirm: { backgroundColor: C.lime, borderColor: C.limeEdge, borderTopColor: '#E9FFA6', borderLeftColor: '#E9FFA6' },
   cancel: { backgroundColor: C.cream, borderColor: C.warmEdge, borderTopColor: '#FFF7DD', borderLeftColor: '#FFF7DD' },
-  destructive: { backgroundColor: C.error, borderColor: '#74352D', borderTopColor: '#C77C62', borderLeftColor: '#C77C62' },
+  destructive: { backgroundColor: C.coral, borderColor: C.coralEdge, borderTopColor: '#FFD3A8', borderLeftColor: '#FFD3A8' },
   pressed: { opacity: 0.8, transform: [{ translateY: 1 }] },
-  buttonText: { fontSize: 16, lineHeight: 23, fontWeight: '700', color: C.white, textAlign: 'center', flexShrink: 1 },
+  buttonText: { fontSize: 16, lineHeight: 23, fontWeight: '700', color: C.ink, textAlign: 'center', flexShrink: 1 },
   cancelText: { color: C.ink },
 });

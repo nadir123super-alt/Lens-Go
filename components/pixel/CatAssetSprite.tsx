@@ -10,7 +10,7 @@ export function CatAssetSprite({itemId,badgeId,size=64,locked=false,label,decora
   const id=itemId||asset?.itemId;
   const paths=id?(artwork as Record<string,{color:string;d:string}[]>)[id]:undefined;
   if(!paths)return null;
-  return <Svg width={size} height={size} viewBox="0 0 64 64" accessible={!decorative} accessibilityRole="image" accessibilityLabel={label||asset?.name} testID={id?`cat-asset-${id}`:undefined} opacity={locked ? 0.72 : 1}>
+  return <Svg width={size} height={size} viewBox="0 0 64 64" accessible={!decorative} accessibilityRole="image" accessibilityLabel={label||asset?.name} testID={id?`cat-asset-${id}`:undefined} opacity={locked ? 0.88 : 1}>
     {paths.map(path=><Path key={path.color} d={path.d} fill={path.color}/>)}
   </Svg>;
 }

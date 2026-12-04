@@ -11,17 +11,17 @@ import argparse, hashlib, json, math, zipfile
 PROJECT = Path(__file__).resolve().parents[2]
 SIZE = 64
 P = {
-    'ink':'#483749','edge':'#604047',
-    'cream':'#FFF3D4','white':'#FFFBE9','ivory':'#E8DBB3',
-    'gold0':'#8B5536','gold1':'#C78836','gold2':'#EFB64E','gold3':'#FFDA7D',
+    'ink':'#302C47','edge':'#563242',
+    'cream':'#FFF3D4','white':'#FFFFF5','ivory':'#ECDDBD',
+    'gold0':'#8B5536','gold1':'#DE8D22','gold2':'#FFD32D','gold3':'#FFEC84',
     'wood0':'#6E4337','wood1':'#A5673D','wood2':'#CD934F','wood3':'#EAB96F','wood4':'#FFDA98',
-    'red0':'#833E51','red1':'#BD5262','red2':'#E5777A','red3':'#FFAE97','red4':'#FFD4B0',
-    'blue0':'#304D73','blue1':'#437AA3','blue2':'#6CADCA','blue3':'#ADE0E5','blue4':'#E7F6DF',
-    'teal0':'#315B63','teal1':'#428780','teal2':'#75B9A0','teal3':'#B7DDB0',
-    'green0':'#345C49','green1':'#51883F','green2':'#83B943','green3':'#B7D865','green4':'#E0EAA2',
-    'purple0':'#554768','purple1':'#806898','purple2':'#AE8FBA','purple3':'#D8B9D6','purple4':'#F4DDE4',
-    'metal0':'#556578','metal1':'#83969E','metal2':'#B8CEC9','metal3':'#E4ECDD',
-    'water0':'#387AAB','water1':'#5FB7CF','water2':'#A3E1E0',
+    'red0':'#702C50','red1':'#CB2B6E','red2':'#FF5A99','red3':'#FFACCF','red4':'#FFE4CF',
+    'blue0':'#243C78','blue1':'#205CCE','blue2':'#3CAEFF','blue3':'#AAEFFF','blue4':'#F1FBFF',
+    'teal0':'#235566','teal1':'#1794AA','teal2':'#4BD8CA','teal3':'#C8F0D5',
+    'green0':'#274F40','green1':'#298F31','green2':'#9CDB33','green3':'#D7F86C','green4':'#EFF9BC',
+    'purple0':'#443261','purple1':'#7D3CC8','purple2':'#B56AFF','purple3':'#E6B6FF','purple4':'#FAECFF',
+    'metal0':'#43536F','metal1':'#7D9AB6','metal2':'#C1DCEB','metal3':'#F1F8FF',
+    'water0':'#236BB1','water1':'#43B3E5','water2':'#BAEFFF',
 }
 im = None
 d = None
@@ -420,14 +420,14 @@ def main():
     large=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',34)
     cw,ch=216,254
     preview=Image.new('RGB',(cols*cw+48,rows*ch+130),'#FFF4DC');pd=ImageDraw.Draw(preview)
-    pd.text((26,18),'小猫的生活用品',font=large,fill='#483749')
+    pd.text((26,18),'小猫的生活用品',font=large,fill='#302C47')
     pd.text((28,66),f'{len(selected)} 件原创像素素材 · 透明背景 · 原生 64 × 64',font=small,fill='#806957')
     for n,(slug,label,_) in enumerate(selected):
         sprite=Image.open(assets/f'{slug}.png');sheet.alpha_composite(sprite,(n%cols*64,n//cols*64))
         x,y=24+n%cols*cw,110+n//cols*ch
         pd.rounded_rectangle((x,y,x+cw-12,y+ch-12),radius=6,fill='#FFFBF0')
         up=sprite.resize((192,192),Image.Resampling.NEAREST);preview.paste(up,(x+6,y+2),up)
-        pd.text((x+cw//2-6,y+203),label,font=font,fill='#483749',anchor='mt')
+        pd.text((x+cw//2-6,y+203),label,font=font,fill='#302C47',anchor='mt')
         pd.text((x+12,y+12),f'{n+1:02d}',font=small,fill='#A48C75')
     preview.save(out/'物品像素总览.png',optimize=True)
     sheet.save(out/'物品图集.png',optimize=True);sheet.save(assets/'atlas.png',optimize=True)

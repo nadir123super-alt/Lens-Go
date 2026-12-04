@@ -11,25 +11,26 @@ import hashlib,json
 OUT=Path(__file__).resolve().parent.parent
 W,H=320,352
 P={
+ 'quilt0':'#422469','quilt1':'#783ED1','quilt2':'#AB68F5','quilt3':'#DCA5FF','quilt4':'#F6DFFF','quilt5':'#FFFAFF',
  'paper':'#FAE7BC','paperLight':'#FFF2D2','ground':'#E8CC92',
- 'ink':'#373442','edge':'#523A32','deep':'#583D32',
- 'wood0':'#653B2E','wood1':'#8C4C2C','wood2':'#B87532',
- 'wood3':'#DA9A48','wood4':'#F2BB68','wood5':'#FFE0A0',
- 'wall0':'#8C80A8','wall1':'#ACA3CA','wall2':'#CEC5E6','wall3':'#EAE0F0',
- 'floor0':'#A46C43','floor1':'#C68D4F','floor2':'#DFAE6C',
- 'floor3':'#F2C887','floor4':'#FFE1AE','sun':'#F9DFAB',
+ 'ink':'#29243B','edge':'#4A2935','deep':'#4A2935',
+ 'wood0':'#542B2E','wood1':'#8D422A','wood2':'#C37430',
+ 'wood3':'#E8A447','wood4':'#FFD27F','wood5':'#FFF0BE',
+ 'wall0':'#7960AC','wall1':'#B297DC','wall2':'#D6BEF2','wall3':'#F2E6FF',
+ 'floor0':'#8E583D','floor1':'#BA824C','floor2':'#DCA86D',
+ 'floor3':'#F3CB91','floor4':'#FFEAC6','sun':'#F9DFAB',
  'shadow':'#A28D61','contact':'#72674B',
  'green0':'#294B43','green1':'#34724E','green2':'#5F9F43',
  'green3':'#8CC653','green4':'#B7DD79','green5':'#E1EDA8',
- 'linen0':'#849993','linen1':'#B8CCAC','linen2':'#EBE4B8',
- 'linen3':'#FFF1D0','linen4':'#FFFBE6',
+ 'linen0':'#8C86AA','linen1':'#D4C7E6','linen2':'#F5E7DA',
+ 'linen3':'#FFF6EA','linen4':'#FFFFFF',
  'blue0':'#283F67','blue1':'#3E6C9B','blue2':'#659FD0',
  'blue3':'#A9D8ED','blue4':'#E4F4EA',
  'clay0':'#7A3C32','clay1':'#B85A3B','clay2':'#DF8852',
  'clay3':'#F5B574','clay4':'#FFD9A0',
  'gold0':'#876032','gold1':'#BF8B30','gold2':'#EDBE4A',
  'gold3':'#FFDF7C','gold4':'#FFF1B3',
- 'bookRed':'#CF6570','bookBlue':'#508EC0','bookGreen':'#61934C',
+ 'bookRed':'#DA4371','bookBlue':'#3985D5','bookGreen':'#60A23C',
  'cat0':'#946640','cat1':'#C79258','cat2':'#E9BC80','cat3':'#F9DCA5',
 }
 im=Image.new('RGBA',(W,H),(0,0,0,0))
@@ -231,30 +232,30 @@ def bed():
         wl([(aa+ww-2.5,bb+hh-3,16.3),(aa+ww-2,bb+hh-1.7,16.3)],'linen1')
     # The quilt is made flat. Authored patchwork gives the cloth inner structure.
     qa,qb,qv0,qv1=u+.2,u+w-.2,v+12,v+length+.3
-    fu(qb,qv0,7.6,qv1-qv0,6.6,'green0')
-    fv(qa,qv1,7.8,qb-qa,6.4,'green0')
-    plane(qa,qv0,qb-qa,qv1-qv0,14.3,'green1')
-    plane(qa+.7,qv0+.5,qb-qa-1.4,qv1-qv0-1,14.4,'green2')
-    plane(qa+.7,qv0+.5,1.6,qv1-qv0-1,14.45,'green3')
+    fu(qb,qv0,7.6,qv1-qv0,6.6,'quilt0')
+    fv(qa,qv1,7.8,qb-qa,6.4,'quilt0')
+    plane(qa,qv0,qb-qa,qv1-qv0,14.3,'quilt1')
+    plane(qa+.7,qv0+.5,qb-qa-1.4,qv1-qv0-1,14.4,'quilt2')
+    plane(qa+.7,qv0+.5,1.6,qv1-qv0-1,14.45,'quilt3')
     # Each patch is a few deliberate polygon clusters, not a smooth face shader.
-    patches=[(qa+2.5,qv0+3,10.8,8.5,'green3'),(qa+14.4,qv0+3,10.8,8.5,'linen1'),
-             (qa+2.5,qv0+12.8,10.8,8.5,'green1'),(qa+14.4,qv0+12.8,10.8,8.5,'green3'),
-             (qa+2.5,qv0+22.5,10.8,8.5,'linen1'),(qa+14.4,qv0+22.5,10.8,8.5,'green1')]
+    patches=[(qa+2.5,qv0+3,10.8,8.5,'quilt3'),(qa+14.4,qv0+3,10.8,8.5,'linen1'),
+             (qa+2.5,qv0+12.8,10.8,8.5,'quilt1'),(qa+14.4,qv0+12.8,10.8,8.5,'quilt3'),
+             (qa+2.5,qv0+22.5,10.8,8.5,'linen1'),(qa+14.4,qv0+22.5,10.8,8.5,'quilt1')]
     for a,b,ww,hh,c in patches:
         plane(a,b,ww,hh,14.5,c)
-        bright='green4' if c.startswith('green') else 'linen2'
-        dark='green2' if c!='green1' else 'green0'
+        bright='quilt4' if c.startswith('quilt') else 'linen2'
+        dark='quilt2' if c!='quilt1' else 'quilt0'
         wp([(a+.7,b+.7,14.55),(a+3.6,b+.7,14.55),(a+4.5,b+1.5,14.55),
             (a+ww-1,b+1.5,14.55),(a+ww-1,b+2.1,14.55),(a+.7,b+2.1,14.55)],bright)
-        wl([(a+1,b+hh-1,14.6),(a+ww-2,b+hh-1,14.6)],dark if c.startswith('green') else 'linen0')
+        wl([(a+1,b+hh-1,14.6),(a+ww-2,b+hh-1,14.6)],dark if c.startswith('quilt') else 'linen0')
         # Tiny sewn diamond or cross, a cloth pattern rather than a plant prop.
-        if c in ['green1','linen1']:
-            tone='green3' if c=='green1' else 'green2'
+        if c in ['quilt1','linen1']:
+            tone='quilt3' if c=='quilt1' else 'quilt2'
             wp([(a+ww/2,b+hh/2-1.5,14.6),(a+ww/2+1.4,b+hh/2,14.6),
                 (a+ww/2,b+hh/2+1.5,14.6),(a+ww/2-1.4,b+hh/2,14.6)],tone)
         # Thread clusters are grouped at two corners, not scattered over the cloth.
-        lo='green2' if c.startswith('green') else 'linen0'
-        hi='green4' if c.startswith('green') else 'linen2'
+        lo='quilt2' if c.startswith('quilt') else 'linen0'
+        hi='quilt4' if c.startswith('quilt') else 'linen2'
         for aa,bb,ss,tt,tone in [(a+1.4,b+2.9,1.5,.6,hi),
                                  (a+2.9,b+3.5,.8,.5,hi),
                                  (a+ww-3.5,b+hh-2.4,1.4,.5,lo),
@@ -263,9 +264,9 @@ def bed():
     plane(qa+.4,qv0-.5,qb-qa-.8,2.5,14.7,'linen2')
     wl([(qa+.5,qv0+2,14.75),(qb-.5,qv0+2,14.75)],'linen0')
     for b in [qv0+3,qv0+11,qv0+20,qv0+29]:
-        fu(qb+.02,b,8.7,1,4.3,'green1')
-        fu(qb+.03,b+.4,9.1,.3,3.6,'green3')
-    wl([(qb,qv0,7.6),(qb,qv1,7.6),(qa,qv1,7.6)],'green0')
+        fu(qb+.02,b,8.7,1,4.3,'quilt1')
+        fu(qb+.03,b+.4,9.1,.3,3.6,'quilt3')
+    wl([(qb,qv0,7.6),(qb,qv1,7.6),(qa,qv1,7.6)],'quilt0')
     # Low foot rail leaves both feet visible; no square full-height footboard.
     box(u-.8,v+length,w+1.6,1.8,3.4,5.2,'wood4','edge','wood2')
     fv(u+.8,v+length+1.85,4.4,w-1.6,2.2,'wood3')

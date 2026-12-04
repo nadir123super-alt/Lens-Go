@@ -36,9 +36,9 @@ export const CAT_ASSETS:readonly CatAssetDefinition[] = [
 ];
 
 export const CAT_ASSET_CATEGORIES = [
-  {id:'basic',name:'初来小咪家',surface:'#E4EDCF',ink:'#3F6D43'},
-  {id:'advanced',name:'陪伴慢慢长',surface:'#D9EAF1',ink:'#2E6384'},
-  {id:'fun',name:'日常小惊喜',surface:'#F4D8D8',ink:'#974658'},
+  {id:'basic',name:'初来小咪家',surface:'#D6F0B4',ink:'#287344'},
+  {id:'advanced',name:'陪伴慢慢长',surface:'#CFEBFF',ink:'#245AA5'},
+  {id:'fun',name:'日常小惊喜',surface:'#FFD5E0',ink:'#8D244B'},
 ] as const;
 const byBadge = new Map(CAT_ASSETS.map(asset=>[asset.badgeId,asset]));
 export const catAssetForBadge = (badgeId:string) => byBadge.get(badgeId);

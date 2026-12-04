@@ -15,8 +15,8 @@
       "frames": 24,
       "columns": 6,
       "rows": 4,
-      "sha256": "6ad0fa3d4693a536b819b5681c206ba94aa1f9bb02bab74944c3c8bf0dd3d477",
-      "bytes": 285764
+      "sha256": "9d3bcda7a84b9061ca65a5d5daa3f5d6a416c7121f79626ef9843a203efd1257",
+      "bytes": 284709
     },
     {
       "from": "bedroom",
@@ -25,8 +25,8 @@
       "frames": 24,
       "columns": 6,
       "rows": 4,
-      "sha256": "75259a07771e35f0c69d1dea93c0bff899a3f8063dee898261f9f3b7d6eabd1c",
-      "bytes": 286061
+      "sha256": "4dce87435b59627284c2c6ff036052ae93a7c982c265cc772eaed01916ef8cc7",
+      "bytes": 285678
     },
     {
       "from": "kitchen",
@@ -35,8 +35,8 @@
       "frames": 24,
       "columns": 6,
       "rows": 4,
-      "sha256": "202c672d04782ed7e89fb10b6de634f1457d4315054709ca6897152018839aca",
-      "bytes": 278843
+      "sha256": "a964e55625ccd8365c6191ebfc5676de1e2a444925660710eafc9c1ddd3960ef",
+      "bytes": 277376
     },
     {
       "from": "bathroom",
@@ -45,8 +45,8 @@
       "frames": 24,
       "columns": 6,
       "rows": 4,
-      "sha256": "424f8b9c2ec1286537934623efd4e6af149fb997ab67190037e51f360158a4cb",
-      "bytes": 273275
+      "sha256": "a862553a327b0f4e797ac9330fcadb6a1281095af420b597303fe0d4f8b2c708",
+      "bytes": 272109
     },
     {
       "from": "living",
@@ -55,8 +55,8 @@
       "frames": 24,
       "columns": 6,
       "rows": 4,
-      "sha256": "7520bda5c06dc73731e701fe7dd2bee10c0df77def53dfc3ef49de3f7985739c",
-      "bytes": 269678
+      "sha256": "f313487c4c22d30b97d561a17a14ae1c98ca5fa8a71cd9acbbb0db5507399829",
+      "bytes": 268841
     }
   ]
 }

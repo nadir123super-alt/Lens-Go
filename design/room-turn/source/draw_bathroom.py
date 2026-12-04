@@ -4,12 +4,30 @@ import pixel_base as b
 from pixel_base import p,wp,wl,plane,fu,fv,wall,wallline,wallpoly,box,poly,line,rect,ellipse,shadow,surface_oval
 
 PALETTE={
- 'wall1':'#83BEC2','wall2':'#B1DDD3','wall3':'#DAF0DD',
- 'tile0':'#377E9C','tile1':'#62ACBA','tile2':'#99CFCC','tile3':'#C8E7DA',
- 'blue0':'#2C527B','blue1':'#3C8EBA','blue2':'#80C8DE','blue3':'#C3EAF0','blue4':'#F0FBEA',
- 'linen0':'#849993','linen1':'#B8CCAC','linen2':'#EBE4B8','linen3':'#FFF1D0','linen4':'#FFFBE6',
- 'floor0':'#70A8AB','floor1':'#95C2B9','floor2':'#BEDFD0','floor3':'#E2EED8','floor4':'#FFF2D5',
- 'shadow':'#9CB6A6','contact':'#6C928D',
+ 'wall1':'#429AAF',
+ 'wall2':'#91D9E8',
+ 'wall3':'#D8F7FF',
+ 'tile0':'#286387',
+ 'tile1':'#30ADD8',
+ 'tile2':'#89E5F5',
+ 'tile3':'#DBF8F8',
+ 'blue0':'#263B88',
+ 'blue1':'#1A80DF',
+ 'blue2':'#3BC8FF',
+ 'blue3':'#B2F1FF',
+ 'blue4':'#F4FFFF',
+ 'linen0':'#748EA9',
+ 'linen1':'#B6D5EA',
+ 'linen2':'#E9F3FA',
+ 'linen3':'#FAFDFF',
+ 'linen4':'#FFFFFF',
+ 'floor0':'#5C91AD',
+ 'floor1':'#8ABCD2',
+ 'floor2':'#BBE2EB',
+ 'floor3':'#EBF8F7',
+ 'floor4':'#FFFFFF',
+ 'shadow':'#8FAFCA',
+ 'contact':'#4F6F93',
 }
 
 def rounded(u,v,w,h,z,r,c):

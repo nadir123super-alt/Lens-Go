@@ -4,8 +4,8 @@ from PIL import Image,ImageDraw
 import json
 
 ROOT=Path(__file__).resolve().parents[2]
-P={'edge':'#54382F','deep':'#70402B','dark':'#8C512C','wood':'#BA7336','warm':'#DA9745','light':'#F2BB65','shine':'#FFE0A0',
-   'metal':'#52696B','steel':'#7D9990','glint':'#C8D6AE','gold':'#D99B38','goldHi':'#FFE08A','inside':'#62412F'}
+P={'edge':'#48303A','deep':'#693226','dark':'#94442B','wood':'#CC772D','warm':'#EDA33E','light':'#FFD16E','shine':'#FFF0B1',
+   'metal':'#354B68','steel':'#6B9AB2','glint':'#C7EBF3','gold':'#E5AD22','goldHi':'#FFEF8C','inside':'#62412F'}
 
 def render(opened):
     im=Image.new('RGBA',(48,48));d=ImageDraw.Draw(im)

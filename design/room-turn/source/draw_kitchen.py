@@ -3,11 +3,24 @@ import pixel_base as b
 from pixel_base import p,wp,wl,plane,fu,fv,wall,wallline,wallpoly,box,poly,line,rect,ellipse,shadow,surface_oval
 
 PALETTE={
- 'wall1':'#E6B66D','wall2':'#F4D597','wall3':'#FFF0BA',
- 'floor0':'#A95F45','floor1':'#CC8259','floor2':'#E7A578',
- 'floor3':'#F5C395','floor4':'#FFDCB1','shadow':'#B88A5C','contact':'#826747',
- 'blue0':'#284E6F','blue1':'#347EA5','blue2':'#62B2CC','blue3':'#B5E5E0',
- 'tile0':'#7BA9AD','tile1':'#B6D9D0','tile2':'#E6EFE0','tile3':'#FFF6D9',
+ 'wall1':'#DBA53B',
+ 'wall2':'#FFE39A',
+ 'wall3':'#FFF6D1',
+ 'floor0':'#A24A3D',
+ 'floor1':'#CE7858',
+ 'floor2':'#EDA785',
+ 'floor3':'#FFCEAC',
+ 'floor4':'#FFF0D8',
+ 'shadow':'#AF7959',
+ 'contact':'#704735',
+ 'blue0':'#22347C',
+ 'blue1':'#2464DB',
+ 'blue2':'#38A3FF',
+ 'blue3':'#B1E8FF',
+ 'tile0':'#408B9F',
+ 'tile1':'#93D8D5',
+ 'tile2':'#CDF2E7',
+ 'tile3':'#FFFFED',
 }
 
 def backsplash():

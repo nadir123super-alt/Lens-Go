@@ -20,7 +20,7 @@ export function PixelIcon({name,size=24,color=COTTAGE.ink,style,accessibilityLab
   const positioning={marginLeft:flat?.marginLeft,marginRight:flat?.marginRight,marginTop:flat?.marginTop,marginBottom:flat?.marginBottom,alignSelf:flat?.alignSelf,transform:flat?.transform};
   const variants=(art as Record<string,Record<string,{color:string;d:string}[]>>)[key];
   if(variants)return <Svg width={width} height={width} viewBox={`0 0 ${cells} ${cells}`} style={positioning} accessibilityLabel={accessibilityLabel} testID={testID}>
-    {variants[String(cells)].map(path=><Path key={path.color} d={path.d} fill={(outline||String(name)==='star-outline')&&key==='star'&&path.color!=='#49372c'?COTTAGE.surface:path.color}/>)}
+    {variants[String(cells)].map(path=><Path key={path.color} d={path.d} fill={(outline||String(name)==='star-outline')&&key==='star'&&!['#49372c','#302c43'].includes(path.color)?COTTAGE.surface:path.color}/>)}
   </Svg>;
   const path=COTTAGE_CONTROLS[String(name)]||(glyphs as Record<string,string>)[String(name)]||glyphs['help-circle'];
   const glyphSize=size>=48?48:size>=22?32:16;

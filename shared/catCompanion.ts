@@ -127,13 +127,13 @@ export function renderCatFrame(traits:CatTraits,action:CatAction='idle',frame=0)
   // Preserve the avatar's coat hue. Cooler side planes and a warm highlight
   // give depth without washing every cat in the same brown filter.
   const fur=traits.fur;
-  const marking=mix(traits.marking,'#fff3df',.12);
+  const marking=mix(traits.marking,'#fff7ee',.08);
   const edge=hex(rgb(fur).map((c,i)=>Math.min(c*.65,c*.42+[9,7,6][i])));
   const shade=hex(rgb(fur).map((c,i)=>Math.max(0,Math.min(c-2,c*.66+[7,12,19][i]))));
   const palette=[
-    'transparent',edge,shade,fur,mix(fur,'#fff2d2',.32),
-    mix(marking,'#9d9b79',.36),marking,mix(marking,'#fff5d8',.52),
-    '#e99596','#383542',traits.hatColor,mix(traits.hatColor,'#b0c6df',.3),
+    'transparent',edge,shade,fur,mix(fur,'#fff8ee',.34),
+    mix(marking,'#8c91b1',.28),marking,mix(marking,'#ffffff',.46),
+    '#ed839e','#383542',traits.hatColor,mix(traits.hatColor,'#b0c6df',.3),
     traits.collarColor,mix(traits.collarColor,'#ffe195',.36),'#ffd36b',
   ];
   const pixels=Array<string>(1024).fill('0');

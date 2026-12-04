@@ -1,3 +1,4 @@
+import { COTTAGE as C } from '@/components/pixel/CottageTheme';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/(tabs)/_layout.tsx. Generated only by pixel-baseline.cjs.
 import { View, Feather } from '@/components/pixel/CottagePrimitives';
 /**
@@ -31,7 +32,7 @@ import React, { useCallback } from 'react';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const ACTIVE_COLOR = '#315934';
+const ACTIVE_COLOR = C.primaryInk;
 const TABBAR_HEIGHT = Platform.OS === 'ios' ? 70 : 66;
 
 /* ─── Tab 图标 ─── */
@@ -80,18 +81,18 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
 
   // 固定黑色背景，不受系统深色/浅色模式影响
-  const inactiveColor = '#75604D';
-  const bgColor = '#FFFCF0';
-  const borderColor = '#D0B58A';
+  const inactiveColor = C.muted;
+  const bgColor = C.surface;
+  const borderColor = C.outline;
 
   return (
-    <View style={{ flex: 1, maxWidth: 480, width: '100%', alignSelf: 'center', backgroundColor: '#FFF3D7' }}><Tabs
+    <View style={{ flex: 1, maxWidth: 480, width: '100%', alignSelf: 'center', backgroundColor: C.background }}><Tabs
       screenOptions={{
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarShowLabel: true,
         tabBarLabelStyle: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-        tabBarActiveBackgroundColor: '#DEEBBF',
+        tabBarActiveBackgroundColor: C.selected,
         tabBarItemStyle: { minHeight: 44, marginHorizontal: 2, borderRadius: 0 },
         tabBarActiveTintColor: ACTIVE_COLOR,
         tabBarInactiveTintColor: inactiveColor,

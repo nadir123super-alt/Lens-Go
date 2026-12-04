@@ -1,12 +1,15 @@
 /** Room-matched UI. Kept separate so the deferred achievement page stays intact. */
 export const COTTAGE={
-  background:'#FFF3D7',surface:'#FFFCF0',ink:'#443529',muted:'#75604D',
-  primary:'#466D42',primaryInk:'#315934',primaryEdge:'#2F4B32',
-  leaf:'#DDEAB4',outline:'#D0B58A',white:'#FFFBEF',error:'#A1443C',
-  wood:'#C18A43',cream:'#F7E3B5',green:'#3F6D43',greenEdge:'#2E4D35',
-  sky:'#D2E9F5',skyInk:'#2E6384',peach:'#FFDBB9',peachInk:'#995238',
-  gold:'#FFE69B',goldInk:'#78551C',rose:'#F7CFD5',roseInk:'#974658',
-  purple:'#E7D9F2',purpleInk:'#674A83',selected:'#DEEBBF',warmEdge:'#856037',
+  background:'#F6F8F1',surface:'#FFFEF7',ink:'#292D44',muted:'#596176',
+  primary:'#356F46',primaryInk:'#225431',primaryEdge:'#20482F',
+  leaf:'#BDEB72',outline:'#AEB6C5',white:'#FFFEF7',error:'#B13C50',
+  wood:'#CD8D36',cream:'#FFF0C2',green:'#287344',greenEdge:'#1F4B33',
+  sky:'#9DDFFF',skyInk:'#245AA5',peach:'#FFC28E',peachInk:'#A44126',
+  gold:'#FFDC43',goldInk:'#735000',rose:'#FFB6D1',roseInk:'#8D244B',
+  purple:'#CDB2FF',purpleInk:'#54318B',selected:'#B9EB69',warmEdge:'#704532',
+  blue:'#52BDFF',blueEdge:'#1D68B1',blueLight:'#BBF2FF',
+  lime:'#AFE74C',limeEdge:'#4E8A22',sun:'#FFD12E',sunEdge:'#BA691B',
+  coral:'#FF8E68',coralEdge:'#B34538',violet:'#AD8BFF',violetEdge:'#6440B0',
 } as const;
 export const COTTAGE_TONES={
   vocabulary:{surface:COTTAGE.leaf,ink:COTTAGE.green},
