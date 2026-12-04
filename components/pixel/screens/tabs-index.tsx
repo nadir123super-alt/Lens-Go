@@ -67,8 +67,8 @@ const statStyles = StyleSheet.forPage('app/(tabs)/index.tsx').create({
 });
 
 /* ─── 菜单项 ─── */
-function MenuRow({ icon, title, subtitle, onPress, color = '#888888' }: {
-  icon: keyof typeof Feather.glyphMap; title: string; subtitle?: string;
+function MenuRow({ icon, title, onPress, color = '#888888' }: {
+  icon: keyof typeof Feather.glyphMap; title: string;
   onPress: () => void; color?: string;
 }) {
   return (
@@ -79,7 +79,6 @@ function MenuRow({ icon, title, subtitle, onPress, color = '#888888' }: {
         </View>
         <View style={menuStyles.textGroup}>
           <Text style={menuStyles.title}>{title}</Text>
-          {subtitle && <Text style={menuStyles.subtitle}>{subtitle}</Text>}
         </View>
       </View>
       <Feather name="chevron-right" size={18} color="#ccc" />
@@ -89,16 +88,15 @@ function MenuRow({ icon, title, subtitle, onPress, color = '#888888' }: {
 const menuStyles = StyleSheet.forPage('app/(tabs)/index.tsx').create({
   item: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 16, paddingHorizontal: 16,
+    paddingVertical: 8, paddingHorizontal: 16,
   },
   left: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   iconWrap: {
     width: 40, height: 40, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
   },
-  textGroup: { marginLeft: 14, flex: 1 },
+  textGroup: { marginLeft: 14, flex: 1, justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
-  subtitle: { fontSize: 13, color: '#BBBBBB', marginTop: 2 },
 });
 
 export default function HomeScreen() {
@@ -265,13 +263,13 @@ export default function HomeScreen() {
           <View style={s.menuCard}>
             <MenuRow
               icon="package" title="小咪资产"
-              subtitle="看看为小咪攒下的生活用品" color={ANCHOR_COLOR}
+              color={ANCHOR_COLOR}
               onPress={() => router.push('/(tabs)/achievements')}
             />
             <View style={s.divider} />
             <MenuRow
               icon="mic" title="语音偏好设置"
-              subtitle="调节语速，按自己的节奏听英语" color="#4A90D9"
+              color="#4A90D9"
               onPress={() => router.push({ pathname: '/(tabs)/settings', params: { type: 'voice' } })}
             />
           </View>
@@ -283,13 +281,13 @@ export default function HomeScreen() {
           <View style={s.menuCard}>
             <MenuRow
               icon="settings" title="设置"
-              subtitle="应用偏好与数据管理" color="#888"
+              color="#888"
               onPress={() => router.push('/settings-detail')}
             />
             <View style={s.divider} />
             <MenuRow
               icon="info" title="关于"
-              subtitle="LensGo v1.0.0" color="#888"
+              color="#888"
               onPress={() => Alert.alert('关于', 'LensGo\n版本 1.0.0\n用 AI 让英语学习更有趣')}
             />
           </View>
