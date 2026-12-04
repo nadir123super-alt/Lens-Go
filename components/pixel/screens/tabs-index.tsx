@@ -27,7 +27,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import UserAvatar from '@/components/UserAvatar';
@@ -288,7 +287,7 @@ export default function HomeScreen() {
             <MenuRow
               icon="info" title="关于"
               color="#888"
-              onPress={() => Alert.alert('关于', 'LensGo\n版本 1.0.0\n用 AI 让英语学习更有趣')}
+              onPress={() => router.push('/about')}
             />
           </View>
         </View>
