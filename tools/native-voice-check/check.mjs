@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const {build}=createRequire(import.meta.url)('../shengwang-trial/node_modules/esbuild');
 const output=path.join(root,'node_modules/.cache/native-voice-check.cjs');
-await build({entryPoints:[path.join(root,'services/nativeVoiceCall.ts')],bundle:true,platform:'node',format:'cjs',outfile:output,plugins:[{name:'mock-mobile',setup(b){
+await build({entryPoints:[path.join(root,'services/nativeVoiceCall.native.ts')],bundle:true,platform:'node',format:'cjs',outfile:output,plugins:[{name:'mock-mobile',setup(b){
  b.onResolve({filter:/^react-native$/},()=>({path:'react-native',namespace:'mock'}));
  b.onResolve({filter:/^react-native-agora$/},()=>({path:'agora',namespace:'mock'}));
  b.onResolve({filter:/^\.\/supabaseClient$/},()=>({path:'supabase',namespace:'mock'}));
@@ -34,4 +34,14 @@ await test('native stream callbacks update transcripts and fail closed on servic
 const parserOut=path.join(root,'node_modules/.cache/voice-transcripts-check.cjs');await build({entryPoints:[path.join(root,'shared/voiceTranscripts.ts')],bundle:true,platform:'node',format:'cjs',outfile:parserOut});
 const {VoiceTranscripts}=createRequire(import.meta.url)(parserOut);
 await test('out-of-order multipart data, unicode and cumulative revisions',()=>{const p=new VoiceTranscripts();const enc=Buffer.from(JSON.stringify({object:'user.transcription',turn_id:2,text:'你好，cat'})).toString('base64');const split=Math.floor(enc.length/2);assert.equal(p.receive('m|2|2|'+enc.slice(split)),null);assert.equal(p.receive('m|1|2|'+enc.slice(0,split)),'updated');assert.equal(p.messages[0].text,'你好，cat');p.receive(JSON.stringify({object:'user.transcription',turn_id:2,text:'你好，cat!'}));assert.equal(p.messages.length,1);assert.equal(p.messages[0].text,'你好，cat!');assert.equal(p.receive('bad|0|2|xxx'),null);assert.equal(p.receive('{malformed'),null);});
+await test('web entry explains native-only calls without RTC or cloud requests',async()=>{
+ const webOut=path.join(root,'node_modules/.cache/web-voice-check.cjs');
+ const result=await build({entryPoints:[path.join(root,'services/nativeVoiceCall.web.ts')],bundle:true,platform:'browser',format:'cjs',outfile:webOut,metafile:true});
+ assert.ok(!Object.keys(result.metafile.inputs).some(p=>p.includes('react-native-agora')));
+ const {NativeVoiceCall:WebVoiceCall}=createRequire(import.meta.url)(webOut);
+ const before=api.length,notice=[];
+ const web=new WebVoiceCall({...ui,error:message=>notice.push(message)});
+ await web.start();await web.end();
+ assert.equal(api.length,before);assert.match(notice[0],/安卓安装包/);
+});
 console.log(JSON.stringify({passed:true,checks,scope:'Mock native RTC, real lifecycle and parser. Does not assert phone hardware behavior.'},null,2));
