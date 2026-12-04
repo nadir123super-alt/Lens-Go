@@ -24,7 +24,7 @@ globalThis.fetch=async(_url,options)=>{
  return {ok:true,json:async()=>action==='prepare'?{sessionId:'test-session',appId:'test-app',channel:'test',token:'scoped',uid:1001,agentUid:2001,maxCallSeconds:120,expiresAt:new Date(Date.now()+120000).toISOString()}:{running:true,ended:true}};
 };
 const {NativeVoiceCall}=createRequire(import.meta.url)(output);
-const ui={active(){},status(){},error(m){errors.push(m)},messages(m){transcript=m},level(){},clock(){},ended(){}};
+const ui={active(){},status(){},error(m){errors.push(m)},messages(m){transcript=m},level(value){globalThis.__lastVoiceLevel=value;},clock(){},ended(){}};
 async function test(name,fn){await fn();checks.push({name,passed:true});}
 await test('permission denial creates no metered session',async()=>{permission='denied';api=[];const c=new NativeVoiceCall(ui);await c.start();assert.deepEqual(api,[]);assert.match(errors.at(-1),/权限/);permission='granted';});
 await test('microphone remains published during AI audio and interruption',async()=>{globalThis.__chosenVoice='male';api=[];const c=new NativeVoiceCall(ui);await c.start();assert.deepEqual(api,['prepare','start']);assert.equal(requestedVoices.at(-1),'male');globalThis.__chosenVoice='female';assert.equal(flags.publishMicrophoneTrack,true);assert.equal(flags.autoSubscribeAudio,true);handler.onAudioVolumeIndication({},[{uid:2001,volume:70}]);handler.onStreamMessage({},2001,1,new TextEncoder().encode('{"object":"message.interrupt"}'));assert.equal(flags.publishMicrophoneTrack,true);await c.end();assert.equal(api.at(-1),'end');assert.equal(released,1);});
@@ -47,6 +47,9 @@ await test('RTC expiry renews token without ending an active call',async()=>{
 });
 await test('service failure displays supplied diagnostic without starting RTC',async()=>{
  const originalFetch=globalThis.fetch;try{globalThis.fetch=async()=>({ok:false,status:502,json:async()=>({error:'provider_rejected',message:'服务商报告余额不足（HTTP 403，代码 quota）'})});const c=new NativeVoiceCall(ui);await c.start();assert.match(errors.at(-1),/余额不足/);}finally{globalThis.fetch=originalFetch;}
+});
+await test('heart waveform uses AI volume only, user speech leaves a straight line',async()=>{
+ const c=new NativeVoiceCall(ui);await c.start();handler.onAudioVolumeIndication({},[{uid:0,volume:90}]);assert.equal(globalThis.__lastVoiceLevel,0);handler.onAudioVolumeIndication({},[{uid:0,volume:90},{uid:2001,volume:35}]);assert.equal(globalThis.__lastVoiceLevel,.35);handler.onAudioVolumeIndication({},[]);assert.equal(globalThis.__lastVoiceLevel,0);await c.end();
 });
 // Test the real parser separately, including out-of-order chunks and unicode.
 const parserOut=path.join(root,'node_modules/.cache/voice-transcripts-check.cjs');await build({entryPoints:[path.join(root,'shared/voiceTranscripts.ts')],bundle:true,platform:'node',format:'cjs',outfile:parserOut});

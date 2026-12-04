@@ -1,3 +1,4 @@
+import { HeartVoiceWave } from '@/components/pixel/HeartVoiceWave';
 import { LiveCallChat } from '@/components/pixel/LiveCallChat';
 import { PixelAlert as Alert } from '@/services/pixelAlert';
 import { Animated, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
@@ -95,32 +96,8 @@ export default function AIConversationScreen() {
       {/* ── 中心区域 ── */}
       <View style={styles.centerArea}>
         {/* 波形 / 圆圈动画 */}
-        {status === 'listening' && isActive ? (
-          /* 实时波形动画（listening 状态） */
-          <View style={styles.waveformContainer}>
-            <View style={styles.waveformRow}>
-              {audioLevels.map((level, index) => {
-                const barHeight = Math.max(4, level * 60 + 4);
-                return (
-                  <View
-                    key={index}
-                    style={[
-                      styles.waveformBar,
-                      {
-                        height: barHeight,
-                        backgroundColor:
-                          level > 0.3
-                            ? '#A78BFA'
-                            : level > 0.1
-                            ? 'rgba(167, 139, 250, 0.6)'
-                            : 'rgba(167, 139, 250, 0.2)',
-                      },
-                    ]}
-                  />
-                );
-              })}
-            </View>
-          </View>
+        {isActive && (status === 'listening' || status === 'speaking') ? (
+          <HeartVoiceWave levels={status === 'speaking' ? audioLevels : new Array(WAVEFORM_BARS).fill(0)} />
         ) : (
           /* 圆圈动画（仅 idle 状态显示，speaking/thinking 用 PixelFace） */
           status === 'idle' ? (

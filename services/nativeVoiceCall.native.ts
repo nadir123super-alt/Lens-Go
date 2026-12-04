@@ -68,8 +68,8 @@ export class NativeVoiceCall {
     onAudioVolumeIndication:(_c,speakers)=>{
      if(!active())return;
      if(s.ready&&speakers.some(v=>(v.uid===0||v.uid===p.agentUid)&&((v.volume||0)>5||v.uid===0&&v.vad===1)))s.lastSoundAt=Date.now();
-     const local=speakers.find(v=>v.uid===0);if(local)this.ui.level(Math.min(1,(local.volume||0)/100));
      const remote=speakers.find(v=>v.uid===p.agentUid);
+     this.ui.level(Math.min(1,(remote?.volume||0)/100));
      if(remote&&(remote.volume||0)>5){s.remoteAt=Date.now();this.ui.status('speaking');}
      else if(s.ready&&Date.now()-s.remoteAt>450)this.ui.status('listening');
     },
