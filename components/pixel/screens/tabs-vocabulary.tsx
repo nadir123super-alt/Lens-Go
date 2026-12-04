@@ -280,10 +280,6 @@ function VocabCard({
   }, [item.imagePath]);
 
   const hasImage = item.source === 'camera' && item.imagePath && imgExists;
-  const formattedDate = new Date(item.timestamp).toLocaleDateString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-  });
 
   // 右侧操作区：红色"删除"按钮
   const renderRightActions = (
@@ -373,14 +369,7 @@ function VocabCard({
                 {item.translation}
               </Text>
             </View>
-            <View style={styles.cardMeta}>
-              <View style={[styles.sourceDot, { backgroundColor: item.source === 'camera' ? 'rgba(255,140,66,0.12)' : 'rgba(255,179,102,0.12)' }]}>
-                <Text style={[styles.sourceDotText, { color: item.source === 'camera' ? '#FF8C42' : '#FFB366' }]}>
-                  {item.source === 'camera' ? '拍照收集' : '查词收集'}
-                </Text>
-              </View>
-              <Text style={styles.cardTime}>{formattedDate}</Text>
-            </View>
+
           </View>
 
           {/* 右：">" */}
@@ -486,7 +475,8 @@ const styles = StyleSheet.forPage('app/(tabs)/vocabulary.tsx').create({
   cardTouchable: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
 
   // ===== 左：缩略图 50x50 =====
@@ -515,15 +505,6 @@ const styles = StyleSheet.forPage('app/(tabs)/vocabulary.tsx').create({
     flexShrink: 1,
     maxWidth: 180,
   },
-  cardMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },
-  sourceDot: {
-    backgroundColor: 'rgba(255,140,66,0.12)',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  sourceDotText: { fontSize: 11, color: '#FF8C42', fontWeight: '600' },
-  cardTime: { fontSize: 11, color: '#BBBBBB' },
 
   // ===== 右：箭头 =====
   cardArrow: { marginLeft: 8 },
