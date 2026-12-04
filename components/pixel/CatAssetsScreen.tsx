@@ -1,3 +1,4 @@
+import { PixelPanelTrim } from './PixelPanelTrim';
 import React,{useCallback,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -51,6 +52,7 @@ export default function CatAssetsScreen(){
   function renderItem(item:CatAssetBadge){
     const group=CAT_ASSET_CATEGORIES.find(category=>category.id===item.asset.category)!;
     return <Pressable key={item.id} testID={`asset-cell-${item.asset.itemId}`} onPress={()=>setSelected(item)} accessibilityRole="button" accessibilityLabel={`${item.asset.name}，${item.unlocked?'已拥有':'待收集'}，查看获得方式`} style={({pressed})=>[s.item,{width:cellWidth,height:cellWidth?cellWidth+8:undefined,backgroundColor:item.unlocked?group.surface:C.surface,borderColor:item.unlocked?'#B5C294':C.outline},!cellWidth&&{width:'31%',aspectRatio:1},pressed&&{opacity:.8}]}>
+      <PixelPanelTrim kind="slot" />
       <View style={[s.itemArt,{width:iconSize,height:iconSize}]}><CatAssetSprite badgeId={item.id} size={iconSize} locked={!item.unlocked} decorative/></View>
       <View style={[s.check,{backgroundColor:item.unlocked?group.surface:C.surface}]}><PixelIcon name={item.unlocked?'check':'lock'} size={16} color={item.unlocked?group.ink:C.muted}/></View>
       <Text style={[s.itemName,!item.unlocked&&{color:C.muted}]} numberOfLines={1}>{item.asset.name}</Text>
@@ -69,6 +71,7 @@ export default function CatAssetsScreen(){
       state==='error'&&total===0?<View style={s.center} testID="cat-assets-error"><PixelIcon name="wifi-off" size={48}/><Text style={s.stateTitle}>收藏柜暂时没打开</Text><Text style={s.stateText}>网络有些不顺，稍后再试一次。</Text><Pressable style={s.retry} onPress={()=>void load()} accessibilityRole="button"><Text style={s.retryText}>重新打开</Text></Pressable></View>:
       <ScrollView testID="cat-assets-scroll" contentContainerStyle={[s.content,{paddingBottom:insets.bottom+32}]} showsVerticalScrollIndicator={false}>
         <View style={s.hero} testID="cat-assets-summary">
+          <PixelPanelTrim kind="sign" />
           <Text style={s.heroLabel} testID="cat-assets-summary-title">小咪收藏柜</Text>
           <Text style={s.heroCount} testID="cat-assets-summary-count">{owned}/{total}件</Text>
         </View>

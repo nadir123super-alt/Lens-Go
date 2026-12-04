@@ -1,3 +1,4 @@
+import { PixelPanelTrim } from '@/components/pixel/PixelPanelTrim';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -21,6 +22,7 @@ export default function AboutScreen() {
       </View>
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.card}>
+          <PixelPanelTrim kind="sign" />
           <Text style={s.appName}>LensGo</Text>
           <Text style={s.version}>版本 1.0.0</Text>
           <Text style={s.description}>用 AI 让英语学习更有趣</Text>

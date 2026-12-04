@@ -1,3 +1,4 @@
+import { PixelPanelTrim, type PixelPanelKind } from './PixelPanelTrim';
 import { Feather as LegacyFeather, Ionicons as LegacyIonicons } from '@expo/vector-icons';
 import React, { createContext, useContext } from 'react';
 import * as RN from 'react-native';
@@ -51,6 +52,12 @@ function pageTone(page: string) {
   if (/settings|login|register|bind-|nickname/.test(page)) return PIXEL_TONES.settings;
   return { surface: M.cream, ink: M.primaryInk };
 }
+const panelStyles = new WeakMap<object, PixelPanelKind>();
+function panelKind(style: unknown): PixelPanelKind | undefined {
+  if (Array.isArray(style)) {
+    for (const item of style) { const kind = panelKind(item); if (kind) return kind; }
+  } else if (style && typeof style === 'object') return panelStyles.get(style);
+}
 const sheet = (styles: Record<string, object>, page = '') => {
   const out: Record<string, object> = {};
   const tone = pageTone(page);
@@ -102,7 +109,13 @@ const sheet = (styles: Record<string, object>, page = '') => {
     Object.assign(s,cottagePageStyles(page)[name]||{});
     out[name] = s;
   }
-  return RN.StyleSheet.create(out);
+  const created = RN.StyleSheet.create(out);
+  // Register only true panels; never decorate image frames, text or whole pages.
+  const names = /^(card|menuCard|coreSection|exampleCard|suggestionItem|resultContainer|summaryCard|unlockCard|noExampleHint|chatPreviewArea)$/;
+  for (const [name, style] of Object.entries(created)) {
+    if (names.test(name) && typeof style === 'object') panelStyles.set(style, /menuCard|unlockCard/.test(name) ? 'sign' : page.includes('index') && name === 'card' ? 'badge' : 'paper');
+  }
+  return created;
 };
 type ScopedStyleSheet = typeof RN.StyleSheet & { forPage: (page: string) => typeof RN.StyleSheet };
 export const PixelStyleSheet = { ...RN.StyleSheet, create: sheet, forPage: (page: string) => ({ ...RN.StyleSheet, create: (styles: Record<string, object>) => sheet(styles, page) }) } as ScopedStyleSheet;
@@ -131,7 +144,8 @@ function wrap<P extends { style?: RN.StyleProp<RN.ViewStyle>; children?: React.R
     const style = mapped(props.style, false, inherited);
     const solid = ['#000000', M.primary, M.primaryEdge, M.green, M.greenEdge, M.error, M.skyInk, M.peachInk, M.purpleInk];
     const fg = solid.includes(String(style.backgroundColor)) || /^rgba\(0,\s*0,\s*0,/.test(String(style.backgroundColor)) ? M.white : style.backgroundColor && style.backgroundColor !== 'transparent' ? M.ink : inherited;
-    return <inkContext.Provider value={fg}><Component {...props} style={style as P['style']} /></inkContext.Provider>;
+    const kind = panelKind(props.style);
+    return <inkContext.Provider value={fg}><Component {...props} style={style as P['style']}>{props.children}{kind && <PixelPanelTrim kind={kind} />}</Component></inkContext.Provider>;
   };
 }
 export const View = wrap(RN.View);
