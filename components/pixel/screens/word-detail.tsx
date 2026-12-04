@@ -496,7 +496,7 @@ export default function WordDetailScreen() {
           <View style={styles.examplesSection} testID="word-detail-examples">
             <Text style={styles.sectionTitle}>例句</Text>
             {phrases.map((p, idx) => (
-              <View key={idx} style={[styles.exampleCard, { backgroundColor: idx % 2 === 0 ? C.pinkPale : C.lavenderPale }]} testID={`word-detail-example-${idx}`}>
+              <View key={idx} style={styles.exampleCard} testID={`word-detail-example-${idx}`}>
                 <View style={styles.exampleHeader}>
                   <View style={styles.exampleNum}>
                     <Text style={styles.exampleNumText}>{idx + 1}</Text>

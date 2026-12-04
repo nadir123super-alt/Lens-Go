@@ -56,7 +56,7 @@ const s = StyleSheet.create({
   flexButton: { flex: 1, minWidth: 0 }, fullButton: { width: '100%' },
   confirm: { backgroundColor: C.lime, borderColor: C.limeEdge, borderTopColor: '#E9FFA6', borderLeftColor: '#E9FFA6' },
   cancel: { backgroundColor: C.cream, borderColor: C.warmEdge, borderTopColor: '#FFF7DD', borderLeftColor: '#FFF7DD' },
-  destructive: { backgroundColor: C.redBright, borderColor: C.redDeep, borderTopColor: '#FFD3A8', borderLeftColor: '#FFD3A8' },
+  destructive: { backgroundColor: C.coral, borderColor: C.coralEdge, borderTopColor: '#FFD3A8', borderLeftColor: '#FFD3A8' },
   pressed: { opacity: 0.8, transform: [{ translateY: 1 }] },
   buttonText: { fontSize: 16, lineHeight: 23, fontWeight: '700', color: C.ink, textAlign: 'center', flexShrink: 1 },
   cancelText: { color: C.ink },

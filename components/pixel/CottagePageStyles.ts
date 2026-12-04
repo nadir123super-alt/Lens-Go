@@ -88,7 +88,7 @@ const practice:Styles={
   sentenceWord:{fontSize:25,lineHeight:39},sentenceWordLong:{fontSize:21,lineHeight:34},sentenceCharHighlighted:{color:C.green},sentenceCharDim:{color:C.ink},sentenceCharHighlightedLong:{color:C.green},sentenceCharDimLong:{color:C.ink},
   transText:{fontSize:19,lineHeight:30,color:C.muted,marginTop:18,maxWidth:'100%',flexShrink:1},sentenceTransText:{fontSize:17,lineHeight:28,color:C.muted,marginTop:17,maxWidth:'100%',flexShrink:1},
   soundBtn:{backgroundColor:C.sky,minHeight:46,paddingHorizontal:18,paddingVertical:10,borderRadius:3,marginTop:0,flexShrink:0,maxWidth:'100%'},soundBtnText:{fontSize:16,color:C.skyInk,flexShrink:1,textAlign:'center'},
-  bottomSection:{paddingTop:16,paddingBottom:16,backgroundColor:C.background,borderTopWidth:0},recordFixedRow:{height:112},recordBtnContainer:{width:88,height:88},recordBtn:{width:64,height:64,borderRadius:6,backgroundColor:C.pink,borderWidth:1,borderBottomWidth:3,borderColor:C.warmEdge,shadowOpacity:0},recordBtnActive:{backgroundColor:C.redBright,borderColor:'#76352C'},recordBtnTouchable:{width:88,height:88,borderRadius:6},
+  bottomSection:{paddingTop:16,paddingBottom:16,backgroundColor:C.background,borderTopWidth:0},recordFixedRow:{height:112},recordBtnContainer:{width:88,height:88},recordBtn:{width:64,height:64,borderRadius:6,backgroundColor:C.coral,borderWidth:1,borderBottomWidth:3,borderColor:C.coralEdge,shadowOpacity:0},recordBtnActive:{backgroundColor:C.error,borderColor:'#76352C'},recordBtnTouchable:{width:88,height:88,borderRadius:6},
   recordBtnDisabled:{width:64,height:64,borderRadius:6,backgroundColor:C.cream,borderWidth:1,borderColor:C.outline},
   waveformInner:{width:64,height:64,borderRadius:6,backgroundColor:C.error,borderWidth:1,borderColor:'#76352C',shadowOpacity:0},waveform:{width:58,height:24,gap:1},waveformBar:{width:2,borderRadius:1},
   skipBtn:{right:0,top:22,bottom:'auto',paddingHorizontal:8,paddingVertical:10,backgroundColor:'transparent',borderWidth:0},
@@ -111,10 +111,10 @@ const voice:Styles={
   sliderContainer:{backgroundColor:'transparent',padding:0},labelRow:{marginBottom:8},
   header:{paddingHorizontal:16,paddingVertical:10},headerTitle:{fontSize:22,color:C.ink},scrollContent:{paddingHorizontal:20,paddingTop:20,paddingBottom:30},
   sectionTitle:{fontSize:19,lineHeight:28,color:C.ink},card:{...paper,padding:20,marginTop:12},
-  speedLabel:{fontSize:17,color:C.ink},speedValue:{fontSize:27,lineHeight:34,color:C.violetDeep,fontWeight:'700'},
-  barRow:{gap:9,marginTop:0},bar:{flex:1,minWidth:0,height:44,marginHorizontal:0},stepBtn:{width:44,height:44,backgroundColor:C.pink,borderRadius:3,borderBottomWidth:3,borderBottomColor:C.warmEdge,borderTopWidth:2,borderTopColor:C.cream},track:{height:7,backgroundColor:C.cream,borderRadius:2},fill:{height:7,backgroundColor:C.violetDeep,borderRadius:2},
+  speedLabel:{fontSize:17,color:C.ink},speedValue:{fontSize:27,lineHeight:34,color:C.skyInk,fontWeight:'700'},
+  barRow:{gap:9,marginTop:0},bar:{flex:1,minWidth:0,height:44,marginHorizontal:0},stepBtn:{width:44,height:44,backgroundColor:C.blue,borderRadius:3,borderBottomWidth:3,borderBottomColor:C.blueEdge,borderTopWidth:2,borderTopColor:C.blueLight},track:{height:7,backgroundColor:C.cream,borderRadius:2},fill:{height:7,backgroundColor:C.skyInk,borderRadius:2},
   thumb:{width:15,height:20,marginLeft:-7.5,backgroundColor:C.sun,borderWidth:1,borderColor:C.warmEdge,borderRadius:2},scaleLabel:{fontSize:14,color:C.muted},
-  infoRow:{backgroundColor:C.sky,padding:14,borderRadius:3},infoText:{fontSize:15,lineHeight:25,color:C.violetDeep},
+  infoRow:{backgroundColor:C.sky,padding:14,borderRadius:3},infoText:{fontSize:15,lineHeight:25,color:C.skyInk},
 };
 const settings:Styles={
   header:{paddingHorizontal:16,paddingVertical:4,paddingTop:4,paddingBottom:4},headerTitle:{fontSize:22,color:C.ink},
@@ -124,10 +124,10 @@ const settings:Styles={
   bottomActions:{gap:12,marginTop:14},logoutBtn:{...paper,minHeight:52,paddingVertical:12,backgroundColor:C.cream},logoutText:{fontSize:17,lineHeight:24,color:C.ink},deleteBtn:{backgroundColor:'transparent',minHeight:52,paddingVertical:12,borderWidth:0},deleteText:{fontSize:15,lineHeight:24,color:C.error},
 };
 const history:Styles={
-  topBar:{paddingHorizontal:16,paddingVertical:10,backgroundColor:C.background,borderBottomWidth:0},topBarTitle:{fontSize:23,color:C.ink},clearButton:{...back,backgroundColor:C.redPale,borderRadius:3},
-  listContent:{paddingHorizontal:20,paddingTop:15,paddingBottom:28},card:{...paper,padding:18,marginBottom:12},cardTime:{fontSize:18,lineHeight:28,color:C.ink,fontWeight:'600'},cardDuration:{fontSize:15,color:C.violetDeep},cardMeta:{marginTop:11,gap:7},cardMetaText:{fontSize:15,color:C.muted},
-  metaSection:{backgroundColor:C.violetLight,padding:16,marginHorizontal:20,marginTop:12,borderRadius:3},metaRow:{gap:9},metaText:{fontSize:15,lineHeight:25,color:C.violetDeep},
-  msgBubble:{padding:15,borderRadius:4,marginBottom:15,maxWidth:'90%',borderWidth:0},msgBubbleAI:{backgroundColor:C.violetLight,alignSelf:'flex-start'},msgBubbleUser:{backgroundColor:C.pinkLight,alignSelf:'flex-end'},msgRole:{fontSize:14,lineHeight:21,marginBottom:5,fontWeight:'600'},msgRoleAI:{color:C.violetDeep},msgRoleUser:{color:C.pinkDeep},msgText:{fontSize:17,lineHeight:28},msgTextAI:{color:C.ink},msgTextUser:{color:C.ink},
+  topBar:{paddingHorizontal:16,paddingVertical:10,backgroundColor:C.background,borderBottomWidth:0},topBarTitle:{fontSize:23,color:C.ink},clearButton:{...back,backgroundColor:C.rose,borderRadius:3},
+  listContent:{paddingHorizontal:20,paddingTop:15,paddingBottom:28},card:{...paper,padding:18,marginBottom:12},cardTime:{fontSize:18,lineHeight:28,color:C.ink,fontWeight:'600'},cardDuration:{fontSize:15,color:C.skyInk},cardMeta:{marginTop:11,gap:7},cardMetaText:{fontSize:15,color:C.muted},
+  metaSection:{backgroundColor:C.sky,padding:16,marginHorizontal:20,marginTop:12,borderRadius:3},metaRow:{gap:9},metaText:{fontSize:15,lineHeight:25,color:C.skyInk},
+  msgBubble:{padding:15,borderRadius:4,marginBottom:15,maxWidth:'90%',borderWidth:0},msgBubbleAI:{backgroundColor:C.sky,alignSelf:'flex-start'},msgBubbleUser:{backgroundColor:C.peach,alignSelf:'flex-end'},msgRole:{fontSize:14,lineHeight:21,marginBottom:5,fontWeight:'600'},msgRoleAI:{color:C.skyInk},msgRoleUser:{color:C.peachInk},msgText:{fontSize:17,lineHeight:28},msgTextAI:{color:C.ink},msgTextUser:{color:C.ink},
 };
 const summary:Styles={
   topBar:{backgroundColor:C.background,borderBottomWidth:0,paddingVertical:12},topTitle:{fontSize:24,color:C.ink},scrollContent:{paddingHorizontal:20,paddingBottom:28},

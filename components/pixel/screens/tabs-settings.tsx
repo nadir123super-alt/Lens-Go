@@ -294,7 +294,7 @@ export default function SettingsScreen() {
                   accessibilityState={{selected,checked:selected,disabled:!voiceReady||voiceSaving}}
                   disabled={!voiceReady||voiceSaving} onPress={()=>void handleVoiceChange(option.id)}
                   style={[voiceStyles.option,selected&&voiceStyles.selected]} activeOpacity={0.8}>
-                  <Feather name={selected?'check-circle':'circle'} size={18} color={selected?C.pinkDeep:C.muted}/>
+                  <Feather name={selected?'check-circle':'circle'} size={18} color={selected?C.primary:C.muted}/>
                   <Text style={[voiceStyles.label,selected&&voiceStyles.selectedLabel]}>{option.label}</Text>
                  </TouchableOpacity>;
                 })}
@@ -302,7 +302,7 @@ export default function SettingsScreen() {
               <Text style={voiceStyles.hint}>朗读使用所选音色，AI 通话从下次开始时生效</Text>
               {!!voiceError && <Text accessibilityRole="alert" style={voiceStyles.error}>{voiceError}</Text>}
             </View>
-            <View style={[s.card, { height: voiceCardHeight, justifyContent: 'center', backgroundColor: C.lavenderPale }]} testID="speech-rate-card">
+            <View style={[s.card, { height: voiceCardHeight, justifyContent: 'center' }]} testID="speech-rate-card">
               {speechRateLoaded && (
                 <SpeechRateSlider
                   value={speechRate}
@@ -386,7 +386,7 @@ const s = StyleSheet.forPage('app/(tabs)/settings.tsx').create({
 });
 
 const voiceStyles=NativeStyleSheet.create({
- card:{marginBottom:16,backgroundColor:C.pinkPale},title:{fontSize:16,fontWeight:'700',color:C.ink,marginBottom:14},
+ card:{marginBottom:16},title:{fontSize:16,fontWeight:'700',color:C.ink,marginBottom:14},
  options:{flexDirection:'row',gap:10},option:{flex:1,minHeight:50,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,borderWidth:2,borderColor:C.outline,backgroundColor:C.surface,paddingHorizontal:8},
- selected:{borderColor:C.pinkDeep,backgroundColor:C.pinkLight},label:{fontSize:16,color:C.muted,fontWeight:'600'},selectedLabel:{color:C.pinkDeep},hint:{fontSize:13,lineHeight:20,color:C.muted,marginTop:12},error:{fontSize:13,color:C.error,marginTop:8},
+ selected:{borderColor:C.primary,backgroundColor:C.selected},label:{fontSize:16,color:C.muted,fontWeight:'600'},selectedLabel:{color:C.primaryInk},hint:{fontSize:13,lineHeight:20,color:C.muted,marginTop:12},error:{fontSize:13,color:C.error,marginTop:8},
 });
