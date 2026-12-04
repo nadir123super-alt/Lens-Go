@@ -4,6 +4,7 @@ export interface VoiceMessage { role: 'ai' | 'user'; text: string; key: string }
 export class VoiceTranscripts {
  private chunks = new Map<string, { at: number; total: number; parts: Map<number, string> }>();
  messages: VoiceMessage[] = [];
+ errorMessage = '';
  receive(raw: string, now = Date.now()): 'updated' | 'interrupted' | 'error' | null {
   if (raw.length > 32768) return null;
   for (const [id, item] of this.chunks) if (now-item.at>30000) this.chunks.delete(id);
@@ -23,7 +24,12 @@ export class VoiceTranscripts {
     value=JSON.parse(decodeURIComponent(Array.from(bytes,b=>'%'+b.toString(16).padStart(2,'0')).join('')));
    }
    if(value.object==='message.interrupt')return 'interrupted';
-   if(value.object==='message.error')return 'error';
+   if(value.object==='message.error'){
+    const raw=JSON.stringify(value).toLowerCase();const rawCode=String(value.code||value.error_code||value.error?.code||'');
+    const code=/^[a-zA-Z0-9_.-]{1,80}$/.test(rawCode)?`（代码 ${rawCode}）`:'';
+    const reason=/insufficient|balance|quota|credit|arrears/.test(raw)?'语音服务商报告额度或余额不足，请检查声网、MiniMax及大模型账户':/unauthorized|forbidden|authentication|invalid.?key/.test(raw)?'语音服务商鉴权或权限校验失败，请检查密钥及服务开通状态':/rate.?limit|too.?many/.test(raw)?'语音服务商请求频率或并发超限，请稍后重试':/timeout|timed.?out/.test(raw)?'语音服务商响应超时，请检查网络后重试':'语音服务商返回错误，未提供可识别原因，请检查声网控制台及服务端日志';
+    this.errorMessage=reason+code;return 'error';
+   }
    if(!['user.transcription','assistant.transcription'].includes(value.object)||typeof value.text!=='string'||value.text.length>12000||!Number.isFinite(value.turn_id))return null;
    const role=value.object==='user.transcription'?'user':'ai';
    const key=`${role}:${value.turn_id}:${value.stream_id??0}`;
@@ -32,5 +38,5 @@ export class VoiceTranscripts {
    this.messages=this.messages.slice(-150);return 'updated';
   }catch{return null;}
  }
- clear(){this.chunks.clear();this.messages=[];}
+ clear(){this.chunks.clear();this.messages=[];this.errorMessage='';}
 }

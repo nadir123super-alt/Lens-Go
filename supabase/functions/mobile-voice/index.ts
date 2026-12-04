@@ -13,11 +13,18 @@ const base = `https://api.agora.io/cn/api/conversational-ai-agent/v2/projects/${
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization,apikey,content-type,x-client-info,x-cleanup-key', 'Cache-Control': 'no-store' };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 type Session = { id: string; user_id: string; channel: string; state: string; agent_id: string | null; stop_requested: boolean; expires_at: string; created_at: string; heartbeat_at: string };
-function aiToken(s: Session) { return ConvoAITokenBuilder.buildToken(appId, certificate, s.channel, '2001', 240, 240); }
+class VoiceFailure extends Error { constructor(public code: string, public publicMessage: string, public status=502){super(code);} }
+function aiToken(s: Session) { return ConvoAITokenBuilder.buildToken(appId, certificate, s.channel, '2001', 86400, 86400); }
 async function provider(s: Session, route: string, body?: unknown) {
  const response = await fetch(base + route, { method: body === undefined ? 'GET' : 'POST', signal: AbortSignal.timeout(18000), headers: { Authorization: `agora token="${aiToken(s)}"`, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
  if (response.status === 404 && route.endsWith('/leave')) return {};
- if (!response.ok) { await response.body?.cancel(); throw new Error('provider_unavailable'); }
+ if (!response.ok) {
+  const raw=await response.text();let detail: Record<string,unknown>={};try{detail=JSON.parse(raw);}catch{/* never expose raw provider bodies */}
+  const candidate=String(detail.code||detail.error_code||'');const code=/^[a-zA-Z0-9_.-]{1,80}$/.test(candidate)?candidate:'unknown';
+  const hint=raw.toLowerCase();
+  const reason=/insufficient|balance|quota|credit|arrears/.test(hint)?'服务商报告额度或余额不足，请检查声网、MiniMax及大模型账户':response.status===401||response.status===403?'服务商鉴权或权限不足，请检查密钥和服务开通状态':response.status===429?'服务商请求过于频繁或并发已满，请稍后重试':response.status>=500?'服务商暂时异常，请稍后重试':'服务商拒绝了通话请求，请检查服务配置';
+  throw new VoiceFailure('provider_rejected',`${reason}（HTTP ${response.status}，代码 ${code}）`);
+ }
  return response.status === 204 ? {} : response.json();
 }
 async function update(id: string, values: Record<string, unknown>) {
@@ -56,7 +63,7 @@ Deno.serve(async request => {
  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
  if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
  try {
-  if (!/^[a-f0-9]{32}$/i.test(appId) || !certificate || !llmKey || !minimax) return json(503, { error: 'voice_not_configured' });
+  if (!/^[a-f0-9]{32}$/i.test(appId) || !certificate || !llmKey || !minimax) return json(503, { error: 'voice_not_configured', message:'语音服务尚未配置完整，请检查声网、MiniMax及大模型密钥' });
   const reader = request.body?.getReader();
   if (!reader) return json(400, { error: 'invalid_input' });
   const decoder = new TextDecoder(); let bodyText = '', bytes = 0;
@@ -83,19 +90,21 @@ Deno.serve(async request => {
   if (body.action === 'prepare') {
    if(body.voice !== undefined && !isSpeechVoice(body.voice)) return json(400,{error:'invalid_voice'});
    const { data, error } = await admin.rpc('reserve_mobile_voice', { p_user: user.id });
-   if (error || !data?.[0]) return json(429, { error: 'trial_limit_or_active_call' });
+   if(error)throw new VoiceFailure('storage_unavailable','通话数据库操作失败，请稍后重试');
+   if(!data?.[0])return json(409,{error:'active_call',message:'上一次通话尚未结束或正在清理，请稍后重试'});
    const s = data[0] as Session;
    await update(s.id, {speech_voice: body.voice || DEFAULT_SPEECH_VOICE});
-   return json(200, { sessionId: s.id, appId, channel: s.channel, uid: 1001, agentUid: 2001, maxCallSeconds: 120, expiresAt: s.expires_at,
-    token: RtcTokenBuilder.buildTokenWithUid(appId, certificate, s.channel, 1001, RtcRole.PUBLISHER, 180, 180) });
+   return json(200, { sessionId: s.id, appId, channel: s.channel, uid: 1001, agentUid: 2001, expiresAt: s.expires_at,
+    token: RtcTokenBuilder.buildTokenWithUid(appId, certificate, s.channel, 1001, RtcRole.PUBLISHER, 3600, 3600) });
   }
   if (!/^[a-f0-9-]{36}$/i.test(body.sessionId || '')) return json(400, { error: 'invalid_session' });
   const { data: s, error } = await admin.from('mobile_voice_sessions').select('*').eq('id', body.sessionId).eq('user_id', user.id).maybeSingle();
   if (error || !s) return json(404, { error: 'session_not_found' });
   if (body.action === 'end') return json(200, { ended: await stop(s, s.state !== 'prepared') });
   if (s.stop_requested || s.state === 'ended' || Date.parse(s.expires_at) <= Date.now()) return json(409, { error: 'session_expired' });
-  if (body.action === 'heartbeat') {
-   await update(s.id, { heartbeat_at: new Date().toISOString() }); return json(200, { active: true });
+  if (body.action === 'heartbeat' || body.action === 'renew') {
+   await update(s.id, { heartbeat_at: new Date().toISOString(), expires_at:new Date(Date.now()+120000).toISOString() });
+   return json(200, body.action==='renew'?{token:RtcTokenBuilder.buildTokenWithUid(appId,certificate,s.channel,1001,RtcRole.PUBLISHER,3600,3600)}:{active:true});
   }
   if (body.action === 'start') {
    // A compare-and-swap prevents retries and concurrent requests creating multiple agents.
@@ -111,12 +120,13 @@ Deno.serve(async request => {
     if (latestError || !latest) throw new Error('storage_unavailable');
     if (latest.stop_requested || Date.parse(latest.expires_at) <= Date.now()) { await stop(latest, true); return json(409, { error: 'session_canceled' }); }
     return json(200, { running: true });
-   } catch {
+   } catch (error) {
     // A timed-out join may still be metered. Keep the row for independent cron reconciliation.
     await update(s.id, { state: 'stopping', stop_requested: true });
-    return json(502, { error: 'voice_unavailable' });
+    if(error instanceof VoiceFailure)return json(error.status,{error:error.code,message:error.publicMessage});
+    return json(502, { error: 'voice_unavailable', message:error instanceof Error&&error.name==='TimeoutError'?'连接声网超时，请检查网络后重试':'通话启动失败，服务商未返回可用连接，请检查服务配置及状态' });
    }
   }
   return json(400, { error: 'invalid_action' });
- } catch { return json(502, { error: 'voice_unavailable' }); }
+ } catch(error) { if(error instanceof VoiceFailure)return json(error.status,{error:error.code,message:error.publicMessage});return json(502,{error:'voice_unavailable',message:error instanceof Error&&error.name==='TimeoutError'?'语音服务请求超时，请检查网络后重试':'语音服务连接或数据库操作失败，请检查服务端日志'}); }
 });

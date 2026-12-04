@@ -31,10 +31,28 @@ await test('microphone remains published during AI audio and interruption',async
 await test('double start does not create duplicate agents',async()=>{api=[];const c=new NativeVoiceCall(ui);await Promise.all([c.start(),c.start()]);assert.equal(api.filter(x=>x==='prepare').length,1);await c.end();});
 await test('cancel during prepare cleans late session without joining',async()=>{api=[];defer=true;const before=released;const c=new NativeVoiceCall(ui);const pending=c.start();while(!releasePrepare)await tick();await c.end();releasePrepare();await pending;assert.deepEqual(api,['prepare','end']);assert.equal(released,before);defer=false;});
 await test('native stream callbacks update transcripts and fail closed on service error',async()=>{api=[];const c=new NativeVoiceCall(ui);await c.start();const msg={object:'assistant.transcription',turn_id:1,stream_id:1,text:'Hey, how are you?'};const raw='packet|1|1|'+Buffer.from(JSON.stringify(msg)).toString('base64');handler.onStreamMessage({},2001,1,new TextEncoder().encode(raw));assert.equal(transcript[0].text,msg.text);handler.onStreamMessage({},2001,1,new TextEncoder().encode('{"object":"message.error"}'));await tick();assert.equal(api.at(-1),'end');});
+await test('30 seconds of silence ends the call, sound resets inactivity and normal calls exceed two minutes',async()=>{
+ const originalNow=Date.now,originalInterval=globalThis.setInterval,originalClear=globalThis.clearInterval;
+ let now=1000000;const timers=new Map();let next=0;
+ Date.now=()=>now;globalThis.setInterval=(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id;};globalThis.clearInterval=id=>timers.delete(id);
+ try{
+  api=[];const c=new NativeVoiceCall(ui);await c.start();const timer=[...timers.values()].find(t=>t.ms===250).fn;
+  for(let i=0;i<8;i++){now+=20000;handler.onAudioVolumeIndication({},[{uid:i%2?0:2001,volume:60}]);timer();assert.notEqual(api.at(-1),'end');}
+  assert.ok(now-1000000>120000);
+  now+=29999;timer();assert.notEqual(api.at(-1),'end');now+=1;timer();await tick();assert.equal(api.at(-1),'end');assert.match(errors.at(-1),/30秒/);assert.equal(timers.size,0);
+ }finally{Date.now=originalNow;globalThis.setInterval=originalInterval;globalThis.clearInterval=originalClear;}
+});
+await test('RTC expiry renews token without ending an active call',async()=>{
+ api=[];engine.renewToken=()=>0;const c=new NativeVoiceCall(ui);await c.start();handler.onTokenPrivilegeWillExpire();await tick();assert.equal(api.at(-1),'renew');await c.end();
+});
+await test('service failure displays supplied diagnostic without starting RTC',async()=>{
+ const originalFetch=globalThis.fetch;try{globalThis.fetch=async()=>({ok:false,status:502,json:async()=>({error:'provider_rejected',message:'服务商报告余额不足（HTTP 403，代码 quota）'})});const c=new NativeVoiceCall(ui);await c.start();assert.match(errors.at(-1),/余额不足/);}finally{globalThis.fetch=originalFetch;}
+});
 // Test the real parser separately, including out-of-order chunks and unicode.
 const parserOut=path.join(root,'node_modules/.cache/voice-transcripts-check.cjs');await build({entryPoints:[path.join(root,'shared/voiceTranscripts.ts')],bundle:true,platform:'node',format:'cjs',outfile:parserOut});
 const {VoiceTranscripts}=createRequire(import.meta.url)(parserOut);
 await test('out-of-order multipart data, unicode and cumulative revisions',()=>{const p=new VoiceTranscripts();const enc=Buffer.from(JSON.stringify({object:'user.transcription',turn_id:2,text:'你好，cat'})).toString('base64');const split=Math.floor(enc.length/2);assert.equal(p.receive('m|2|2|'+enc.slice(split)),null);assert.equal(p.receive('m|1|2|'+enc.slice(0,split)),'updated');assert.equal(p.messages[0].text,'你好，cat');p.receive(JSON.stringify({object:'user.transcription',turn_id:2,text:'你好，cat!'}));assert.equal(p.messages.length,1);assert.equal(p.messages[0].text,'你好，cat!');assert.equal(p.receive('bad|0|2|xxx'),null);assert.equal(p.receive('{malformed'),null);});
+await test('upstream stream errors identify quota and redact raw credential-bearing text',()=>{const p=new VoiceTranscripts();assert.equal(p.receive(JSON.stringify({object:'message.error',code:'quota_exceeded',message:'insufficient balance key=secret-do-not-display'})),'error');assert.match(p.errorMessage,/余额不足/);assert.match(p.errorMessage,/quota_exceeded/);assert.ok(!p.errorMessage.includes('secret-do-not-display'));});
 await test('web entry explains native-only calls without RTC or cloud requests',async()=>{
  const webOut=path.join(root,'node_modules/.cache/web-voice-check.cjs');
  const result=await build({entryPoints:[path.join(root,'services/nativeVoiceCall.web.ts')],bundle:true,platform:'browser',format:'cjs',outfile:webOut,metafile:true});

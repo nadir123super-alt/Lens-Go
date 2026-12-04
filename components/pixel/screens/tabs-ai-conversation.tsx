@@ -91,7 +91,7 @@ export default function AIConversationScreen() {
           </TouchableOpacity>
         </View>
         {isActive && (
-          <Text style={styles.timerHint}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · 每次试聊最多 2 分钟</Text>
+          <Text style={styles.timerHint}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · 连续30秒无声音将自动挂断</Text>
         )}
       </View>
 
