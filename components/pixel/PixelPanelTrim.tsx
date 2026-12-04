@@ -5,8 +5,8 @@ export type PixelPanelKind = 'sign' | 'paper' | 'slot' | 'badge';
 const materials = {
   sign: { edge: '#70412C', side: '#B66B2C', light: '#FFE499', lip: '#E6B454', seam: '#D7B780' },
   paper: { edge: '#8C6949', side: '#C59B60', light: '#FFFBE4', lip: '#EED39C', seam: '#DDCBA9' },
-  slot: { edge: '#64718A', side: '#A2B0C6', light: '#FFFFFF', lip: '#E5EFFA', seam: '#CCD6E5' },
-  badge: { edge: '#5A6B7F', side: '#879DB1', light: '#FFFFFF', lip: '#D6EDF3', seam: '#C7D9DF' },
+  slot: { edge: '#815334', side: '#C18A4A', light: '#FFF0BD', lip: '#F4D699', seam: '#D5B175' },
+  badge: { edge: '#815334', side: '#B67A38', light: '#FFE8A5', lip: '#F4D08A', seam: '#D6AE6B' },
 };
 /** Layout-free pixel frame: no texture, blur, touch target or added card height. */
 export function PixelPanelTrim({ kind = 'paper' }: { kind?: PixelPanelKind }) {
