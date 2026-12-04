@@ -11,3 +11,5 @@
 只读核对线上当前记录：7条ready、2条skipped，无pending/unavailable；未修改线上数据。源码迁移文件及函数暂未部署；不构建APK、不发布OTA。
 
 验证：34组离线行为测试、1组Deno真实运行时模拟测试、TypeScript、修改客户端文件ESLint、Deno函数类型检查通过。包含真实Postgres内核的迁移、任务隔离、跨用户复用、失败后重试成功、空图拒绝、RLS及静默重试定时器。不调用付费生图接口。
+
+部署记录：2026-12-05 两项数据库迁移已通过 Management API 在同一事务执行，mobile-voice 与 word-illustration 已部署。线上核对final-only约束、任务表、7张成功图与2条skipped完整保留，空成功图为0，reserve_mobile_voice不再访问测试预算。临时账号验证通话prepare/renew/end与真实图片缓存命中通过；未启动RTC、未触发生图，测试用户已删除。函数启用内部auth.getUser鉴权，关闭网关JWT校验以兼容独立密钥验证的定时cleanup；线上cleanup响应200。App未打包、未发布OTA，客户端改动待统一更新。

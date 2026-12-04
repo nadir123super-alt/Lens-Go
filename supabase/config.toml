@@ -1,0 +1,9 @@
+# Authentication is checked inside each handler (auth.getUser).
+# The scheduled cleanup uses its own dedicated secret rather than a user JWT.
+project_id = "lensgo"
+
+[functions.mobile-voice]
+verify_jwt = false
+
+[functions.word-illustration]
+verify_jwt = false
