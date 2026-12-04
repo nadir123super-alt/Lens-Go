@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/edit-nickname.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TextInput, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
 /**
@@ -7,7 +8,7 @@ import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TextInput, Touc
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState, useEffect } from 'react';
-import { Alert } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { supabase } from '@/services/supabaseClient';

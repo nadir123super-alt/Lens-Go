@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/register.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView, Feather } from '@/components/pixel/CottagePrimitives';
 /**
@@ -16,7 +17,7 @@ import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TextInput, Touc
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PixelLogo as AppLogo } from '@/components/pixel/CottageArtwork';

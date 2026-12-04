@@ -1,7 +1,8 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 import { Animated, ScrollView, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather, type ScrollViewHandle } from '@/components/pixel/CottagePrimitives';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Easing, Platform, StatusBar } from 'react-native';
+import { AppState, Easing, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AchievementUnlockModal from '@/components/pixel/screens/AchievementUnlockModal';
 import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
@@ -32,7 +33,7 @@ export default function AIConversationScreen() {
  if(!callRef.current)callRef.current=new NativeVoiceCall({
   active(value){if(mounted.current)setIsActive(value);},
   status(value){if(mounted.current)setStatus(value);},
-  error(message){if(mounted.current&&focused.current){if(Platform.OS==='web')setToastMessage(message);else Alert.alert('语音通话',message);}},
+  error(message){if(mounted.current&&focused.current){Alert.alert('语音通话',message);}},
   messages(items){if(mounted.current)setMessages(items);},
   clock(value){if(mounted.current)setSeconds(value);},
   level(value){if(mounted.current)setAudioLevels(prev=>[...prev.slice(1),value]);},

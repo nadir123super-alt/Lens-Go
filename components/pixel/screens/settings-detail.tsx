@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/settings-detail.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
 /**
@@ -15,7 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import UserAvatar from '@/components/UserAvatar';

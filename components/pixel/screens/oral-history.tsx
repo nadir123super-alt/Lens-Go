@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 import { Animated as NativeAnimated } from 'react-native';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/oral-history.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, Animated, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
@@ -12,7 +13,7 @@ import { ActivityIndicator, Animated, PixelStyleSheet as StyleSheet, Text, Touch
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, StatusBar } from 'react-native';
+import { FlatList, StatusBar } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearAllOralSessions, deleteOralSession, getOralSessions, OralSession } from '@/services/oralHistoryService';
@@ -142,6 +143,7 @@ export default function OralHistoryScreen() {
         {sessions.length > 0 && (
           <TouchableOpacity
             style={styles.clearButton}
+            accessibilityRole="button" accessibilityLabel="清空历史对话"
             onPress={handleClearAll}
             activeOpacity={0.7}
           >

@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 import { Animated as NativeAnimated } from 'react-native';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/(tabs)/vocabulary.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, Animated, PixelStyleSheet as StyleSheet, Text, TextInput, TouchableOpacity, View, Feather, Ionicons } from '@/components/pixel/CottagePrimitives';
@@ -16,7 +17,7 @@ import * as Image from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, FlatList, Image as RNImage } from 'react-native';
+import { AppState, FlatList, Image as RNImage } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

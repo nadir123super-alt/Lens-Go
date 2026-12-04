@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 import { Animated as NativeAnimated } from 'react-native';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/camera.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, Animated, ScrollView, CameraStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
@@ -30,7 +31,7 @@ import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Dimensions, FlatList, Image, Linking, Modal, Platform } from 'react-native';
+import { Dimensions, FlatList, Image, Linking, Modal, Platform } from 'react-native';
 import { PinchGestureHandler, State } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -742,7 +743,6 @@ export default function CameraScreen() {
   const visibleAnchorObjects = aiData?.objects
     .map((obj, idx) => ({ obj, idx })) ?? [];
 
-
   const onPinchGestureEvent = (event: any) => {
     const scale = event.nativeEvent.scale;
     const nextZoom = Math.min(1, Math.max(0, baseZoom.current + (scale - 1) * 0.8));
@@ -920,12 +920,12 @@ export default function CameraScreen() {
       )}
 
       {/* 查词结果 Modal */}
-      <Modal visible={showSearchModal} transparent animationType="slide">
+      <Modal visible={showSearchModal} transparent animationType="fade" onRequestClose={() => setShowSearchModal(false)} statusBarTranslucent>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { borderWidth: 3, borderBottomWidth: 6, borderColor: '#856037' }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>查词结果</Text>
-              <TouchableOpacity onPress={() => setShowSearchModal(false)}>
+              <TouchableOpacity onPress={() => setShowSearchModal(false)} style={styles.modalClose} accessibilityRole="button" accessibilityLabel="关闭查词结果">
                 <Feather name="x" size={24} color="#333" />
               </TouchableOpacity>
             </View>
@@ -958,12 +958,12 @@ export default function CameraScreen() {
       </Modal>
 
       {/* 生词本 Modal */}
-      <Modal visible={showVocabModal} transparent animationType="slide">
+      <Modal visible={showVocabModal} transparent animationType="fade" onRequestClose={() => setShowVocabModal(false)} statusBarTranslucent>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { borderWidth: 3, borderBottomWidth: 6, borderColor: '#856037' }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>生词本 ({vocabList.length})</Text>
-              <TouchableOpacity onPress={() => setShowVocabModal(false)}>
+              <TouchableOpacity onPress={() => setShowVocabModal(false)} style={styles.modalClose} accessibilityRole="button" accessibilityLabel="关闭生词本">
                 <Feather name="x" size={24} color="#333" />
               </TouchableOpacity>
             </View>
@@ -1522,8 +1522,9 @@ const styles = StyleSheet.forPage('app/camera.tsx').create({
   loadingText: { color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 16 },
 
   // Modal
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, maxHeight: '70%', minHeight: '40%' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(45,33,26,0.55)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 36 },
+  modalContent: { backgroundColor: '#FFFCF0', width: '100%', maxWidth: 520, borderWidth: 3, borderBottomWidth: 6, borderColor: '#856037', padding: 20, maxHeight: '85%', minHeight: 220 },
+  modalClose: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   modalTitle: { fontSize: 20, fontWeight: '700', color: '#1a1a1a' },
   searchWordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

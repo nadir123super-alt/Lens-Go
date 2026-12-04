@@ -1,3 +1,4 @@
+import { PixelAlertHost } from '@/components/pixel/PixelAlertHost';
 import { AppearanceProvider } from '@/services/AppearanceContext';
 import { COTTAGE as C } from '@/components/pixel/CottageTheme';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
@@ -208,6 +209,7 @@ export default function RootLayout() {
         <PracticeProvider>
         <ThemeProvider value={{...DefaultTheme,colors:{...DefaultTheme.colors,background:C.background,card:C.surface,text:C.ink,primary:C.primary,border:C.outline}}}>
           <RootLayoutInner />
+          <PixelAlertHost />
           <StatusBar style="dark" />
         </ThemeProvider>
         </PracticeProvider>

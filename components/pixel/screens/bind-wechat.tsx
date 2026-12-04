@@ -1,3 +1,4 @@
+import { PixelAlert as Alert } from '@/services/pixelAlert';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/bind-wechat.tsx. Generated only by pixel-baseline.cjs.
 import { PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
 /**
@@ -7,7 +8,7 @@ import { PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } 
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { Alert, Image } from 'react-native';
+import { Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { supabase } from '@/services/supabaseClient';
