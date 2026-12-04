@@ -28,13 +28,13 @@ export function LiveCallChat({ messages }: { messages: VoiceMessage[] }) {
       onMomentumScrollEnd={event => { updateFollow(event); dragging.current = false; }}
       onContentSizeChange={() => { if (following.current && !dragging.current) scroll.current?.scrollToEnd({ animated: false }); }}>
       {messages.filter(message => message.text.trim()).map(message => <View key={message.key} style={[s.bubble, message.role === 'user' ? s.user : s.ai]} testID={`call-message-${message.key}`} accessibilityLabel={`${message.role === 'user' ? '你' : '小咪'}：${message.text}`}>
-        <Text style={s.text} selectable>{message.text}</Text>
+        <Text style={[s.text, message.role === 'user' && s.userText]} selectable>{message.text}</Text>
       </View>)}
     </ScrollView>
     <View style={s.fade} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <BlurView intensity={12} tint="light" experimentalBlurMethod="dimezisBlurView" style={s.blur} />
       <Svg width="100%" height="100%">
-        <Defs><LinearGradient id="call-chat-top-fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.background} stopOpacity="1" /><Stop offset="0.35" stopColor={C.background} stopOpacity="0.9" /><Stop offset="1" stopColor={C.background} stopOpacity="0" /></LinearGradient></Defs>
+        <Defs><LinearGradient id="call-chat-top-fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.callBackground} stopOpacity="1" /><Stop offset="0.35" stopColor={C.callBackground} stopOpacity="0.9" /><Stop offset="1" stopColor={C.callBackground} stopOpacity="0" /></LinearGradient></Defs>
         <Rect width="100%" height="100%" fill="url(#call-chat-top-fade)" />
       </Svg>
     </View>
@@ -45,9 +45,10 @@ const s = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingTop: 34, paddingBottom: 8, paddingHorizontal: 2, gap: 10 },
   bubble: { maxWidth: '88%', paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderBottomWidth: 3, borderRadius: 3 },
-  ai: { alignSelf: 'flex-start', backgroundColor: C.sky, borderColor: '#74ACC9', borderTopColor: '#E5F8FF', borderLeftColor: '#E5F8FF' },
-  user: { alignSelf: 'flex-end', backgroundColor: C.leaf, borderColor: '#7BA443', borderTopColor: '#ECFFD2', borderLeftColor: '#ECFFD2' },
+  ai: { alignSelf: 'flex-start', backgroundColor: C.violetLight, borderColor: '#BA93DA', borderTopColor: '#FFFFFF', borderLeftColor: '#FFFFFF' },
+  user: { alignSelf: 'flex-end', backgroundColor: C.violetDeep, borderColor: '#49246F', borderTopColor: '#B893E8', borderLeftColor: '#B893E8' },
   text: { fontSize: 17, lineHeight: 26, color: C.ink, flexShrink: 1 },
+  userText: { color: C.white },
   fade: { position: 'absolute', top: 0, left: 0, right: 0, height: 32 },
   blur: { position: 'absolute', top: 0, left: 0, right: 0, height: 12 },
 });

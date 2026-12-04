@@ -7,6 +7,7 @@ export const COTTAGE={
   sky:'#9DDFFF',skyInk:'#245AA5',peach:'#FFC28E',peachInk:'#A44126',
   gold:'#FFDC43',goldInk:'#735000',rose:'#FFB6D1',roseInk:'#8D244B',
   purple:'#CDB2FF',purpleInk:'#54318B',selected:'#B9EB69',warmEdge:'#704532',
+  callBackground:'#F7F0FF',violetLight:'#F0DFFF',violetDeep:'#713FB5',
   blue:'#52BDFF',blueEdge:'#1D68B1',blueLight:'#BBF2FF',
   lime:'#AFE74C',limeEdge:'#4E8A22',sun:'#FFD12E',sunEdge:'#BA691B',
   coral:'#FF8E68',coralEdge:'#B34538',violet:'#AD8BFF',violetEdge:'#6440B0',

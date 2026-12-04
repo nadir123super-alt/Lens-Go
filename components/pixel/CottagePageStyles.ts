@@ -96,15 +96,16 @@ const practice:Styles={
   skipBtnText:{fontSize:16,color:C.muted},retryBtn:{backgroundColor:C.peachInk},nextBtn:{backgroundColor:C.green,minHeight:54,borderRadius:3},
 };
 const conversation:Styles={
-  topBar:{backgroundColor:C.background,borderBottomWidth:0,paddingHorizontal:20,paddingTop:12,paddingBottom:14},topBarTitle:heading,
-  historyButton:{backgroundColor:C.sky,minHeight:44,paddingHorizontal:12,paddingVertical:10,borderRadius:3,borderWidth:0},historyButtonText:{fontSize:14,color:C.skyInk},
+  container:{backgroundColor:C.callBackground},
+  topBar:{backgroundColor:C.callBackground,borderBottomWidth:0,paddingHorizontal:20,paddingTop:12,paddingBottom:14},topBarTitle:heading,
+  historyButton:{backgroundColor:C.violetLight,minHeight:44,paddingHorizontal:12,paddingVertical:10,borderRadius:3,borderWidth:0},historyButtonText:{fontSize:14,color:C.violetDeep},
   timerHint:{...subtitle,marginTop:7},centerArea:{flex:1,paddingHorizontal:24,paddingTop:16,paddingBottom:12},
-  waveCircle:{width:120,height:120,backgroundColor:C.sky,borderWidth:1,borderColor:'#9ABFCF',borderRadius:5},
+  waveCircle:{width:120,height:120,backgroundColor:C.purple,borderWidth:1,borderColor:C.warmEdge,borderRadius:3},thinkingContainer:{alignItems:'center'},dot:{backgroundColor:C.violetDeep},
   statusText:{fontSize:19,lineHeight:29,color:C.ink,marginTop:24,textAlign:'center'},aiSpeechText:{fontSize:21,lineHeight:34,color:C.ink,marginTop:18,textAlign:'center'},
   chatPreviewArea:{marginHorizontal:20,marginBottom:8,maxHeight:230},chatScrollContent:{paddingVertical:8,gap:10},
   chatBubble:{paddingHorizontal:15,paddingVertical:12,borderRadius:4,maxWidth:'90%'},chatBubbleAI:{backgroundColor:C.sky,borderWidth:0,alignSelf:'flex-start'},chatBubbleUser:{backgroundColor:C.peach,borderWidth:0,alignSelf:'flex-end'},
   chatBubbleText:{fontSize:17,lineHeight:28},chatBubbleTextAI:{color:'#244C67'},chatBubbleTextUser:{color:'#7C412D'},
-  bottomArea:{paddingHorizontal:20,paddingTop:14},startButton:{backgroundColor:C.blue,borderBottomWidth:3,borderBottomColor:C.blueEdge,borderTopWidth:2,borderTopColor:C.blueLight,minHeight:56,borderRadius:3},startButtonText:{fontSize:18,color:C.ink},endButton:{backgroundColor:C.error,minHeight:54,borderRadius:3},
+  bottomArea:{backgroundColor:C.callBackground,paddingHorizontal:20,paddingTop:14},startButton:{backgroundColor:C.violet,borderBottomWidth:3,borderBottomColor:C.violetDeep,borderTopWidth:2,borderTopColor:C.violetLight,minHeight:56,borderRadius:3},startButtonText:{fontSize:18,color:C.ink},endButton:{backgroundColor:C.error,minHeight:54,borderRadius:3},
 };
 const voice:Styles={
   sliderContainer:{backgroundColor:'transparent',padding:0},labelRow:{marginBottom:8},

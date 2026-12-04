@@ -1,3 +1,4 @@
+import { PixelPanelTrim } from '@/components/pixel/PixelPanelTrim';
 import { HeartVoiceWave } from '@/components/pixel/HeartVoiceWave';
 import { LiveCallChat } from '@/components/pixel/LiveCallChat';
 import { PixelAlert as Alert } from '@/services/pixelAlert';
@@ -84,6 +85,7 @@ export default function AIConversationScreen() {
             onPress={() => router.push('/oral-history')}
             activeOpacity={0.7}
           >
+            <PixelPanelTrim kind="badge" />
             <Feather name="clock" size={18} color="#A78BFA" />
             <Text style={styles.historyButtonText}>历史对话</Text>
           </TouchableOpacity>
@@ -114,6 +116,7 @@ export default function AIConversationScreen() {
               ]}
             >
               <Feather name="mic" size={64} color="#fff" />
+              <PixelPanelTrim kind="badge" />
             </Animated.View>
           ) : null
         )}
