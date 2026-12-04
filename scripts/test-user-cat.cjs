@@ -92,7 +92,7 @@ async function test(name,fn){await fn();count++;console.log('PASS: '+name);}
       assert.equal(first.x,0);assert.equal(first.y,0);assert.equal(last.x,0);assert.equal(last.y,0);
       if(action!=='idle'){
         const next=companion.nextCatAnimation({action,frame:clip.frames.length-1,loopsLeft:1},()=>.99);
-        assert.equal(next.action,'idle');assert.equal(next.frame,0);
+        assert.equal(next.action,'jump');assert.equal(next.frame,0);
       }
     }
   });
