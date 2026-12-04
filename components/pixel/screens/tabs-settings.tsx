@@ -309,12 +309,7 @@ export default function SettingsScreen() {
                 />
               )}
 
-              <View style={s.infoRow}>
-                <Feather name="info" size={14} color="#999" />
-                <Text style={s.infoText}>
-                  调节后，单词发音和口语评测的标准读音将立即生效，无需重启 App
-                </Text>
-              </View>
+
             </View>
           </View>
         )}
@@ -386,21 +381,7 @@ const s = StyleSheet.forPage('app/(tabs)/settings.tsx').create({
     shadowRadius: 8,
     elevation: 3,
   },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#333333',
-  },
-  infoText: {
-    fontSize: 12,
-    color: '#999999',
-    marginLeft: 6,
-    flex: 1,
-    lineHeight: 18,
-  },
+
 });
 
 const voiceStyles=NativeStyleSheet.create({
