@@ -52,6 +52,7 @@ function pageTone(page: string) {
   if (/settings|login|register|bind-|nickname/.test(page)) return PIXEL_TONES.settings;
   return { surface: M.cream, ink: M.primaryInk };
 }
+const woodActions = /^(mainBtn|startButton|searchButton|detailButton|primaryBtn|nextBtn|retryBtn|retryButton|sendCodeBtn|submitBtn|codeBtn|reRecordBtn|loginBtn|registerBtn|saveBtn|bindBtn|unlockBtn|sendBtn|emptyBtn|permissionButton|dockActionBtn|endButton)$/;
 const panelStyles = new WeakMap<object, PixelPanelKind>();
 function panelKind(style: unknown): PixelPanelKind | undefined {
   if (Array.isArray(style)) {
@@ -107,13 +108,14 @@ const sheet = (styles: Record<string, object>, page = '') => {
     if (page && /^(emptyIconWrap|logo|modalIconWrap)$/.test(name)) s.backgroundColor = tone.surface;
     if (page && /^(soundBtn|speakButton|speakInlineBtn|historyButton)$/.test(name)) s.backgroundColor = tone.surface;
     Object.assign(s,cottagePageStyles(page)[name]||{});
+    if (woodActions.test(name)) Object.assign(s, { borderColor: M.warmEdge, borderTopColor: M.cream, borderLeftColor: M.cream, borderRightColor: M.wood, borderBottomColor: M.warmEdge });
     out[name] = s;
   }
   const created = RN.StyleSheet.create(out);
   // Register only true panels; never decorate image frames, text or whole pages.
   const names = /^(card|menuCard|coreSection|exampleCard|suggestionItem|resultContainer|summaryCard|unlockCard|noExampleHint|chatPreviewArea)$/;
   for (const [name, style] of Object.entries(created)) {
-    if (names.test(name) && typeof style === 'object') panelStyles.set(style, /menuCard|unlockCard/.test(name) ? 'sign' : page.includes('index') && name === 'card' ? 'badge' : 'paper');
+    if ((names.test(name) || woodActions.test(name)) && typeof style === 'object') panelStyles.set(style, woodActions.test(name) ? 'badge' : /menuCard|unlockCard/.test(name) ? 'sign' : page.includes('index') && name === 'card' ? 'badge' : 'paper');
   }
   return created;
 };

@@ -1,3 +1,4 @@
+import { PixelPanelTrim } from './PixelPanelTrim';
 import React from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {PixelIcon} from './CottageIcons';
@@ -8,8 +9,8 @@ export {PixelIcon,PixelIonicon} from './CottageIcons';
 export function Cottage({onCamera,userId}:{onCamera:()=>void;userId?:string}){
   return <View style={{marginHorizontal:20,marginTop:2,marginBottom:0}}>
     <CatRoomWithStorage userId={userId}/>
-    <Pressable accessibilityRole="button" onPress={onCamera} style={({pressed})=>({minHeight:56,marginTop:7,flexDirection:'row',gap:12,justifyContent:'center',alignItems:'center',backgroundColor:C.blue,borderRadius:3,borderWidth:1,borderTopColor:C.blueLight,borderLeftColor:C.blueLight,borderRightColor:C.blueEdge,borderBottomColor:C.blueEdge,borderBottomWidth:3,transform:[{translateY:pressed?1:0}]})}>
-      <PixelIcon name="camera" size={32}/><Text style={{color:C.ink,fontSize:18,fontWeight:'700'}}>拍照，发现新单词</Text>
+    <Pressable accessibilityRole="button" onPress={onCamera} style={({pressed})=>({minHeight:56,marginTop:7,flexDirection:'row',gap:12,justifyContent:'center',alignItems:'center',backgroundColor:'#B05B40',borderRadius:3,borderWidth:1,borderTopColor:C.cream,borderLeftColor:C.cream,borderRightColor:C.wood,borderBottomColor:C.warmEdge,borderBottomWidth:3,transform:[{translateY:pressed?1:0}]})}>
+      <PixelPanelTrim kind="badge" /><PixelIcon name="camera" size={32}/><Text style={{color:C.white,fontSize:18,fontWeight:'700'}}>拍照，发现新单词</Text>
     </Pressable>
   </View>;
 }
