@@ -41,7 +41,7 @@ function StatCard({ value, label, icon, color }: {
   value: string; label: string; icon: keyof typeof Feather.glyphMap; color: string;
 }) {
   return (
-    <View testID={`home-stat-${icon}`} style={[statStyles.card, { backgroundColor: icon === 'book' ? PIXEL.leaf : icon === 'calendar' ? PIXEL.sky : PIXEL.gold }] }>
+    <View testID={`home-stat-${icon}`} style={[statStyles.card, { backgroundColor: icon === 'book' ? PIXEL.leaf : icon === 'calendar' ? PIXEL.purple : PIXEL.gold }] }>
       <View style={[statStyles.iconBg, { backgroundColor: 'transparent' }]}>
         {icon==='package'?<CatAssetSprite itemId="cardboard-box" size={24} decorative/>:<Feather name={icon} size={24} color={color} />}
       </View>
@@ -71,7 +71,7 @@ function MenuRow({ icon, title, onPress, color = '#888888' }: {
   onPress: () => void; color?: string;
 }) {
   return (
-    <TouchableOpacity style={menuStyles.item} onPress={onPress} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={title}>
+    <TouchableOpacity style={[menuStyles.item, { backgroundColor: icon === 'package' ? PIXEL.pinkPale : icon === 'mic' ? PIXEL.lavenderPale : PIXEL.surface }]} onPress={onPress} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={title}>
       <View style={menuStyles.left}>
         <View style={[menuStyles.iconWrap, { backgroundColor: color + '14' }]}>
           {icon==='package'?<CatAssetSprite itemId="cardboard-box" size={32} decorative/>:<Feather name={icon} size={20} color={color} />}
