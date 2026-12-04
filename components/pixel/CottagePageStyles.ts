@@ -107,11 +107,11 @@ const conversation:Styles={
   bottomArea:{paddingHorizontal:20,paddingTop:14},startButton:{backgroundColor:C.blue,borderBottomWidth:3,borderBottomColor:C.blueEdge,borderTopWidth:2,borderTopColor:C.blueLight,minHeight:56,borderRadius:3},startButtonText:{fontSize:18,color:C.ink},endButton:{backgroundColor:C.error,minHeight:54,borderRadius:3},
 };
 const voice:Styles={
-  sliderContainer:{backgroundColor:'transparent'},
+  sliderContainer:{backgroundColor:'transparent',padding:0},labelRow:{marginBottom:8},
   header:{paddingHorizontal:16,paddingVertical:10},headerTitle:{fontSize:22,color:C.ink},scrollContent:{paddingHorizontal:20,paddingTop:20,paddingBottom:30},
   sectionTitle:{fontSize:19,lineHeight:28,color:C.ink},card:{...paper,padding:20,marginTop:12},
   speedLabel:{fontSize:17,color:C.ink},speedValue:{fontSize:27,lineHeight:34,color:C.skyInk,fontWeight:'700'},
-  barRow:{gap:9,marginTop:19},bar:{flex:1,minWidth:0,height:44,marginHorizontal:0},stepBtn:{width:44,height:44,backgroundColor:C.blue,borderRadius:3,borderBottomWidth:3,borderBottomColor:C.blueEdge,borderTopWidth:2,borderTopColor:C.blueLight},track:{height:7,backgroundColor:C.cream,borderRadius:2},fill:{height:7,backgroundColor:C.skyInk,borderRadius:2},
+  barRow:{gap:9,marginTop:0},bar:{flex:1,minWidth:0,height:44,marginHorizontal:0},stepBtn:{width:44,height:44,backgroundColor:C.blue,borderRadius:3,borderBottomWidth:3,borderBottomColor:C.blueEdge,borderTopWidth:2,borderTopColor:C.blueLight},track:{height:7,backgroundColor:C.cream,borderRadius:2},fill:{height:7,backgroundColor:C.skyInk,borderRadius:2},
   thumb:{width:15,height:20,marginLeft:-7.5,backgroundColor:C.sun,borderWidth:1,borderColor:C.warmEdge,borderRadius:2},scaleLabel:{fontSize:14,color:C.muted},
   infoRow:{backgroundColor:C.sky,padding:14,borderRadius:3},infoText:{fontSize:15,lineHeight:25,color:C.skyInk},
 };

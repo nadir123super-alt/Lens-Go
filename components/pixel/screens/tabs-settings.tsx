@@ -229,6 +229,7 @@ export default function SettingsScreen() {
   const { type } = useLocalSearchParams<{ type: string }>();
   const pageType = type || 'voice';
 
+  const [voiceCardHeight, setVoiceCardHeight] = useState<number>();
   const [voice, setVoice] = useState<SpeechVoice>('female');
   const [voiceReady, setVoiceReady] = useState(false);
   const [voiceSaving, setVoiceSaving] = useState(false);
@@ -283,7 +284,7 @@ export default function SettingsScreen() {
               <Text style={s.sectionTitle}>语音偏好设置</Text>
             </View>
 
-            <View style={[s.card, voiceStyles.card]}>
+            <View style={[s.card, voiceStyles.card]} testID="voice-preference-card" onLayout={event => setVoiceCardHeight(event.nativeEvent.layout.height)}>
               <Text style={voiceStyles.title}>音色</Text>
               <View style={voiceStyles.options}>
                 {SPEECH_VOICES.map(option => {
@@ -301,7 +302,7 @@ export default function SettingsScreen() {
               <Text style={voiceStyles.hint}>朗读使用所选音色，AI 通话从下次开始时生效</Text>
               {!!voiceError && <Text accessibilityRole="alert" style={voiceStyles.error}>{voiceError}</Text>}
             </View>
-            <View style={s.card}>
+            <View style={[s.card, { height: voiceCardHeight, justifyContent: 'center' }]} testID="speech-rate-card">
               {speechRateLoaded && (
                 <SpeechRateSlider
                   value={speechRate}
