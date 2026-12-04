@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useWordIllustration } from '@/hooks/useWordIllustration';
 import { spritePaths, type PixelSprite } from '@/shared/wordIllustration';
 import {prepareWordObject,WORD_OBJECT_FRAME,WORD_OBJECT_CANVAS} from '@/shared/wordObjectPresentation';
-import { Feather, PIXEL } from './CottagePrimitives';
+import { PIXEL } from './CottagePrimitives';
 
 function ObjectSprite({ sprite }: { sprite: PixelSprite }) {
   const paths = useMemo(() => spritePaths(sprite), [sprite]);
@@ -15,8 +15,8 @@ function ObjectSprite({ sprite }: { sprite: PixelSprite }) {
   );
 }
 
-export function WordDetailHero({ word, translation, definition, phonetic, onSpeak }: {
-  word: string; translation: string; definition: string; phonetic: string; onSpeak: () => void;
+export function WordDetailHero({ word, translation, definition, phonetic }: {
+  word: string; translation: string; definition: string; phonetic: string;
 }) {
   const illustration = useWordIllustration({ word, translation, definition });
   const sprite=useMemo(()=>illustration?.status==='ready'?prepareWordObject(illustration.sprite):null,[illustration]);
@@ -28,9 +28,7 @@ export function WordDetailHero({ word, translation, definition, phonetic, onSpea
         <Text style={styles.word} testID="word-detail-headword">{word}</Text>
         <View style={styles.soundRow}>
           {phonetic ? <Text style={styles.phonetic} testID="word-detail-phonetic" accessibilityLabel={`音标 ${phonetic}`}>{phonetic}</Text> : null}
-          <TouchableOpacity style={styles.sound} onPress={onSpeak} accessibilityRole="button" accessibilityLabel={`播放 ${word} 的发音`}>
-            <Feather name="volume-2" size={24} color={PIXEL.primary} />
-          </TouchableOpacity>
+
         </View>
       </View>
       {showArt && (
@@ -48,6 +46,5 @@ const styles = StyleSheet.create({
   word: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: PIXEL.ink, flexShrink: 1 },
   soundRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   phonetic: { fontSize: 16, lineHeight: 22, color: PIXEL.muted, flexShrink: 1 },
-  sound: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: PIXEL.sky, borderWidth: 0, borderRadius: 3 },
   art: { width:WORD_OBJECT_FRAME,height:WORD_OBJECT_FRAME,maxWidth:WORD_OBJECT_FRAME,maxHeight:WORD_OBJECT_FRAME,padding:4,borderWidth:0,backgroundColor:'transparent',overflow:'hidden',alignItems:'center',justifyContent:'center',flexShrink:0 },
 });

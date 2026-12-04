@@ -437,29 +437,37 @@ export default function WordDetailScreen() {
 
         {/* 核心信息区 */}
         <View style={styles.coreSection} testID="word-detail-word-card">
-          <WordDetailHero word={word} translation={translation} definition={definition} phonetic={phonetic} onSpeak={() => handleSpeak(word)} />
+          <WordDetailHero word={word} translation={translation} definition={definition} phonetic={phonetic} />
 
-          {/* 中文释义 - 按词性分段显示 */}
-          {parsedTranslation.length > 0 ? (
-            <View style={styles.translationSection}>
-              {parsedTranslation.map((sec, idx) => (
-                <View key={idx} style={styles.translationRow}>
-                  {/* 领域标签 */}
-                  {sec.fieldTag && <FieldTag tag={sec.fieldTag} />}
-                  {/* 词性标签 */}
-                  {sec.posLabel && (
-                    <PosBadge label={sec.posLabel} color={sec.posColor} bg={sec.posBg} />
-                  )}
-                  {/* 释义文本 */}
-                  <Text style={styles.translationText}>
-                    {sec.meanings.join('；')}
-                  </Text>
-                </View>
-              ))}
+          <View style={styles.meaningSoundRow}>
+            <View style={styles.meaningColumn}>
+            {/* 中文释义 - 按词性分段显示 */}
+            {parsedTranslation.length > 0 ? (
+              <View style={styles.translationSection}>
+                {parsedTranslation.map((sec, idx) => (
+                  <View key={idx} style={[styles.translationRow, idx === 0 && styles.firstMeaningRow]}>
+                    {/* 领域标签 */}
+                    {sec.fieldTag && <FieldTag tag={sec.fieldTag} />}
+                    {/* 词性标签 */}
+                    {sec.posLabel && (
+                      <PosBadge label={sec.posLabel} color={sec.posColor} bg={sec.posBg} />
+                    )}
+                    {/* 释义文本 */}
+                    <Text style={styles.translationText}>
+                      {sec.meanings.join('；')}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : translation ? (
+              <View style={[styles.translationRow, styles.firstMeaningRow]}><Text style={styles.translationText}>{translation}</Text></View>
+            ) : null}
+  
             </View>
-          ) : translation ? (
-            <Text style={styles.translationText}>{translation}</Text>
-          ) : null}
+            <TouchableOpacity style={styles.wordPronunciation} testID="word-detail-pronunciation" onPress={() => handleSpeak(word)} accessibilityRole="button" accessibilityLabel={`播放 ${word} 的发音`}>
+              <Feather name="volume-2" size={24} color={ANCHOR} />
+          </TouchableOpacity>
+          </View>
 
           {/* 英文释义 - 清洗换行 + 1.5 倍行高 */}
           {parsedDefinition.length > 0 ? (
@@ -574,6 +582,10 @@ const styles = StyleSheet.forPage('app/word-detail.tsx').create({
     fontFamily: 'monospace',
   },
   // 中文释义 - 按词性分段
+  meaningSoundRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  meaningColumn: { flex: 1, minWidth: 0 },
+  firstMeaningRow: { minHeight: 44 },
+  wordPronunciation: { width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D2E9F5', borderRadius: 3 },
   translationSection: {
     marginBottom: 4,
   },
