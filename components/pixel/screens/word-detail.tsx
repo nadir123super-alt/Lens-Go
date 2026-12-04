@@ -99,7 +99,7 @@ function parseTranslationSections(translation: string): TranslationSection[] {
 
   for (const line of lines) {
     const trimmed = line.trim();
-    
+
     // 检测领域标签 [计] [医] 等
     const fieldMatch = trimmed.match(FIELD_PATTERN);
     const fieldTag = fieldMatch ? fieldMatch[1] : null;
@@ -113,7 +113,7 @@ function parseTranslationSections(translation: string): TranslationSection[] {
       }
       const posKey = posMatch[1].toLowerCase().replace('.', '');
       const posConfig = POS_TAGS[posKey] || { label: posKey, color: '#999', bg: 'rgba(255,255,255,0.08)' };
-      
+
       // 提取词性后的释义内容
       const meaningText = trimmed.replace(posMatch[0], '').trim();
       const meanings = meaningText
@@ -462,7 +462,7 @@ export default function WordDetailScreen() {
             ) : translation ? (
               <View style={[styles.translationRow, styles.firstMeaningRow]}><Text style={styles.translationText}>{translation}</Text></View>
             ) : null}
-  
+
             </View>
             <TouchableOpacity style={styles.wordPronunciation} testID="word-detail-pronunciation" onPress={() => handleSpeak(word)} accessibilityRole="button" accessibilityLabel={`播放 ${word} 的发音`}>
               <Feather name="volume-2" size={24} color={ANCHOR} />
