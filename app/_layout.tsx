@@ -1,4 +1,6 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { AppearanceProvider } from '@/services/AppearanceContext';
+import { COTTAGE as C } from '@/components/pixel/CottageTheme';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,7 +11,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import AppLogo from '@/components/AppLogo';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/services/AuthContext';
 import { initDictionary } from '@/services/dictionaryService';
 import { initExamples } from '@/services/exampleService';
@@ -28,7 +29,7 @@ export const unstable_settings = {
 function FullScreenLoading() {
   return (
     <View style={loadingStyles.container}>
-      <ActivityIndicator size="large" color="#FF6B6B" />
+      <ActivityIndicator size="large" color={C.primary} />
       <Text style={loadingStyles.text}>正在验证身份...</Text>
     </View>
   );
@@ -37,13 +38,13 @@ function FullScreenLoading() {
 const loadingStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: C.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   text: {
     fontSize: 16,
-    color: '#FFFFFF',
+    color: C.ink,
     marginTop: 16,
   },
 });
@@ -90,7 +91,7 @@ function RootLayoutInner() {
   }
 
   return (
-    <Stack>
+    <Stack screenOptions={{contentStyle:{backgroundColor:C.background}}}>
       <Stack.Screen name="login" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="register" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -105,13 +106,12 @@ function RootLayoutInner() {
       <Stack.Screen name="bind-phone" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="bind-email" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="bind-wechat" options={{ headerShown: false, presentation: 'card' }} />
-      <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+      <Stack.Screen name="modal" options={{ presentation: 'modal', title: '学习小站', headerStyle: { backgroundColor: C.background }, headerTintColor: C.ink }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
 
   const [loaded, error] = useFonts({
     MaterialIcons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialIcons.ttf'),
@@ -200,14 +200,16 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppearanceProvider>
       <AuthProvider>
         <PracticeProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={{...DefaultTheme,colors:{...DefaultTheme.colors,background:C.background,card:C.surface,text:C.ink,primary:C.primary,border:C.outline}}}>
           <RootLayoutInner />
-          <StatusBar style="auto" />
+          <StatusBar style="dark" />
         </ThemeProvider>
         </PracticeProvider>
       </AuthProvider>
+      </AppearanceProvider>
     </GestureHandlerRootView>
   );
 }

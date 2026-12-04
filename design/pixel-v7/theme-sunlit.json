@@ -1,0 +1,106 @@
+{
+  "name": "晴彩生活",
+  "ui": {
+    "background": "#FFF7E4",
+    "surface": "#FFFEF8",
+    "ink": "#3D3028",
+    "muted": "#655546",
+    "primary": "#247569",
+    "primaryInk": "#205E53",
+    "primaryEdge": "#184E46",
+    "leaf": "#CFE8B3",
+    "outline": "#BCA77E",
+    "white": "#FFFEF8",
+    "error": "#A14436",
+    "wood": "#BD8548",
+    "cream": "#FFF0CB",
+    "green": "#3C683F",
+    "greenEdge": "#294B2F",
+    "sky": "#CEEBF2",
+    "skyInk": "#28657C",
+    "peach": "#FFD8AF",
+    "peachInk": "#855024",
+    "gold": "#FFEDAA",
+    "goldInk": "#74541D",
+    "rose": "#F3D0D9",
+    "roseInk": "#854457",
+    "selected": "#D7EBDD",
+    "warmEdge": "#795234"
+  },
+  "room": {
+    "page": "#FFF7E4",
+    "paper": "#FFFEF8",
+    "ink": "#3F3028",
+    "outline": "#51402C",
+    "wall": "#FFF1C9",
+    "wall_side": "#D8EDBE",
+    "panel": "#A4BE7D",
+    "wall_light": "#FFFBE1",
+    "base": "#B88A53",
+    "floor": "#6DCBB0",
+    "floor_light": "#BEEDCB",
+    "grout": "#4B9B83",
+    "floor_shade": "#4F9E86",
+    "sun": "#FFF0A6",
+    "sun_shade": "#CFE5A3",
+    "wood": "#BE8648",
+    "wood_light": "#F2C979",
+    "wood_dark": "#7D4C2D",
+    "wood_shade": "#4F3528",
+    "leaf": "#51994E",
+    "leaf_light": "#9DCD58",
+    "leaf_dark": "#286943",
+    "leaf_deep": "#1D4B38",
+    "glass": "#8AD7EA",
+    "glass_light": "#E4F9ED",
+    "glass_dark": "#4A9CAC",
+    "terra": "#CF7450",
+    "terra_light": "#F5AD78",
+    "rose": "#E8909A",
+    "teal": "#258D85",
+    "book_blue": "#4E9DBF",
+    "book_red": "#C65E48",
+    "brass": "#D5AB43",
+    "shadow": "#514A31",
+    "curtain": "#6EBECA",
+    "curtain_light": "#C7EFDD",
+    "curtain_dark": "#3D8E9C"
+  },
+  "icons": {
+    "ink": "#3F3028",
+    "wood": "#BD8548",
+    "shadow": "#795234",
+    "paper": "#FFF0CB",
+    "light": "#FFFEF8",
+    "green": "#44824D",
+    "leaf": "#9DCD67",
+    "blue": "#88CCD9",
+    "red": "#CF7450",
+    "sky": "#CEEBF2",
+    "gold": "#D6AE43"
+  },
+  "iconAccents": {
+    "camera": {
+      "wood": "#C97850",
+      "shadow": "#7B4D30"
+    },
+    "mic": {
+      "green": "#A87931",
+      "leaf": "#F2CC76",
+      "shadow": "#7B582B",
+      "ink": "#59432B"
+    },
+    "radio": {
+      "wood": "#5FA5BD",
+      "shadow": "#356E8C",
+      "paper": "#E2F5E9"
+    },
+    "search": {
+      "green": "#B18D2F",
+      "shadow": "#7A5C27"
+    },
+    "home": {
+      "green": "#B6653C"
+    }
+  }
+}

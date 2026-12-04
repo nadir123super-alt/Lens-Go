@@ -1,3 +1,4 @@
+import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';
 /**
  * StarButton - 五角星收藏按钮
  *
@@ -29,6 +30,7 @@ export default function StarButton({
   size = 26,
   onToggle,
 }: Props) {
+  const { isHeritage } = useAppearance();
   const [isFav, setIsFav] = useState(false);
   const [checking, setChecking] = useState(true);
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -69,7 +71,7 @@ export default function StarButton({
         <Ionicons
           name={isFav ? 'star' : 'star-outline'}
           size={size}
-          color={isFav ? '#FF6B6B' : '#ccc'}
+          color={isHeritage ? (isFav ? H.gold : H.paper) : (isFav ? '#FF6B6B' : '#ccc')}
         />
       </Animated.View>
     </TouchableOpacity>

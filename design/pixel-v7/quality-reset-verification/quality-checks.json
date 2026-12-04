@@ -1,0 +1,24 @@
+{
+  "backup": {
+    "backup": ".local-ui-backups/quality-reset-stage2-20261203-145913",
+    "files": 248,
+    "protected": 92
+  },
+  "opaqueCatPixelsCompared": 485,
+  "catCanvas": [
+    34,
+    28
+  ],
+  "sceneCanvas": [
+    144,
+    160
+  ],
+  "sceneDisplay": [
+    288,
+    320
+  ],
+  "glyphs": 287,
+  "svgExact": true,
+  "protectedFilesUnchanged": 91,
+  "preciselyReversibleIllustrationIntegration": "services/vocabularyService.ts"
+}

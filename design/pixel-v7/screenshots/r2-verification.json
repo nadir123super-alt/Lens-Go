@@ -1,0 +1,237 @@
+{
+  "round": 2,
+  "errors": [],
+  "externalRequests": [],
+  "layouts": [
+    {
+      "view": "b",
+      "stress": false,
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 834
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false
+    },
+    {
+      "view": "result",
+      "stress": false,
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 829
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    },
+    {
+      "view": "practice",
+      "stress": false,
+      "width": 390,
+      "height": 844,
+      "documentWidth": 390,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 827
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    },
+    {
+      "view": "b",
+      "stress": false,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 834
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false
+    },
+    {
+      "view": "result",
+      "stress": false,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 830
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    },
+    {
+      "view": "practice",
+      "stress": false,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 860
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    },
+    {
+      "view": "b",
+      "stress": true,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 849
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false
+    },
+    {
+      "view": "result",
+      "stress": true,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 1121
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    },
+    {
+      "view": "practice",
+      "stress": true,
+      "width": 360,
+      "height": 844,
+      "documentWidth": 360,
+      "documentHeight": 844,
+      "nav": {
+        "top": 755,
+        "bottom": 844
+      },
+      "scroll": {
+        "client": 755,
+        "total": 1151
+      },
+      "brokenImages": [],
+      "overflow": [],
+      "visibleTools": true,
+      "shellVisible": false,
+      "speaker": "assets/speaker.svg"
+    }
+  ],
+  "interactions": [
+    {
+      "recording": "录音中",
+      "pressed": "true",
+      "icon": "assets/stop.svg"
+    },
+    {
+      "stopped": "false",
+      "icon": "assets/mic.svg"
+    },
+    {
+      "speed": "true"
+    },
+    {
+      "saved": "true",
+      "phonePreserved": 1
+    },
+    {
+      "dialog": true
+    },
+    {
+      "home": 1
+    },
+    {
+      "fixedNavBefore": {
+        "x": 0,
+        "y": 755,
+        "width": 360,
+        "height": 89
+      },
+      "fixedNavAfter": {
+        "x": 0,
+        "y": 755,
+        "width": 360,
+        "height": 89
+      },
+      "innerScroll": 79
+    }
+  ],
+  "desktop": {
+    "viewport": 2160,
+    "width": 2160,
+    "panels": 5
+  }
+}

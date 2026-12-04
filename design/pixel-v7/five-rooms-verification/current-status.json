@@ -1,0 +1,26 @@
+{
+  "latestScope": "Bedroom only, explicitly reuse user reference; other rooms remain work in progress.",
+  "entry": "_expo/static/js/web/entry-d3173d013d2c8d44cddf3acc703a7718.js",
+  "previewBytesVerified": true,
+  "delivery": "C:\\Users\\Lenovo\\Documents\\Codex\\2026-11-25\\yue\\outputs\\LensGo-卧室参考图版",
+  "referenceImport": {
+    "source": "references\\user-quality-target\\bedroom-reference.png",
+    "asset": "assets\\room-bedroom-reference.png",
+    "sourceSHA256": "22e6d1a72434a38fc506a965d1871f8461bcb708ae5f219c04a840d9fe082d46",
+    "crop": [
+      8,
+      47,
+      668,
+      636
+    ],
+    "assetSize": [
+      660,
+      589
+    ],
+    "resampled": false,
+    "sourceRGBPreserved": true,
+    "removed": "disconnected screenshot controls and surrounding background",
+    "mode": "User-provided reference reused at explicit request, not original artwork."
+  },
+  "changedExistingFiles": 25
+}

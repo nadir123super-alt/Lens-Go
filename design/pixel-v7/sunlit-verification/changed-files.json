@@ -1,0 +1,262 @@
+[
+  {
+    "path": "components/pixel/PixelArtwork.tsx",
+    "before": "806a6d9c59c6b067f535d7a6e44b66628474452d000e35c4a00172b27e41f387",
+    "after": "a5690515b812d79b314a8e3bd475517044c6b58b1aa1d366b3db2ad1e35ea32c"
+  },
+  {
+    "path": "components/pixel/PixelAssets.tsx",
+    "before": "3f5c154c778f8c9e7d63aa5fef401dae352b2ff79cb9fb825f0f1d0b9c75cff7",
+    "after": "9b2b45e6c29a2dcb18a6c785bfc4ae4d97271651c45aa52cc40800d6294e950e"
+  },
+  {
+    "path": "components/pixel/PixelPrimitives.tsx",
+    "before": "28438f40f494f4a50733ec7c7254ef383033a4d079bc32e89abb7a8ad1e118a4",
+    "after": "b8e5451e3eb5db4e79eb12cb0d8decc216c3fc62e6000c3b339b74f7bf80a3b8"
+  },
+  {
+    "path": "components/pixel/WordDetailHero.tsx",
+    "before": "8e4943147454c323eed90cec46be2c3f8783be10d2c300c86e02ee45b7ffc61f",
+    "after": "03f0cca80cb31d968ebf10f9a6ae36c2d8ee7308983951f665581f255225e47c"
+  },
+  {
+    "path": "components/pixel/screens/AchievementUnlockModal.tsx",
+    "before": "8d2d15d000f41dc115d4abae3b24756b930c2722db2d825a68775c590d663eea",
+    "after": "091770b4e0db58a90336a3755700914befaece355220a0cb57b51a93752c6d4e"
+  },
+  {
+    "path": "components/pixel/screens/bind-email.tsx",
+    "before": "0f5f63b2cff2257ba0fd12bf26b82475b5759aa22d8c5e3d473cfd4fa5498a77",
+    "after": "9c19ce475680160e93ba46a53956aee9def329672a268f5ffa9bc6f82b4c6a11"
+  },
+  {
+    "path": "components/pixel/screens/bind-phone.tsx",
+    "before": "f67bbe909de6ded2a501f2e4ad6d03a210fe1cea0fce290df28795d4e69b3423",
+    "after": "65a0b902db6db81fc0623c9acd6b2ad7e6b9d95df0d634de850e08519c9e4afb"
+  },
+  {
+    "path": "components/pixel/screens/bind-wechat.tsx",
+    "before": "645ccea86f346834c79d619f33dfcb9a6b4b83ac5a1ced4d672c8e9a1181663e",
+    "after": "30bb1f3e9d779a006529eb382fee14e8765cc934126a557c080a406d28c0da02"
+  },
+  {
+    "path": "components/pixel/screens/camera.tsx",
+    "before": "fb653ea19771a568a6bf89aff1a15f165da1c6e8109104194e9bd329b9e2cec9",
+    "after": "a16e00d3f071bd338a92159b2fc5c8b7c7dd415735e2132661b896c8d33142f7"
+  },
+  {
+    "path": "components/pixel/screens/detection-overlay.tsx",
+    "before": "bb0599df81fd07d1b846029b28c020c597d40ff102863e8373c6315c69ab4512",
+    "after": "6dad4fac8dec7fbc12ec0a392bb9a9f0c08357a755479a2f9add9dbb1a69154d"
+  },
+  {
+    "path": "components/pixel/screens/edit-nickname.tsx",
+    "before": "04e83a85cf25453f6fe092fe400d2021be75e744e844245463b850b0ff3a53ea",
+    "after": "7c08c16268d0011fd86c962903f546300a2cdba52092e4c759743335ff4603a1"
+  },
+  {
+    "path": "components/pixel/screens/login.tsx",
+    "before": "63870546f612d591c356620d7f5b106abb71a405ddc1a0afa14354533277a0ec",
+    "after": "ba6aa51066ad042b24e6e0daaf7e8bfa16fb780e2dc6e196e8cca0ec2a59ce1a"
+  },
+  {
+    "path": "components/pixel/screens/modal.tsx",
+    "before": "6a3faae9cd5c224f13c152549ea62c25c583a533a4640fa2b1e3e7450735c1b8",
+    "after": "a49d6a62e51522ef53201d7d4758b9ba7b3fc96547bd79c939d6d1390407ad6f"
+  },
+  {
+    "path": "components/pixel/screens/oral-history-detail.tsx",
+    "before": "518432abdbcffc462a8bb88bd646c5d4964826ca188834b6b9a0367ebe6806b4",
+    "after": "ea50f5ee41b248972c5e1caf8ab6e99bfee50db497fe78d1772d22dcf2e98f34"
+  },
+  {
+    "path": "components/pixel/screens/oral-history.tsx",
+    "before": "14bbe8fd5d4c28c0074f483a7baeb9d0934566f7865d31b375a1b77119a8ea91",
+    "after": "2d1335286f7abfcc5f22779dc6986b5e49daf75968e4cf156fb0074420e2ec97"
+  },
+  {
+    "path": "components/pixel/screens/practice.tsx",
+    "before": "2aa7cf0dc4bfd54913b442357d1018f981bfb45a1b2486cd4ec601de24706739",
+    "after": "414a9fb9669aea4019b61ce02c4d84802177cc686f2c0604890808981d0c4e09"
+  },
+  {
+    "path": "components/pixel/screens/register.tsx",
+    "before": "fe4c9161051efb0bf58d4a4851c17be27f0fb2b620df6b09303a2ee48bea5ad6",
+    "after": "ce41e84322219daf1ede780189172716d00f9742542873b94b98cd7156500ddc"
+  },
+  {
+    "path": "components/pixel/screens/search.tsx",
+    "before": "1a7b9edfd2ebb94d78068f8efd36d4fdad1dbe31ceb0e1301752b32b8c55d34c",
+    "after": "d7f5d4778c6e79491dd573433fb92fea2dc42df6158f90a02efdfb7586a93e82"
+  },
+  {
+    "path": "components/pixel/screens/settings-detail.tsx",
+    "before": "8feb9f38d998d9719dc1935693c24e131846d064abdfa1e4763fb2d78889bfe1",
+    "after": "8ea2cfabe8cd13fba1105145a04ed0f8c5ea103f0524d5368d60334f54f41090"
+  },
+  {
+    "path": "components/pixel/screens/star-button.tsx",
+    "before": "1486bb4bac5f0a40c61ff0452ea076f543eec7853c524f9dda5c0ffd23ca9a49",
+    "after": "2bc73e0fefccbbd626dbac27341e1513311dda35697ea32e70acda09f35934af"
+  },
+  {
+    "path": "components/pixel/screens/tabs-_layout.tsx",
+    "before": "2b58115b40bf7acf3e0070d44066d0059e6c6b97813bcf7fd83fee332c3b4143",
+    "after": "8cca696e3a8474897fe606d32df47334f3766bccf06532374f21d999ff7efd11"
+  },
+  {
+    "path": "components/pixel/screens/tabs-achievements.tsx",
+    "before": "e6b37cf03404530b8669db7a6f11cd6cb1738dc548f42688818876aad1c6c3d5",
+    "after": "d1de9d8af703051b468a8cbe24de2c2f4ce8284ccd0862de54b88a15a860030b"
+  },
+  {
+    "path": "components/pixel/screens/tabs-ai-conversation.tsx",
+    "before": "e1bf1ea0f3703128bd8cfdfe40c0c2e233ab22d4749f4523596057b6638b2563",
+    "after": "ad91070a9f6c10a6022c5e41b2a0dd9a5ad3c9399a7c6cf065729ea3494aaa23"
+  },
+  {
+    "path": "components/pixel/screens/tabs-evaluation-summary.tsx",
+    "before": "9798716b4ec18c3f0a4bcdf2678d9c124b22a0fde0078317b1807498a27ec479",
+    "after": "99f1f028c78ef0b31afc4d9d70b7bff565b963fad63c56228760a313587e116f"
+  },
+  {
+    "path": "components/pixel/screens/tabs-index.tsx",
+    "before": "799aec60f2cf4c39b4070b3f7672bf47c57e3cecf2a68550c46ae557e6b6fc0e",
+    "after": "f2cf306fbc7b2cbfa161d9ef7c47c14e5f4adde4680d16269447228c17a0a1f7"
+  },
+  {
+    "path": "components/pixel/screens/tabs-settings.tsx",
+    "before": "0623dfeab5686cb96bef8ada4321cae5603d00121b629ed7388e02fc7d921c01",
+    "after": "bc683f8ad13ee48a944b1878bdbf6715c21af6af2618c98e091fb414c9c27ade"
+  },
+  {
+    "path": "components/pixel/screens/tabs-vocabulary.tsx",
+    "before": "43b07ca021fa52f1d1ed569c75cc5e6ed84110fb98ef099f5e809545edaabd17",
+    "after": "f7ea7f5f7ef3555a5dece829c505041565bfe678ccc272064b5a8bf83fdcb626"
+  },
+  {
+    "path": "components/pixel/screens/word-detail.tsx",
+    "before": "eb7f89dcff958f405bb529522efd43f9fa858284f626a7af0bbfe3b66c5f5a56",
+    "after": "9310703ff02360551bde43ef7f2318450dcd093e167cdc5e13a5e05a34bb0058"
+  },
+  {
+    "path": "design/pixel-v7/assets/award.svg",
+    "before": "d91cbef49a810869ab06d235653e471659cec768005dcbbb3ccf26c01d1f938f",
+    "after": "988798cbe402f94c0d1e60507c1c66decc9ac622febda6d76a6dbcf3121d305b"
+  },
+  {
+    "path": "design/pixel-v7/assets/book.svg",
+    "before": "f2be7d7d3eb45a0939b289e18a8fb75ebc357776c404ee1d4bddd403fe08bff4",
+    "after": "73e1c3bd25c7bfa44b8b7f2bb35ad52df563cd48d640d5c748c947f416540469"
+  },
+  {
+    "path": "design/pixel-v7/assets/camera.svg",
+    "before": "c09d39511e4cda24a75d0dafd916f4014356b50d5e9d9e808f8862849f454d68",
+    "after": "2c3da241d8941227cb1cb66c444b006dd8c2a3996d523069a7725d2efc20ab3d"
+  },
+  {
+    "path": "design/pixel-v7/assets/cottage.png",
+    "before": "fed88a6b1071915e655cb44b628e5b586d2b31782fac4e497b1b32017aa58d2e",
+    "after": "0470071c8fbc89e71c7800820396575e00824b193bea2eb5c2c7694d032b752d"
+  },
+  {
+    "path": "design/pixel-v7/assets/cottage.svg",
+    "before": "2f99bffb3d752e05b93e9f46901d85546686de0e3cfd4dbad38020a2f3d4b3a3",
+    "after": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6"
+  },
+  {
+    "path": "design/pixel-v7/assets/home.svg",
+    "before": "0a409ecb1d124bfa094d4333320bb37edf57514c95c3c5ff193ca479474b4f82",
+    "after": "f66553f278dcd03a1eeeb2861ed44640e7b18b610bab808fca928eb19d947d10"
+  },
+  {
+    "path": "design/pixel-v7/assets/mic.svg",
+    "before": "834ffa4ec7c2c9b3cfddcb3b678644aae6e2a179dc9f64f81ecc985ac4d1740c",
+    "after": "08dac4eca32d11b136cc291aa2ead9b79ad31c9bb55470cd015819e6b7d7d2d5"
+  },
+  {
+    "path": "design/pixel-v7/assets/outdoor.svg",
+    "before": "2f99bffb3d752e05b93e9f46901d85546686de0e3cfd4dbad38020a2f3d4b3a3",
+    "after": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6"
+  },
+  {
+    "path": "design/pixel-v7/assets/radio.svg",
+    "before": "0aaae71a2aaf62354ce3555be6e00577b14baa2ca4e9f14282afd63902ef3f89",
+    "after": "286166c0a15a263baff80e3c0d4ca6b267cbac7ded05255a20c290f3892fa4f2"
+  },
+  {
+    "path": "design/pixel-v7/assets/search.svg",
+    "before": "2747fadfb158b49422f168ab29920d5ff38ba4ef7404ab1ed25cf1451c300cb4",
+    "after": "2b1045b3fc176d6cb3924332e8ed717fa6f7e207b500aab4afe6a105b953add6"
+  },
+  {
+    "path": "design/pixel-v7/assets/settings.svg",
+    "before": "17151bf73f03e2d111a8b8067febf85847e2b39b7eca76a1889f82f223494515",
+    "after": "a206f9db34c5d915226dc4a8847365033a91a7e5cb68c99767cfed2170103725"
+  },
+  {
+    "path": "design/pixel-v7/assets/speaker.svg",
+    "before": "47154d4b3e112d83fd7721d44538f511d4c13155ad317ba0de199ddeb0363490",
+    "after": "86a4d25c23e381bfd4a448b5313acb8c47708b069efea46a1af2471e901dfcb7"
+  },
+  {
+    "path": "design/pixel-v7/assets/stop.svg",
+    "before": "c0353130442ea1b59ee3c1edcd8bfb82519415a36254e2c9422918218f5d38c9",
+    "after": "4ab5db07afa7efacf72b258183a6a0e859696ccdca20aa95a7102c082924ea2d"
+  },
+  {
+    "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-palette.json",
+    "before": "8a5bb8c1c7c542dbd01328976acff99a2e48fb411f76954de0824262069e2c3b",
+    "after": "f9f63ab4dd4c816680d990203098efc37118c167e4f059e58fe8141ab162f1a2"
+  },
+  {
+    "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room-4x.png",
+    "before": "61b5ad58e87e30dc12d20d534afd68ad5f9c89e3f44f270c2c2c7d75d60cd4c4",
+    "after": "ebaf4eb40af1946a30d24eb227d41431af161a5834f467471e27d71f0521ea33"
+  },
+  {
+    "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room.png",
+    "before": "135d4748592d79afbcfce641416d6d4103b2b10dc205338f7beeebcb6840dd3c",
+    "after": "fe3bddce75f409e92a7026d82a46ca72a963337684354a525e53fc8753c5e6b3"
+  },
+  {
+    "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room.svg",
+    "before": "2f99bffb3d752e05b93e9f46901d85546686de0e3cfd4dbad38020a2f3d4b3a3",
+    "after": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6"
+  },
+  {
+    "path": "design/pixel-v7/quality-reset-verification/refined-study/palette.png",
+    "before": "96c9acf227392accee560bee1922022d02e974b76c1a2a01b3a0fab65b994e6f",
+    "after": "b2811297aeccc86124a78cc1eb85fb237a70bb9ee34824d16ea9205155e5765e"
+  },
+  {
+    "path": "design/pixel-v7/tools/draw.py",
+    "before": "4c200479d7e47df07aae6f484dcdc1d06f31fd84edc48eef12dda0d4ac56723f",
+    "after": "25d7d3613c09e84dcf1c8adb24611b80550fbb575775fca8eb338532603f835a"
+  },
+  {
+    "path": "design/pixel-v7/tools/quality-art.py",
+    "before": "331cb6346167e13a3ebd5899236654f6340dd8128297457aea3d5e00a92d95a3",
+    "after": "0790a156b740e7c92c1e5f3c23f86adc097eddac07d257d55c25bd659da83b6f"
+  },
+  {
+    "path": "docs/PIXEL_THEME_GUIDE.md",
+    "before": "895da88de0e9b37cba84e15518416fbdb5c27bf623bade8be9175fde2fdb2484",
+    "after": "d0b0333f98725274d618ae3c035e65513c884aa1226604a50718a0890e947035"
+  },
+  {
+    "path": "scripts/pixel-baseline.cjs",
+    "before": "6fe5b33e6e317f9415169d2c4f4ce678780423098a5c814b5c0efafc2c08c0b6",
+    "after": "32c08d4545f8081248790eaac1926e713f1e86d607c75ff3bd70c77a5ff3065a"
+  },
+  {
+    "path": "scripts/verify-pixel-cat.cjs",
+    "before": "2a44c65cbb5290cdece3f64df5c80275c56cd8a6ebee64c58dd9ec785d750d3a",
+    "after": "af05de2ee2e85512570d37bd08a92d47aa12d042ed87194597911a82c048656f"
+  },
+  {
+    "path": "scripts/verify-pixel-theme.cjs",
+    "before": "89bb34896218acd54cc1dc3ad5a0b97d95eb1d37edad9fd6efaccbb1560bb3c7",
+    "after": "bc3d3449ebac6d4aeb32ce2a73749d1e02af9a53f30b7550807a00fc0ca1073c"
+  }
+]

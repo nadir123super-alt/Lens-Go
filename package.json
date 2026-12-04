@@ -8,7 +8,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "voice:trial": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/shengwang-trial/server.mjs",
+    "voice:check": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/shengwang-trial/check.mjs",
+    "voice:doubao:trial": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/doubao-trial/server.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -46,9 +49,11 @@
     "expo-updates": "~29.0.20",
     "expo-web-browser": "~15.0.10",
     "fast-xml-parser": "^5.7.3",
+    "pako": "2.1.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-agora": "^4.6.4",
     "react-native-edge-tts": "^2.0.0",
     "react-native-gesture-handler": "~2.28.0",
     "react-native-reanimated": "~4.1.1",
@@ -65,8 +70,10 @@
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "expo-module-scripts": "^55.0.2",
+    "fast-png": "6.4.0",
     "sharp": "^0.34.5",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "ws": "^8.23.1"
   },
   "private": true
 }

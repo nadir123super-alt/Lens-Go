@@ -1,0 +1,57 @@
+{
+  "scenes": [
+    {
+      "room": "cottage",
+      "meanLightness": 68.7431807392931,
+      "catPosition": [
+        55,
+        106
+      ],
+      "opaqueCatPixelsCompared": 485,
+      "svgExact": true
+    },
+    {
+      "room": "room-bedroom",
+      "assetSize": [
+        660,
+        589
+      ],
+      "meanLightness": null,
+      "referenceOpaquePixelsCompared": 288349,
+      "referenceRGBExactOutsideRepair": true,
+      "originalArtwork": false
+    },
+    {
+      "room": "room-kitchen",
+      "assetSize": [
+        440,
+        461
+      ],
+      "meanLightness": null,
+      "referenceOpaquePixelsCompared": 152984,
+      "referenceRGBExactOutsideRepair": true,
+      "originalArtwork": false
+    },
+    {
+      "room": "room-bathroom",
+      "meanLightness": 71.34618452755655,
+      "catPosition": null,
+      "opaqueCatPixelsCompared": 0,
+      "svgExact": true,
+      "lightnessDeltaFromStudy": 2.6030037882634502
+    },
+    {
+      "room": "room-living",
+      "meanLightness": 63.22252643017206,
+      "catPosition": null,
+      "opaqueCatPixelsCompared": 0,
+      "svgExact": true,
+      "lightnessDeltaFromStudy": -5.520654309121035
+    }
+  ],
+  "protectedFilesVerified": 111,
+  "initialProtectedFilesUnchanged": 137,
+  "backupFilesVerified": 78,
+  "selectedCatAssetsUnchanged": 2,
+  "note": "User authorized vivid scene/UI palettes after the original snapshot. Perceptual lightness is a guard; visual review is still required."
+}

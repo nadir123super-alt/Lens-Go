@@ -1,0 +1,505 @@
+{
+  "backup": ".local-ui-backups/round5-before-misty-learning-1796219897478/",
+  "changes": [
+    {
+      "file": "app/(tabs)/achievements.tsx",
+      "before": "import React, { useCallback, useState } from 'react';",
+      "after": "import React, { useCallback, useEffect, useState } from 'react';"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "  // Round four: warm learning. Color roles are independent of legacy hue names.\n  background: '#FFFEFA', navigation: '#FFFEFA', surface: '#F8F0DF', raised: '#F1E7D4',\n  practice: '#F8BF55', option: '#FFFEF8', olive: '#596846', onOlive: '#FFFFFF',\n  primary: '#171715', primaryContainer: '#F8F0DF', onPrimary: '#171715', onAction: '#FFFFFF',\n  onSurface: '#171715', onSurfaceMuted: '#625C50', onPaper: '#171715', paperMuted: '#625C50',\n  secondary: '#625C50', secondaryContainer: '#F8F0DF', onSecondary: '#171715',\n  tertiary: '#775034', tertiaryContainer: '#F5E3CB', onTertiary: '#171715',\n  success: '#465638', successContainer: '#E8EDDF', error: '#A12D28', errorContainer: '#F8E4DE',\n  outline: '#8A8170', paperOutline: '#DED4C0',\n  // Compatibility aliases for existing opted-in page overrides, not hue matching.\n  ink: '#171715', gold: '#171715', goldLight: '#171715', goldDim: '#625C50', line: '#DED4C0',\n  paper: '#171715', muted: '#625C50', rose: '#775034', roseDark: '#F5E3CB',\n  blue: '#F8F0DF', blueLight: '#625C50', sage: '#465638', danger: '#A12D28',",
+      "after": "  // Round five: misty exploration. Light blue is reserved for non-text artwork.\n  background: '#394D75', navigation: '#425B85', surface: '#425B85', raised: '#465F89',\n  practice: '#394D75', option: '#425B85', olive: '#F6DD65', onOlive: '#394D75',\n  primary: '#F6DD65', primaryContainer: '#425B85', onPrimary: '#FFFFFF', onAction: '#FFFFFF',\n  onSurface: '#FFFFFF', onSurfaceMuted: '#FFF3D9', onPaper: '#FFFFFF', paperMuted: '#FFF3D9',\n  secondary: '#FFF3D9', secondaryContainer: '#425B85', onSecondary: '#FFFFFF',\n  tertiary: '#F6DD65', tertiaryContainer: '#425B85', onTertiary: '#FFFFFF',\n  success: '#F6DD65', successContainer: '#425B85', error: '#FFFFFF', errorContainer: '#854033',\n  outline: '#91A8CD', paperOutline: '#425B85',\n  ink: '#F6DD65', gold: '#F6DD65', goldLight: '#F6DD65', goldDim: '#FFF3D9', line: '#637FAE',\n  paper: '#FFFFFF', muted: '#FFF3D9', rose: '#F6DD65', roseDark: '#425B85',\n  blue: '#425B85', blueLight: '#FFF3D9', sage: '#F6DD65', danger: '#FFFFFF',\n  action: '#A64B20', actionEdge: '#743411', actionHighlight: '#E89B60',\n  illustrationBlue: '#637FAE', illustrationLight: '#A9C9E9',"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "暂用暖趣学习主题",
+      "after": "暂用雾蓝探索主题"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "'#000': HERITAGE.ink",
+      "after": "'#000': HERITAGE.paper"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "'#1a1a1a': HERITAGE.ink, '#000000': HERITAGE.ink",
+      "after": "'#1a1a1a': HERITAGE.background, '#000000': HERITAGE.background"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "const action = /^(mainBtn|startButton|searchButton|detailButton|primaryBtn|nextBtn|retryBtn|sendCodeBtn)$/i.test(name);",
+      "after": "const action = /^(mainBtn|startButton|searchButton|detailButton|primaryBtn|nextBtn|retryBtn|sendCodeBtn|submitBtn|codeBtn|recordBtn|reRecordBtn|closeBtn|closeButton|loginBtn|registerBtn|saveBtn)$/i.test(name);"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "...(action ? { borderRadius: 99, borderWidth: 0, borderBottomWidth: 0, backgroundColor: HERITAGE.ink } : {}),\n        ...(overrides?.[name as keyof T] ?? {}),",
+      "after": "...(overrides?.[name as keyof T] ?? {}),\n        ...(action ? { borderRadius: 28, borderWidth: 0, borderTopWidth: 2, borderTopColor: HERITAGE.actionHighlight, borderBottomWidth: 5, borderBottomColor: HERITAGE.actionEdge, backgroundColor: HERITAGE.action } : {}),\n        ...(/^(container|safeArea|safeContainer|screen)$/.test(name) ? { backgroundColor: HERITAGE.background } : {}),\n        ...(/^(title|headerTitle|pageTitle)$/.test(name) ? { color: HERITAGE.gold, fontWeight: '900' } : {}),"
+    },
+    {
+      "file": "app/login.tsx",
+      "before": "      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n    >\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* Logo 和标题区域 */}\n",
+      "after": "      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n    >\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* Logo 和标题区域 */}\n"
+    },
+    {
+      "file": "app/register.tsx",
+      "before": "      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n    >\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* Logo 和标题区域 */}\n",
+      "after": "      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}\n    >\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* Logo 和标题区域 */}\n"
+    },
+    {
+      "file": "app/practice.tsx",
+      "before": "      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n        <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n        <View style={styles.centerContent}>\n          <Feather name=\"mic-off\" size={56} color={appearanceColor('rgba(255,255,255,0.3)', isHeritage)} />\n",
+      "after": "      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n        <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n        <View style={styles.centerContent}>\n          <Feather name=\"mic-off\" size={56} color={appearanceColor('rgba(255,255,255,0.3)', isHeritage)} />\n"
+    },
+    {
+      "file": "app/practice.tsx",
+      "before": "      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n        <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n        <View style={styles.centerContent}>\n          <Animated.View style={[styles.badgeContainer, { transform: [{ scale: badgeScale }] }]}>\n",
+      "after": "      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n        <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n        <View style={styles.centerContent}>\n          <Animated.View style={[styles.badgeContainer, { transform: [{ scale: badgeScale }] }]}>\n"
+    },
+    {
+      "file": "app/practice.tsx",
+      "before": "    <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* ===== 顶部栏 ===== */}\n",
+      "after": "    <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* ===== 顶部栏 ===== */}\n"
+    },
+    {
+      "file": "app/search.tsx",
+      "before": "    <View style={styles.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n      <HeritageHeading title=\"词语之书\" subtitle=\"从一个词，开启新的发现\" />\n      <KeyboardAvoidingView\n",
+      "after": "    <View style={styles.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n      <HeritageHeading title=\"词语之书\" subtitle=\"从一个词，开启新的发现\" />\n      <KeyboardAvoidingView\n"
+    },
+    {
+      "file": "app/word-detail.tsx",
+      "before": "    <View style={styles.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* Toast */}\n",
+      "after": "    <View style={styles.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* Toast */}\n"
+    },
+    {
+      "file": "app/camera.tsx",
+      "before": "    return (\n      <View style={styles.container}>\n        <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n        <View style={styles.permissionContainer}>\n          <Text style={styles.permissionIcon}>📷</Text>\n",
+      "after": "    return (\n      <View style={styles.container}>\n        <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n        <View style={styles.permissionContainer}>\n          <Text style={styles.permissionIcon}>📷</Text>\n"
+    },
+    {
+      "file": "app/(tabs)/achievements.tsx",
+      "before": "  return (\n    <View style={[s.container, { paddingTop: insets.top }]}>\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* ===== 顶部标题 ===== */}\n",
+      "after": "  return (\n    <View style={[s.container, { paddingTop: insets.top }]}>\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* ===== 顶部标题 ===== */}\n"
+    },
+    {
+      "file": "app/settings-detail.tsx",
+      "before": "    <View style={[s.container, { paddingTop: insets.top }]}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* 顶部导航 */}\n",
+      "after": "    <View style={[s.container, { paddingTop: insets.top }]}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* 顶部导航 */}\n"
+    },
+    {
+      "file": "app/(tabs)/evaluation-summary.tsx",
+      "before": "    return (\n      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n        <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n        <View style={styles.topBar}>\n          <View style={styles.topBarSpacer} />\n",
+      "after": "    return (\n      <View style={[styles.container, { paddingTop: insets.top + 20 }]}>\n        <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n        <View style={styles.topBar}>\n          <View style={styles.topBarSpacer} />\n"
+    },
+    {
+      "file": "app/(tabs)/evaluation-summary.tsx",
+      "before": "      showsVerticalScrollIndicator={false}\n    >\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n\n      {/* 顶部栏：仅标题，无返回箭头，无装饰图标 */}\n",
+      "after": "      showsVerticalScrollIndicator={false}\n    >\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n\n      {/* 顶部栏：仅标题，无返回箭头，无装饰图标 */}\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": "    <View style={s.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"dark\" : \"light\"} />\n      <ScrollView\n        style={s.scroll}\n",
+      "after": "    <View style={s.container}>\n      <HeritageBackdrop />\n      <StatusBar style={isHeritage ? \"light\" : \"light\"} />\n      <ScrollView\n        style={s.scroll}\n"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "import { Feather } from '@expo/vector-icons';",
+      "after": "import { HERITAGE as H, appearanceColor, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\nimport { HeritageBackdrop, LearningIllustration } from '@/components/HeritageDecor';\nimport { Feather } from '@expo/vector-icons';"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "  const insets = useSafeAreaInsets();",
+      "after": "  const { isHeritage } = useAppearance();\n  const s = useAppearanceStyles(legacyStyles, heritageOverrides);\n  const insets = useSafeAreaInsets();"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "const s = StyleSheet.create({",
+      "after": "const legacyStyles = StyleSheet.create({"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "      <StatusBar style=\"light\" />",
+      "after": "      <StatusBar style=\"light\" />\n      <HeritageBackdrop />"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "      <View style={s.content}>",
+      "after": "      <View style={s.content}>\n        {isHeritage && <View style={{ alignItems: 'center', marginBottom: 12 }}><LearningIllustration size={100} kind=\"plant\" /></View>}"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color=\"#FFFFFF\" />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定邮箱</Text>\n",
+      "after": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color={appearanceColor('#FFFFFF', isHeritage)} />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定邮箱</Text>\n"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "              style={s.input}\n              placeholder=\"请输入邮箱地址\"\n              placeholderTextColor=\"#666\"\n              value={email}\n              onChangeText={setEmail}\n",
+      "after": "              style={s.input}\n              placeholder=\"请输入邮箱地址\"\n              placeholderTextColor={appearanceColor('#666', isHeritage)}\n              value={email}\n              onChangeText={setEmail}\n"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "                style={s.input}\n                placeholder=\"请输入验证码\"\n                placeholderTextColor=\"#666\"\n                value={code}\n                onChangeText={setCode}\n",
+      "after": "                style={s.input}\n                placeholder=\"请输入验证码\"\n                placeholderTextColor={appearanceColor('#666', isHeritage)}\n                value={code}\n                onChangeText={setCode}\n"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "  },\n});\n",
+      "after": "  },\n});\n\nconst heritageOverrides = {\n  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n  codeBtnDisabled: { opacity: 0.65 },\n  tip: { color: H.muted },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n  submitBtnText: { color: H.onAction, fontWeight: '800' },\n  codeBtnText: { color: H.onAction },\n} as const;\n"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "import { Feather } from '@expo/vector-icons';",
+      "after": "import { HERITAGE as H, appearanceColor, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\nimport { HeritageBackdrop, LearningIllustration } from '@/components/HeritageDecor';\nimport { Feather } from '@expo/vector-icons';"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "  const insets = useSafeAreaInsets();",
+      "after": "  const { isHeritage } = useAppearance();\n  const s = useAppearanceStyles(legacyStyles, heritageOverrides);\n  const insets = useSafeAreaInsets();"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "const s = StyleSheet.create({",
+      "after": "const legacyStyles = StyleSheet.create({"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "      <StatusBar style=\"light\" />",
+      "after": "      <StatusBar style=\"light\" />\n      <HeritageBackdrop />"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "      <View style={s.content}>",
+      "after": "      <View style={s.content}>\n        {isHeritage && <View style={{ alignItems: 'center', marginBottom: 12 }}><LearningIllustration size={100} kind=\"plant\" /></View>}"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color=\"#FFFFFF\" />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定手机</Text>\n",
+      "after": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color={appearanceColor('#FFFFFF', isHeritage)} />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定手机</Text>\n"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "              style={s.input}\n              placeholder=\"请输入手机号\"\n              placeholderTextColor=\"#666\"\n              value={phone}\n              onChangeText={setPhone}\n",
+      "after": "              style={s.input}\n              placeholder=\"请输入手机号\"\n              placeholderTextColor={appearanceColor('#666', isHeritage)}\n              value={phone}\n              onChangeText={setPhone}\n"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "                style={s.input}\n                placeholder=\"请输入验证码\"\n                placeholderTextColor=\"#666\"\n                value={code}\n                onChangeText={setCode}\n",
+      "after": "                style={s.input}\n                placeholder=\"请输入验证码\"\n                placeholderTextColor={appearanceColor('#666', isHeritage)}\n                value={code}\n                onChangeText={setCode}\n"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "  },\n});\n",
+      "after": "  },\n});\n\nconst heritageOverrides = {\n  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n  codeBtnDisabled: { opacity: 0.65 },\n  tip: { color: H.muted },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n  submitBtnText: { color: H.onAction, fontWeight: '800' },\n  codeBtnText: { color: H.onAction },\n} as const;\n"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "import { Feather } from '@expo/vector-icons';",
+      "after": "import { HERITAGE as H, appearanceColor, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\nimport { HeritageBackdrop, LearningIllustration } from '@/components/HeritageDecor';\nimport { Feather } from '@expo/vector-icons';"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "  const insets = useSafeAreaInsets();",
+      "after": "  const { isHeritage } = useAppearance();\n  const s = useAppearanceStyles(legacyStyles, heritageOverrides);\n  const insets = useSafeAreaInsets();"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "const s = StyleSheet.create({",
+      "after": "const legacyStyles = StyleSheet.create({"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "      <StatusBar style=\"light\" />",
+      "after": "      <StatusBar style=\"light\" />\n      <HeritageBackdrop />"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "      <View style={s.content}>",
+      "after": "      <View style={s.content}>\n        {isHeritage && <View style={{ alignItems: 'center', marginBottom: 12 }}><LearningIllustration size={100} kind=\"plant\" /></View>}"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color=\"#FFFFFF\" />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定微信</Text>\n",
+      "after": "      <View style={s.header}>\n        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn}>\n          <Feather name=\"arrow-left\" size={24} color={appearanceColor('#FFFFFF', isHeritage)} />\n        </TouchableOpacity>\n        <Text style={s.headerTitle}>绑定微信</Text>\n"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "          disabled={isBinding}\n        >\n          <Feather name=\"message-circle\" size={24} color=\"#FFFFFF\" />\n          <Text style={s.bindBtnText}>\n            {isBinding ? '绑定中...' : '绑定微信'}\n",
+      "after": "          disabled={isBinding}\n        >\n          <Feather name=\"message-circle\" size={24} color={appearanceColor('#FFFFFF', isHeritage)} />\n          <Text style={s.bindBtnText}>\n            {isBinding ? '绑定中...' : '绑定微信'}\n"
+    },
+    {
+      "file": "app/bind-wechat.tsx",
+      "before": "  },\n});\n",
+      "after": "  },\n});\n\nconst heritageOverrides = {\n  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  tip: { color: H.muted },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n} as const;\n"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "import { Feather } from '@expo/vector-icons';",
+      "after": "import { HERITAGE as H, appearanceColor, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\nimport { HeritageBackdrop, LearningIllustration } from '@/components/HeritageDecor';\nimport { Feather } from '@expo/vector-icons';"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "  const insets = useSafeAreaInsets();",
+      "after": "  const { isHeritage } = useAppearance();\n  const s = useAppearanceStyles(legacyStyles, heritageOverrides);\n  const insets = useSafeAreaInsets();"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "const s = StyleSheet.create({",
+      "after": "const legacyStyles = StyleSheet.create({"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "      <StatusBar style=\"light\" />",
+      "after": "      <StatusBar style=\"light\" />\n      <HeritageBackdrop />"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "      <View style={s.content}>",
+      "after": "      <View style={s.content}>\n        {isHeritage && <View style={{ alignItems: 'center', marginBottom: 12 }}><LearningIllustration size={100} kind=\"plant\" /></View>}"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "            style={s.input}\n            placeholder=\"请输入昵称\"\n            placeholderTextColor=\"#666\"\n            value={nickname}\n            onChangeText={setNickname}\n",
+      "after": "            style={s.input}\n            placeholder=\"请输入昵称\"\n            placeholderTextColor={appearanceColor('#666', isHeritage)}\n            value={nickname}\n            onChangeText={setNickname}\n"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "          {nickname && (\n            <TouchableOpacity onPress={handleClear} style={s.clearBtn}>\n              <Feather name=\"x\" size={18} color=\"#999\" />\n            </TouchableOpacity>\n          )}\n",
+      "after": "          {nickname && (\n            <TouchableOpacity onPress={handleClear} style={s.clearBtn}>\n              <Feather name=\"x\" size={18} color={appearanceColor('#999', isHeritage)} />\n            </TouchableOpacity>\n          )}\n"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "  },\n});\n",
+      "after": "  },\n});\n\nconst heritageOverrides = {\n  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n} as const;\n"
+    },
+    {
+      "file": "components/HeritageDecor.tsx",
+      "before": "import React from 'react';\nimport { StyleSheet, Text, TouchableOpacity, View } from 'react-native';\nimport Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';\n\n/** Original rounded learning companions. No remote artwork or font dependency. */\nexport function LearningIllustration({ size = 132, kind = 'cat' }: { size?: number; kind?: 'cat' | 'fox' | 'books' | 'plant' }) {\n  return <View pointerEvents=\"none\" accessible={false} accessibilityElementsHidden importantForAccessibility=\"no-hide-descendants\" style={{ flexShrink: 1 }}>\n    <Svg width={size} height={size} viewBox=\"0 0 160 160\">\n      {kind === 'plant' ? <G>\n        <Ellipse cx=\"82\" cy=\"140\" rx=\"53\" ry=\"9\" fill=\"#E8DDC6\" />\n        <Path d=\"M79 106 Q75 67 92 28 M80 85 Q45 71 41 47 Q76 43 80 85 M83 64 Q116 64 127 37 Q95 29 83 64\" fill=\"#75845C\" />\n        <Path d=\"M50 98 H112 L103 139 Q80 150 59 139Z\" fill=\"#DF8653\" />\n        <Rect x=\"45\" y=\"95\" width=\"72\" height=\"14\" rx=\"7\" fill=\"#EC9C65\" />\n        <Circle cx=\"35\" cy=\"111\" r=\"12\" fill=\"#F8BF55\" />\n      </G> : kind === 'books' ? <G>\n        <Circle cx=\"83\" cy=\"77\" r=\"58\" fill=\"#F4D68D\" />\n        <Rect x=\"29\" y=\"103\" width=\"108\" height=\"24\" rx=\"10\" fill=\"#75845C\" />\n        <Rect x=\"38\" y=\"80\" width=\"94\" height=\"24\" rx=\"8\" fill=\"#DF8653\" />\n        <Path d=\"M27 48 Q53 34 80 50 Q106 34 133 48 V92 Q105 78 80 95 Q54 78 27 92Z\" fill=\"#FFFEF8\" />\n        <Path d=\"M80 51 V89 M40 56 Q54 51 66 57 M95 57 Q109 51 121 56 M40 68 Q54 63 66 69 M95 69 Q109 63 121 68\" stroke=\"#B8AB8C\" strokeWidth=\"3\" fill=\"none\" strokeLinecap=\"round\" />\n      </G> : <G>\n        <Ellipse cx=\"83\" cy=\"142\" rx=\"57\" ry=\"9\" fill={kind === 'cat' ? '#75845C' : '#E8DDC6'} />\n        <Path d=\"M105 107 Q150 94 142 126 Q135 148 105 128\" fill=\"none\" stroke=\"#E99858\" strokeWidth=\"17\" strokeLinecap=\"round\" />\n        <Ellipse cx=\"82\" cy=\"109\" rx=\"38\" ry=\"34\" fill=\"#E99858\" />\n        <Path d=\"M39 63 L38 20 Q58 22 70 42 Q84 35 98 42 Q113 19 130 22 L126 72Z\" fill=\"#E99858\" />\n        <Path d=\"M46 47 L46 31 62 47 M108 47 L122 32 120 53\" fill=\"#F4BE94\" />\n        <Ellipse cx=\"83\" cy=\"69\" rx=\"47\" ry=\"35\" fill=\"#E99858\" />\n        {kind === 'fox' && <Path d=\"M39 65 Q51 102 83 104 Q115 99 128 65 Q99 66 83 87 Q65 66 39 65\" fill=\"#FFEDCC\" />}\n        <Ellipse cx=\"69\" cy=\"70\" rx=\"3.5\" ry=\"5\" fill={H.ink} /><Ellipse cx=\"100\" cy=\"70\" rx=\"3.5\" ry=\"5\" fill={H.ink} />\n        <Path d=\"M79 81 Q84 76 89 81 L84 86Z\" fill={H.ink} />\n        <Path d=\"M84 86 Q80 94 74 89 M84 86 Q90 94 95 89\" stroke={H.ink} strokeWidth=\"2.5\" fill=\"none\" strokeLinecap=\"round\" />\n        <Ellipse cx=\"57\" cy=\"82\" rx=\"8\" ry=\"4\" fill=\"#E47F51\" /><Ellipse cx=\"111\" cy=\"82\" rx=\"8\" ry=\"4\" fill=\"#E47F51\" />\n        <Path d=\"M56 111 Q82 101 109 112 V139 Q84 130 56 139Z\" fill=\"#FFFEF8\" /><Path d=\"M83 109 V133\" stroke=\"#D8CBAF\" strokeWidth=\"2\" />\n      </G>}\n    </Svg>\n  </View>;\n}\nexport function CelestialSeal({ size = 104 }: { size?: number }) { return <LearningIllustration size={size} />; }\n/** Quiet warm-white canvas, intentionally no paper grain, tape or ruled overlay. */\nexport function HeritageBackdrop() { return null; }\nexport function HeritageHeading({ title, subtitle }: { title: string; subtitle: string }) {\n  const { isHeritage } = useAppearance();\n",
+      "after": "import React from 'react';\nimport { StyleSheet, Text, TouchableOpacity, View } from 'react-native';\nimport { MistyCompanion, MistyWave } from '@/components/MistyArtwork';\n\n/** Original rounded learning companions. No remote artwork or font dependency. */\nexport function LearningIllustration({ size = 132, kind = 'cat' }: { size?: number; kind?: 'cat' | 'fox' | 'books' | 'plant' }) {\n  return <MistyCompanion size={size} kind={kind} />;\n}\nexport function CelestialSeal({ size = 104 }: { size?: number }) { return <LearningIllustration size={size} />; }\n/** Quiet warm-white canvas, intentionally no paper grain, tape or ruled overlay. */\nexport function HeritageBackdrop() {\n  const { isHeritage } = useAppearance();\n  if (!isHeritage) return null;\n  return <View pointerEvents=\"none\" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 84, opacity: 0.35 }}><MistyWave color={H.illustrationBlue} /></View>;\n}\nexport function HeritageHeading({ title, subtitle }: { title: string; subtitle: string }) {\n  const { isHeritage } = useAppearance();\n"
+    },
+    {
+      "file": "components/HeritageDecor.tsx",
+      "before": "  const { isHeritage, ready, saving, error, setMode } = useAppearance();\n  return <View style={[decor.toggle, !isHeritage && { backgroundColor: '#2A2A2A' }]}>\n    <View style={{ flex: 1 }}><Text style={[decor.toggleTitle, !isHeritage && { color: '#FFFFFF' }]}>外观 · {isHeritage ? '暖趣学习' : '经典旧版'}</Text>\n      <Text style={[decor.toggleHint, !isHeritage && { color: '#BBBBBB' }]}>{saving ? '正在保存外观偏好…' : '喜欢的节奏，熟悉的学习记录'}</Text>\n      {!!error && <Text accessibilityLiveRegion=\"polite\" style={decor.error}>{error}</Text>}</View>\n    <TouchableOpacity accessibilityRole=\"button\" accessibilityLabel={isHeritage ? '切回经典旧版界面' : '开启暖趣学习界面'} disabled={!ready || saving} onPress={() => void setMode(isHeritage ? 'classic' : 'heritage')} style={decor.switch}>\n      <Text style={decor.switchText}>{isHeritage ? '切回旧版' : '开启新主题'}</Text>\n    </TouchableOpacity>\n",
+      "after": "  const { isHeritage, ready, saving, error, setMode } = useAppearance();\n  return <View style={[decor.toggle, !isHeritage && { backgroundColor: '#2A2A2A' }]}>\n    <View style={{ flex: 1 }}><Text style={[decor.toggleTitle, !isHeritage && { color: '#FFFFFF' }]}>外观 · {isHeritage ? '雾蓝探索' : '经典旧版'}</Text>\n      <Text style={[decor.toggleHint, !isHeritage && { color: '#BBBBBB' }]}>{saving ? '正在保存外观偏好…' : '喜欢的节奏，熟悉的学习记录'}</Text>\n      {!!error && <Text accessibilityLiveRegion=\"polite\" style={decor.error}>{error}</Text>}</View>\n    <TouchableOpacity accessibilityRole=\"button\" accessibilityLabel={isHeritage ? '切回经典旧版界面' : '开启雾蓝探索界面'} disabled={!ready || saving} onPress={() => void setMode(isHeritage ? 'classic' : 'heritage')} style={[decor.switch, !isHeritage && { backgroundColor: '#171715', borderBottomWidth: 0, borderTopWidth: 0 }]}>\n      <Text style={decor.switchText}>{isHeritage ? '切回旧版' : '开启新主题'}</Text>\n    </TouchableOpacity>\n"
+    },
+    {
+      "file": "components/HeritageDecor.tsx",
+      "before": "  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginVertical: 14, padding: 16, borderRadius: 24, backgroundColor: H.surface },\n  toggleTitle: { fontSize: 14, fontWeight: '700', color: H.ink }, toggleHint: { fontSize: 12, lineHeight: 18, color: H.muted, marginTop: 4 },\n  switch: { borderRadius: 99, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: H.ink }, switchText: { fontSize: 13, fontWeight: '700', color: H.onAction }, error: { color: H.error, fontSize: 12, marginTop: 6 },\n  cloud: { backgroundColor: H.option, borderRadius: 30, padding: 22, marginTop: 24 },\n  cloudLobe: { position: 'absolute', top: -18, left: 28, width: 80, height: 45, borderRadius: 40, backgroundColor: H.option },\n",
+      "after": "  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginVertical: 14, padding: 16, borderRadius: 24, backgroundColor: H.surface },\n  toggleTitle: { fontSize: 14, fontWeight: '700', color: H.ink }, toggleHint: { fontSize: 12, lineHeight: 18, color: H.muted, marginTop: 4 },\n  switch: { borderRadius: 99, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: H.action, borderTopWidth: 2, borderTopColor: H.actionHighlight, borderBottomWidth: 4, borderBottomColor: H.actionEdge }, switchText: { fontSize: 13, fontWeight: '700', color: H.onAction }, error: { color: H.error, fontSize: 12, marginTop: 6 },\n  cloud: { backgroundColor: H.option, borderRadius: 30, padding: 22, marginTop: 24 },\n  cloudLobe: { position: 'absolute', top: -18, left: 28, width: 80, height: 45, borderRadius: 40, backgroundColor: H.option },\n"
+    },
+    {
+      "file": "app/(tabs)/_layout.tsx",
+      "before": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\n/**\n",
+      "after": "import { MistyWave } from '@/components/MistyArtwork';\nimport { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\n/**\n"
+    },
+    {
+      "file": "app/(tabs)/_layout.tsx",
+      "before": "      screenOptions={{\n        headerShown: false,\n        tabBarButton: HapticTab,\n        tabBarShowLabel: false,\n",
+      "after": "      screenOptions={{\n        headerShown: false,\n        tabBarBackground: isHeritage ? () => <View pointerEvents=\"none\" style={{ position: 'absolute', top: -20, left: 0, right: 0, bottom: 0 }}><MistyWave /><View style={{ flex: 1, backgroundColor: H.navigation }} /></View> : undefined,\n        tabBarButton: HapticTab,\n        tabBarShowLabel: false,\n"
+    },
+    {
+      "file": "app/(tabs)/_layout.tsx",
+      "before": "        tabBarInactiveTintColor: inactiveColor,\n        tabBarStyle: {\n          backgroundColor: bgColor,\n          borderTopWidth: isHeritage ? 0 : 1,\n          borderTopColor: borderColor,\n",
+      "after": "        tabBarInactiveTintColor: inactiveColor,\n        tabBarStyle: {\n          backgroundColor: isHeritage ? 'transparent' : bgColor,\n          borderTopLeftRadius: isHeritage ? 28 : 0,\n          borderTopRightRadius: isHeritage ? 28 : 0,\n          borderTopWidth: isHeritage ? 0 : 1,\n          borderTopColor: borderColor,\n"
+    },
+    {
+      "file": "app/(tabs)/_layout.tsx",
+      "before": "function WarmTabIcon({ heritage, focused, icon, label, legacy }: { heritage: boolean; focused: boolean; icon: keyof typeof Feather.glyphMap; label: string; legacy: React.ReactNode }) {\n if (!heritage) return legacy;\n return <View style={{ backgroundColor: focused ? H.ink : H.navigation, borderRadius: 99, paddingHorizontal: 7, height: 46, minWidth: 44, alignItems: \"center\", justifyContent: \"center\", gap: 2 }}><Feather name={icon} size={19} color={focused ? H.onAction : H.ink} /><Text numberOfLines={1} style={{ fontSize: 10, fontWeight: \"700\", color: focused ? H.onAction : H.ink }}>{label}</Text></View>;\n}\n",
+      "after": "function WarmTabIcon({ heritage, focused, icon, label, legacy }: { heritage: boolean; focused: boolean; icon: keyof typeof Feather.glyphMap; label: string; legacy: React.ReactNode }) {\n if (!heritage) return legacy;\n const play = icon === 'mic';\n return <View style={{ backgroundColor: play ? H.action : H.navigation, borderRadius: 99, paddingHorizontal: 7, height: play ? 58 : 46, marginTop: play ? -19 : 0, minWidth: play ? 58 : 44, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: play ? 2 : 0, borderTopColor: H.actionHighlight, borderBottomWidth: play ? 5 : 0, borderBottomColor: H.actionEdge }}><Feather name={play ? 'play' : icon} size={play ? 25 : 21} color={focused && !play ? H.gold : H.paper} /><Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '800', color: focused && !play ? H.gold : H.paper }}>{label}</Text></View>;\n}\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": "  return (\n    <View style={statStyles.card}>\n      <View style={[statStyles.iconBg, { backgroundColor: isHeritage ? '#D4C3A7' : color + '18' }]}>\n        <Feather name={icon} size={22} color={isHeritage ? H.onPaper : color} />\n      </View>\n",
+      "after": "  return (\n    <View style={statStyles.card}>\n      <View style={[statStyles.iconBg, { backgroundColor: isHeritage ? H.line : color + '18' }]}>\n        <Feather name={icon} size={22} color={isHeritage ? H.onPaper : color} />\n      </View>\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": "              <View style={warmHome.copy}><Text style={warmHome.heroTitle}>开口练习，\n每天进步一点</Text><Text style={warmHome.heroHint}>已学习 {studyDays} 天 · 掌握 {vocabCount} 个词</Text><View style={warmHome.continue}><Text style={warmHome.continueText}>开始练习</Text><Feather name=\"arrow-right\" size={16} color={H.ink} /></View></View>\n              <LearningIllustration size={144} />\n            </TouchableOpacity>\n            <Text style={warmHome.section}>你的学习小天地</Text>\n",
+      "after": "              <View style={warmHome.copy}><Text style={warmHome.heroTitle}>开口练习，\n每天进步一点</Text><Text style={warmHome.heroHint}>已学习 {studyDays} 天 · 掌握 {vocabCount} 个词</Text><View style={warmHome.continue}><Text style={warmHome.continueText}>开始练习</Text><Feather name=\"arrow-right\" size={16} color={H.ink} /></View></View>\n              <LearningIllustration size={118} kind=\"fox\" />\n            </TouchableOpacity>\n            <Text style={warmHome.section}>你的学习小天地</Text>\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": "              { title: '收藏的单词\\n慢慢学会', hint: '已掌握 ' + vocabCount + ' 个词，温习再出发', path: '/(tabs)/vocabulary', kind: 'books' },\n              { title: '和 AI 聊聊\\n今天的发现', hint: '在真实对话里，练习表达', path: '/(tabs)/ai-conversation', kind: 'plant' },\n            ] as const).map(item => <TouchableOpacity key={item.path} accessibilityRole=\"button\" style={warmHome.course} onPress={() => router.push(item.path)} activeOpacity={0.8}><View style={warmHome.copy}><Text style={warmHome.cardTitle}>{item.title.replace(/\\\\n/g, '\\n')}</Text><Text style={warmHome.caption}>{item.hint}</Text></View><LearningIllustration size={112} kind={item.kind} /></TouchableOpacity>)}\n            <View style={warmHome.links}><TouchableOpacity onPress={() => router.push('/(tabs)/achievements')} style={warmHome.link}><Feather name=\"award\" size={20} color={H.ink} /><Text style={warmHome.linkText}>我的成就</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push('/settings-detail')} style={warmHome.link}><Feather name=\"settings\" size={20} color={H.ink} /><Text style={warmHome.linkText}>学习设置</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push({ pathname: '/(tabs)/settings', params: { type: 'voice' } })} style={warmHome.link}><Feather name=\"volume-2\" size={20} color={H.ink} /><Text style={warmHome.linkText}>语音偏好</Text></TouchableOpacity></View>\n          </View>\n        ) : (<>\n",
+      "after": "              { title: '收藏的单词\\n慢慢学会', hint: '已掌握 ' + vocabCount + ' 个词，温习再出发', path: '/(tabs)/vocabulary', kind: 'books' },\n              { title: '和 AI 聊聊\\n今天的发现', hint: '在真实对话里，练习表达', path: '/(tabs)/ai-conversation', kind: 'plant' },\n            ] as const).map(item => <TouchableOpacity key={item.path} accessibilityRole=\"button\" style={warmHome.course} onPress={() => router.push(item.path)} activeOpacity={0.8}><View style={warmHome.copy}><Text style={warmHome.cardTitle}>{item.title.replace(/\\\\n/g, '\\n')}</Text><Text style={warmHome.caption}>{item.hint}</Text></View><LearningIllustration size={96} kind={item.kind} /></TouchableOpacity>)}\n            <View style={warmHome.links}><TouchableOpacity onPress={() => router.push('/(tabs)/achievements')} style={warmHome.link}><Feather name=\"award\" size={20} color={H.ink} /><Text style={warmHome.linkText}>我的成就</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push('/settings-detail')} style={warmHome.link}><Feather name=\"settings\" size={20} color={H.ink} /><Text style={warmHome.linkText}>学习设置</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push({ pathname: '/(tabs)/settings', params: { type: 'voice' } })} style={warmHome.link}><Feather name=\"volume-2\" size={20} color={H.ink} /><Text style={warmHome.linkText}>语音偏好</Text></TouchableOpacity></View>\n            <TouchableOpacity accessibilityRole=\"button\" style={warmHome.link} onPress={() => Alert.alert('关于', 'LensGo\\n版本 1.0.0\\n用 AI 让英语学习更有趣')}><Text style={warmHome.linkText}>关于 Lens Go</Text></TouchableOpacity>\n          </View>\n        ) : (<>\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": " pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: H.surface, padding: 10 }, pillText: { fontSize: 12, fontWeight: '700', color: H.ink },\n heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: H.ink, marginBottom: 16 },\n hero: { backgroundColor: H.olive, borderRadius: 28, padding: 18, minHeight: 212, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', gap: 2 },\n copy: { flex: 1, minWidth: 0 }, heroTitle: { fontSize: 23, lineHeight: 31, fontWeight: '800', color: H.onOlive }, heroHint: { fontSize: 12, lineHeight: 19, color: H.onOlive, marginTop: 10 },\n continue: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: H.option, marginTop: 18 }, continueText: { fontSize: 15, fontWeight: '800', color: H.ink },\n section: { fontSize: 19, fontWeight: '800', color: H.ink, marginTop: 26, marginBottom: 14 },\n course: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 18, minHeight: 150, borderRadius: 26, backgroundColor: H.surface, marginBottom: 12 }, cardTitle: { fontSize: 20, lineHeight: 28, fontWeight: '800', color: H.ink },\n links: { flexDirection: 'row', gap: 8, marginTop: 8 }, link: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 16, borderRadius: 22, backgroundColor: H.surface }, linkText: { fontSize: 12, fontWeight: '700', color: H.ink },\n});\n",
+      "after": " pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: H.surface, padding: 10 }, pillText: { fontSize: 12, fontWeight: '700', color: H.ink },\n heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: H.ink, marginBottom: 16 },\n hero: { flexWrap: 'wrap', backgroundColor: H.surface, borderRadius: 28, padding: 18, minHeight: 212, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', gap: 2 },\n copy: { flex: 1, minWidth: 0 }, heroTitle: { fontSize: 23, lineHeight: 31, fontWeight: '800', color: H.paper }, heroHint: { fontSize: 12, lineHeight: 19, color: H.paper, marginTop: 10 },\n continue: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: H.action, marginTop: 18 }, continueText: { fontSize: 15, fontWeight: '800', color: H.onAction },\n section: { fontSize: 19, fontWeight: '800', color: H.ink, marginTop: 26, marginBottom: 14 },\n course: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 18, minHeight: 150, borderRadius: 26, backgroundColor: H.surface, marginBottom: 12 }, cardTitle: { fontSize: 20, lineHeight: 28, fontWeight: '800', color: H.ink },\n links: { flexDirection: 'row', gap: 8, marginTop: 8 }, link: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 16, borderRadius: 22, backgroundColor: H.surface }, linkText: { fontSize: 12, fontWeight: '700', color: H.ink },\n});\n"
+    },
+    {
+      "file": "app/modal.tsx",
+      "before": "import { Link } from 'expo-router';\nimport { StyleSheet } from 'react-native';\n",
+      "after": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { LearningIllustration } from '@/components/HeritageDecor';\nimport { View, Text } from 'react-native';\nimport { Link } from 'expo-router';\nimport { StyleSheet } from 'react-native';\n"
+    },
+    {
+      "file": "app/modal.tsx",
+      "before": "\nexport default function ModalScreen() {\n  return (\n    <ThemedView style={styles.container}>\n",
+      "after": "\nexport default function ModalScreen() {\n  const { isHeritage } = useAppearance();\n  if (isHeritage) return <View style={[styles.container, { backgroundColor: H.background }]}><LearningIllustration size={156} kind=\"plant\" /><Text style={{ fontSize: 30, fontWeight: '900', color: H.gold, marginTop: 20 }}>继续你的探索</Text><Text style={{ color: H.muted, marginVertical: 18 }}>回到首页，发现更多学习入口</Text><Link href=\"/\" dismissTo style={{ backgroundColor: H.action, borderRadius: 28, padding: 18, borderTopWidth: 2, borderTopColor: H.actionHighlight, borderBottomWidth: 5, borderBottomColor: H.actionEdge }}><Text style={{ color: H.onAction, fontWeight: '800' }}>返回首页</Text></Link></View>;\n  return (\n    <ThemedView style={styles.container}>\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "/**\n * AchievementUnlockModal — 成就解锁弹窗\n",
+      "after": "import { HERITAGE as H, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\n/**\n * AchievementUnlockModal — 成就解锁弹窗\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "\nexport default function AchievementUnlockModal({ isVisible, badgeId, onClose }: AchievementUnlockModalProps) {\n  const [badge, setBadge] = useState<BadgeDefinition | null>(null);\n  const [isAnimating, setIsAnimating] = useState(false);\n",
+      "after": "\nexport default function AchievementUnlockModal({ isVisible, badgeId, onClose }: AchievementUnlockModalProps) {\n  const { isHeritage } = useAppearance();\n  const s = useAppearanceStyles(legacyStyles, { modalContent: { backgroundColor: H.surface, padding: 24 }, iconWrapper: { backgroundColor: H.background }, closeBtnText: { color: H.onAction } });\n  const [badge, setBadge] = useState<BadgeDefinition | null>(null);\n  const [isAnimating, setIsAnimating] = useState(false);\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "    const color = iconColorAnim.interpolate({\n      inputRange: [0, 1],\n      outputRange: ['#666666', badge.color],\n    });\n    return { color: color as unknown as string };\n",
+      "after": "    const color = iconColorAnim.interpolate({\n      inputRange: [0, 1],\n      outputRange: isHeritage ? [H.muted, H.gold] : ['#666666', badge.color],\n    });\n    return { color: color as unknown as string };\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "              s.badgeName,\n              {\n                color: badge.color,\n                opacity: iconColorAnim,\n                transform: [\n",
+      "after": "              s.badgeName,\n              {\n                color: isHeritage ? H.gold : badge.color,\n                opacity: iconColorAnim,\n                transform: [\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "          >\n            <TouchableOpacity\n              style={[s.closeBtn, { backgroundColor: badge.color }]}\n              onPress={onClose}\n              activeOpacity={0.7}\n",
+      "after": "          >\n            <TouchableOpacity\n              style={[s.closeBtn, { backgroundColor: isHeritage ? H.action : badge.color }]}\n              onPress={onClose}\n              activeOpacity={0.7}\n"
+    },
+    {
+      "file": "components/AchievementUnlockModal.tsx",
+      "before": "}\n\nconst s = StyleSheet.create({\n  overlay: {\n    flex: 1,\n",
+      "after": "}\n\nconst legacyStyles = StyleSheet.create({\n  overlay: {\n    flex: 1,\n"
+    },
+    {
+      "file": "components/detection-overlay.tsx",
+      "before": "/**\n * DetectionOverlay - 实时目标检测点的覆盖层\n",
+      "after": "import { HERITAGE as H, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';\n/**\n * DetectionOverlay - 实时目标检测点的覆盖层\n"
+    },
+    {
+      "file": "components/detection-overlay.tsx",
+      "before": "  onPress: () => void;\n}) {\n  const dotSize = point.size === 'S' ? 10 : 18;\n  const opacityAnim = useRef(new Animated.Value(0.3)).current;\n",
+      "after": "  onPress: () => void;\n}) {\n  const { isHeritage } = useAppearance();\n  const styles = useAppearanceStyles(legacyStyles);\n  const dotSize = point.size === 'S' ? 10 : 18;\n  const opacityAnim = useRef(new Animated.Value(0.3)).current;\n"
+    },
+    {
+      "file": "components/detection-overlay.tsx",
+      "before": "\n  // 主点样式：未选中 → 红色呼吸；选中（分析中）→ 黄色固定\n  const dotBgColor = isSelected ? YELLOW_LEARN : ANCHOR_COLOR;\n  const dotBorderStyle = isSelected ? styles.dotSelectedBorder : styles.dotDefaultBorder;\n  const dotShadowStyle = isSelected ? styles.dotSelectedShadow : styles.dotDefaultShadow;\n",
+      "after": "\n  // 主点样式：未选中 → 红色呼吸；选中（分析中）→ 黄色固定\n  const dotBgColor = isHeritage ? (isSelected ? H.gold : H.actionHighlight) : (isSelected ? YELLOW_LEARN : ANCHOR_COLOR);\n  const dotBorderStyle = isSelected ? styles.dotSelectedBorder : styles.dotDefaultBorder;\n  const dotShadowStyle = isSelected ? styles.dotSelectedShadow : styles.dotDefaultShadow;\n"
+    },
+    {
+      "file": "components/detection-overlay.tsx",
+      "before": "}\n\nconst styles = StyleSheet.create({\n  overlay: {\n    ...StyleSheet.absoluteFillObject,\n",
+      "after": "}\n\nconst legacyStyles = StyleSheet.create({\n  overlay: {\n    ...StyleSheet.absoluteFillObject,\n"
+    },
+    {
+      "file": "components/star-button.tsx",
+      "before": "/**\n * StarButton - 五角星收藏按钮\n",
+      "after": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\n/**\n * StarButton - 五角星收藏按钮\n"
+    },
+    {
+      "file": "components/star-button.tsx",
+      "before": "  onToggle,\n}: Props) {\n  const [isFav, setIsFav] = useState(false);\n  const [checking, setChecking] = useState(true);\n",
+      "after": "  onToggle,\n}: Props) {\n  const { isHeritage } = useAppearance();\n  const [isFav, setIsFav] = useState(false);\n  const [checking, setChecking] = useState(true);\n"
+    },
+    {
+      "file": "components/star-button.tsx",
+      "before": "          name={isFav ? 'star' : 'star-outline'}\n          size={size}\n          color={isFav ? '#FF6B6B' : '#ccc'}\n        />\n      </Animated.View>\n",
+      "after": "          name={isFav ? 'star' : 'star-outline'}\n          size={size}\n          color={isHeritage ? (isFav ? H.gold : H.paper) : (isFav ? '#FF6B6B' : '#ccc')}\n        />\n      </Animated.View>\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": "import { AppearanceProvider } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\n",
+      "after": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { AppearanceProvider } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": " */\nfunction RootLayoutInner() {\n  const { authState, isInitializing } = useAuth();\n\n",
+      "after": " */\nfunction RootLayoutInner() {\n  const { isHeritage } = useAppearance();\n  const { authState, isInitializing } = useAuth();\n\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": "      <Stack.Screen name=\"bind-email\" options={{ headerShown: false, presentation: 'card' }} />\n      <Stack.Screen name=\"bind-wechat\" options={{ headerShown: false, presentation: 'card' }} />\n      <Stack.Screen name=\"modal\" options={{ presentation: 'modal', title: 'Modal' }} />\n    </Stack>\n  );\n",
+      "after": "      <Stack.Screen name=\"bind-email\" options={{ headerShown: false, presentation: 'card' }} />\n      <Stack.Screen name=\"bind-wechat\" options={{ headerShown: false, presentation: 'card' }} />\n      <Stack.Screen name=\"modal\" options={isHeritage ? { presentation: 'modal', title: '学习小站', headerStyle: { backgroundColor: H.background }, headerTintColor: H.gold } : { presentation: 'modal', title: 'Modal' }} />\n    </Stack>\n  );\n"
+    },
+    {
+      "file": "app/(tabs)/index.tsx",
+      "before": " identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },\n identityText: { flex: 1, minWidth: 0 },\n avatarPlaceholder: { width: 56, height: 56, borderRadius: 28, backgroundColor: H.ink, alignItems: 'center', justifyContent: 'center' },\n pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: H.surface, padding: 10 }, pillText: { fontSize: 12, fontWeight: '700', color: H.ink },\n heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: H.ink, marginBottom: 16 },\n hero: { flexWrap: 'wrap', backgroundColor: H.surface, borderRadius: 28, padding: 18, minHeight: 212, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', gap: 2 },\n copy: { flex: 1, minWidth: 0 }, heroTitle: { fontSize: 23, lineHeight: 31, fontWeight: '800', color: H.paper }, heroHint: { fontSize: 12, lineHeight: 19, color: H.paper, marginTop: 10 },\n continue: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: H.action, marginTop: 18 }, continueText: { fontSize: 15, fontWeight: '800', color: H.onAction },\n section: { fontSize: 19, fontWeight: '800', color: H.ink, marginTop: 26, marginBottom: 14 },\n course: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 18, minHeight: 150, borderRadius: 26, backgroundColor: H.surface, marginBottom: 12 }, cardTitle: { fontSize: 20, lineHeight: 28, fontWeight: '800', color: H.ink },\n",
+      "after": " identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },\n identityText: { flex: 1, minWidth: 0 },\n avatarPlaceholder: { width: 56, height: 56, borderRadius: 28, backgroundColor: H.action, alignItems: 'center', justifyContent: 'center' },\n pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, backgroundColor: H.surface, padding: 10 }, pillText: { fontSize: 12, fontWeight: '700', color: H.ink },\n heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: H.ink, marginBottom: 16 },\n hero: { flexWrap: 'wrap', backgroundColor: H.surface, borderRadius: 28, padding: 18, minHeight: 212, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', gap: 2 },\n copy: { flex: 1, minWidth: 0 }, heroTitle: { fontSize: 23, lineHeight: 31, fontWeight: '800', color: H.paper }, heroHint: { fontSize: 12, lineHeight: 19, color: H.paper, marginTop: 10 },\n continue: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: H.action, borderTopWidth: 2, borderTopColor: H.actionHighlight, borderBottomWidth: 5, borderBottomColor: H.actionEdge, marginTop: 18 }, continueText: { fontSize: 15, fontWeight: '800', color: H.onAction },\n section: { fontSize: 19, fontWeight: '800', color: H.ink, marginTop: 26, marginBottom: 14 },\n course: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 18, minHeight: 150, borderRadius: 26, backgroundColor: H.surface, marginBottom: 12 }, cardTitle: { fontSize: 20, lineHeight: 28, fontWeight: '800', color: H.ink },\n"
+    },
+    {
+      "file": "app/word-detail.tsx",
+      "before": "// ====== 子组件：词性标签 Badge ======\nfunction PosBadge({ label, color, bg }: { label: string; color: string; bg: string }) {\n  const styles = useAppearanceStyles(legacyStyles, heritageOverrides);\n  return (\n    <View style={[styles.posBadge, { backgroundColor: bg, borderColor: color }]}>\n      <Text style={[styles.posBadgeText, { color }]}>{label}</Text>\n    </View>\n  );\n",
+      "after": "// ====== 子组件：词性标签 Badge ======\nfunction PosBadge({ label, color, bg }: { label: string; color: string; bg: string }) {\n  const { isHeritage } = useAppearance();\n  const styles = useAppearanceStyles(legacyStyles, heritageOverrides);\n  return (\n    <View style={[styles.posBadge, { backgroundColor: isHeritage ? H.surface : bg, borderColor: isHeritage ? H.line : color }]}>\n      <Text style={[styles.posBadgeText, { color: isHeritage ? H.gold : color }]}>{label}</Text>\n    </View>\n  );\n"
+    },
+    {
+      "file": "components/detection-overlay.tsx",
+      "before": " */\nexport function DetectionOverlay({ detections, selectedId, scanningId, onPress, style }: Props) {\n  return (\n    <View style={[styles.overlay, style]} pointerEvents=\"box-none\">\n",
+      "after": " */\nexport function DetectionOverlay({ detections, selectedId, scanningId, onPress, style }: Props) {\n  const styles = useAppearanceStyles(legacyStyles);\n  return (\n    <View style={[styles.overlay, style]} pointerEvents=\"box-none\">\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { AppearanceProvider } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\nimport { useFonts } from 'expo-font';\n",
+      "after": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { AppearanceProvider, HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\nimport { useFonts } from 'expo-font';\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { AppearanceProvider, HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\n",
+      "after": "import { AppearanceProvider, HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';\n"
+    },
+    {
+      "file": "app/_layout.tsx",
+      "before": " */\nfunction FullScreenLoading() {\n  return (\n    <View style={loadingStyles.container}>\n      <ActivityIndicator size=\"large\" color=\"#FF6B6B\" />\n      <Text style={loadingStyles.text}>正在验证身份...</Text>\n    </View>\n",
+      "after": " */\nfunction FullScreenLoading() {\n  const { isHeritage } = useAppearance();\n  return (\n    <View style={[loadingStyles.container, isHeritage && { backgroundColor: H.background }]}>\n      <ActivityIndicator size=\"large\" color={isHeritage ? H.gold : \"#FF6B6B\"} />\n      <Text style={loadingStyles.text}>正在验证身份...</Text>\n    </View>\n"
+    },
+    {
+      "file": "app/(tabs)/achievements.tsx",
+      "before": "  badgeStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4, marginTop: 8 },\n  badgeStatusText: { fontSize: 10, fontWeight: '600' },\n  closeButton: { width: '100%', alignItems: 'center', backgroundColor: H.ink, borderRadius: 99, paddingVertical: 14, marginTop: 20 },\n  closeButtonText: { color: H.onAction, fontSize: 15, fontWeight: '700' },\n});\n",
+      "after": "  badgeStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4, marginTop: 8 },\n  badgeStatusText: { fontSize: 10, fontWeight: '600' },\n  closeButton: { width: '100%', alignItems: 'center', backgroundColor: H.action, borderTopWidth: 2, borderTopColor: H.actionHighlight, borderBottomWidth: 5, borderBottomColor: H.actionEdge, borderRadius: 99, paddingVertical: 14, marginTop: 20 },\n  closeButtonText: { color: H.onAction, fontSize: 15, fontWeight: '700' },\n});\n"
+    },
+    {
+      "file": "app/practice.tsx",
+      "before": " bottomSection: { backgroundColor: H.practice, borderTopWidth: 0 },\n recordBtn: { backgroundColor: H.ink, borderWidth: 0 }, recordBtnActive: { backgroundColor: H.errorContainer },\n waveformInner: { backgroundColor: H.ink }, waveformBar: { backgroundColor: H.onAction },\n gainWarningText: { color: H.onAction },\n nextBtn: { backgroundColor: H.ink }, primaryBtn: { backgroundColor: H.ink }, retryBtn: { backgroundColor: H.ink }, reRecordBtn: { backgroundColor: H.ink },\n",
+      "after": " bottomSection: { backgroundColor: H.practice, borderTopWidth: 0 },\n recordBtn: { backgroundColor: H.ink, borderWidth: 0 }, recordBtnActive: { backgroundColor: H.errorContainer },\n waveformInner: { backgroundColor: H.action }, waveformBar: { backgroundColor: H.onAction },\n gainWarningText: { color: H.onAction },\n nextBtn: { backgroundColor: H.ink }, primaryBtn: { backgroundColor: H.ink }, retryBtn: { backgroundColor: H.ink }, reRecordBtn: { backgroundColor: H.ink },\n"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "        ...(action ? { borderRadius: 28, borderWidth: 0, borderTopWidth: 2, borderTopColor: HERITAGE.actionHighlight, borderBottomWidth: 5, borderBottomColor: HERITAGE.actionEdge, backgroundColor: HERITAGE.action } : {}),\n        ...(/^(container|safeArea|safeContainer|screen)$/.test(name) ? { backgroundColor: HERITAGE.background } : {}),\n        ...(/^(title|headerTitle|pageTitle)$/.test(name) ? { color: HERITAGE.gold, fontWeight: '900' } : {}),\n        shadowOpacity: 0, shadowRadius: 0, elevation: 0,\n",
+      "after": "        ...(action ? { borderRadius: 28, borderWidth: 0, borderTopWidth: 2, borderTopColor: HERITAGE.actionHighlight, borderBottomWidth: 5, borderBottomColor: HERITAGE.actionEdge, backgroundColor: HERITAGE.action } : {}),\n        ...(/^(container|safeArea|safeContainer|screen)$/.test(name) ? { backgroundColor: HERITAGE.background } : {}),\n        ...(/^(mainBtnText|sendCodeBtnText|searchButtonText|detailButtonText|submitBtnText|codeBtnText)$/.test(name) ? { color: HERITAGE.onAction } : {}),\n        ...(/^(title|headerTitle|pageTitle)$/.test(name) ? { color: HERITAGE.gold, fontWeight: '900' } : {}),\n        shadowOpacity: 0, shadowRadius: 0, elevation: 0,\n"
+    },
+    {
+      "file": "app/practice.tsx",
+      "before": "            <View style={styles.scoreOverlay}>\n              {/* ★ 不再直接展示裸分数，改为星级 + 等级 + 鼓励语 */}\n              <Text style={[styles.scoreStars, { color: feedback.color }]}>\n                {getScoreStars(score)}\n              </Text>\n              <Text style={[styles.scoreLevel, { color: feedback.color }]}>{feedback.level}</Text>\n              <Text style={styles.scoreFeedback}>{feedback.feedback}</Text>\n              {phase === 'sentence_transition_pause' && (\n",
+      "after": "            <View style={styles.scoreOverlay}>\n              {/* ★ 不再直接展示裸分数，改为星级 + 等级 + 鼓励语 */}\n              <Text style={[styles.scoreStars, { color: isHeritage ? H.gold : feedback.color }]}>\n                {getScoreStars(score)}\n              </Text>\n              <Text style={[styles.scoreLevel, { color: isHeritage ? H.gold : feedback.color }]}>{feedback.level}</Text>\n              <Text style={styles.scoreFeedback}>{feedback.feedback}</Text>\n              {phase === 'sentence_transition_pause' && (\n"
+    },
+    {
+      "file": "app/(tabs)/evaluation-summary.tsx",
+      "before": "                    style={[styles.scoreDot, { backgroundColor: wFb.color }]}\n                  />\n                  <Text style={[styles.scoreStarsSmall, { color: wFb.color }]}>\n                    {getScoreStars(s.wordScore)}\n                  </Text>\n",
+      "after": "                    style={[styles.scoreDot, { backgroundColor: wFb.color }]}\n                  />\n                  <Text style={[styles.scoreStarsSmall, { color: isHeritage ? H.gold : wFb.color }]}>\n                    {getScoreStars(s.wordScore)}\n                  </Text>\n"
+    },
+    {
+      "file": "app/(tabs)/evaluation-summary.tsx",
+      "before": "                      style={[styles.scoreDot, { backgroundColor: sFb.color }]}\n                    />\n                    <Text style={[styles.scoreStarsSmall, { color: sFb.color }]}>\n                      {getScoreStars(s.sentenceScore)}\n                    </Text>\n",
+      "after": "                      style={[styles.scoreDot, { backgroundColor: sFb.color }]}\n                    />\n                    <Text style={[styles.scoreStarsSmall, { color: isHeritage ? H.gold : sFb.color }]}>\n                      {getScoreStars(s.sentenceScore)}\n                    </Text>\n"
+    },
+    {
+      "file": "app/modal.tsx",
+      "before": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { LearningIllustration } from '@/components/HeritageDecor';\nimport { View, Text } from 'react-native';\nimport { Link } from 'expo-router';\nimport { StyleSheet } from 'react-native';\n\nimport { ThemedText } from '@/components/themed-text';\n",
+      "after": "import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\nimport { LearningIllustration } from '@/components/HeritageDecor';\n\nimport { Link } from 'expo-router';\nimport { StyleSheet, View, Text } from 'react-native';\n\nimport { ThemedText } from '@/components/themed-text';\n"
+    },
+    {
+      "file": "services/AppearanceContext.tsx",
+      "before": "      }\n      const clipping = /^(card|menuCard|profileSection|coreSection|exampleCard|resultContainer|summaryCard|centerArea|inputWrapper|chatBubbleAI|chatBubbleUser|msgBubbleAI|msgBubbleUser|modalContent)$/i.test(name);\n      const action = /^(mainBtn|startButton|searchButton|detailButton|primaryBtn|nextBtn|retryBtn|sendCodeBtn|submitBtn|codeBtn|recordBtn|reRecordBtn|closeBtn|closeButton|loginBtn|registerBtn|saveBtn)$/i.test(name);\n      const soft = clipping ? { borderRadius: 26, borderWidth: 0 } : {};\n      // Never carry old hard shadows, rotated copy or newspaper borders into this mode.\n",
+      "after": "      }\n      const clipping = /^(card|menuCard|profileSection|coreSection|exampleCard|resultContainer|summaryCard|centerArea|inputWrapper|chatBubbleAI|chatBubbleUser|msgBubbleAI|msgBubbleUser|modalContent)$/i.test(name);\n      const action = /^(mainBtn|startButton|searchButton|detailButton|primaryBtn|nextBtn|retryBtn|sendCodeBtn|submitBtn|codeBtn|recordBtn|reRecordBtn|closeBtn|closeButton|loginBtn|registerBtn|saveBtn|bindBtn)$/i.test(name);\n      const soft = clipping ? { borderRadius: 26, borderWidth: 0 } : {};\n      // Never carry old hard shadows, rotated copy or newspaper borders into this mode.\n"
+    },
+    {
+      "file": "app/bind-email.tsx",
+      "before": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n",
+      "after": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, minHeight: 48, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n"
+    },
+    {
+      "file": "app/bind-phone.tsx",
+      "before": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n",
+      "after": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, minHeight: 48, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  codeBtn: { flex: 1, minWidth: 96 },\n"
+    },
+    {
+      "file": "app/edit-nickname.tsx",
+      "before": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { flex: 1, minWidth: 0, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n",
+      "after": "  content: { width: '100%', maxWidth: 600, alignSelf: 'center', marginTop: 0 },\n  header: { backgroundColor: H.background, borderBottomWidth: 0 },\n  inputWrapper: { width: '100%', minWidth: 0, minHeight: 48, backgroundColor: H.surface, borderRadius: 24 },\n  input: { color: H.paper, minWidth: 0 },\n  headerTitle: { color: H.gold, fontSize: 24, fontWeight: '900' },\n"
+    }
+  ]
+}

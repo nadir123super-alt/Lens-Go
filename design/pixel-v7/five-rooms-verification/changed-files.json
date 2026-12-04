@@ -1,0 +1,200 @@
+{
+  "baseline": ".local-ui-backups/five-rooms-20261203-184547",
+  "changed": [
+    {
+      "path": "components/pixel/PixelArtwork.tsx",
+      "before": "a5690515b812d79b314a8e3bd475517044c6b58b1aa1d366b3db2ad1e35ea32c",
+      "after": "b9e9f74fb9d3c1590b75e86e11eb150b96a3419f42544d2ea87de3e692242a72"
+    },
+    {
+      "path": "components/pixel/PixelAssets.tsx",
+      "before": "9b2b45e6c29a2dcb18a6c785bfc4ae4d97271651c45aa52cc40800d6294e950e",
+      "after": "d04972dd0ca6a9ee318655ec3f5ebb25db0165298348a44c901836990637ed7b"
+    },
+    {
+      "path": "design/pixel-v7/assets/award.svg",
+      "before": "988798cbe402f94c0d1e60507c1c66decc9ac622febda6d76a6dbcf3121d305b",
+      "after": "09be187129d078c73a0ab9facf054062a8c5c0c0885bbebb97bbeb01f2ff5a24"
+    },
+    {
+      "path": "design/pixel-v7/assets/book.svg",
+      "before": "73e1c3bd25c7bfa44b8b7f2bb35ad52df563cd48d640d5c748c947f416540469",
+      "after": "749239db364f245d77e03144da5d78ef08e2bb93bd535829f5fcfc2f18b67625"
+    },
+    {
+      "path": "design/pixel-v7/assets/camera.svg",
+      "before": "2c3da241d8941227cb1cb66c444b006dd8c2a3996d523069a7725d2efc20ab3d",
+      "after": "596f8d024c523d1cbd7b636665be9f1dc9dc5c86ce8476dfbcace2db129be688"
+    },
+    {
+      "path": "design/pixel-v7/assets/cottage.png",
+      "before": "0470071c8fbc89e71c7800820396575e00824b193bea2eb5c2c7694d032b752d",
+      "after": "28771cc8fcf4647e33823bf2931824f74a83150b79aad05ee24d75d1fde5f3a1"
+    },
+    {
+      "path": "design/pixel-v7/assets/cottage.svg",
+      "before": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6",
+      "after": "dbbae46b872328035ea80e407756f46717317fefac70f1588900b14f62d8ddb1"
+    },
+    {
+      "path": "design/pixel-v7/assets/home.svg",
+      "before": "f66553f278dcd03a1eeeb2861ed44640e7b18b610bab808fca928eb19d947d10",
+      "after": "1014ce95fbe59d9f5cda21a6bf3788b4ec6992b920f04e8ddeb5d9809473f0ed"
+    },
+    {
+      "path": "design/pixel-v7/assets/mic.svg",
+      "before": "08dac4eca32d11b136cc291aa2ead9b79ad31c9bb55470cd015819e6b7d7d2d5",
+      "after": "5e9272f15aa72b31e41d3a7837192839a38b24c5e0049c9162ad5203da927a7c"
+    },
+    {
+      "path": "design/pixel-v7/assets/outdoor.svg",
+      "before": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6",
+      "after": "dbbae46b872328035ea80e407756f46717317fefac70f1588900b14f62d8ddb1"
+    },
+    {
+      "path": "design/pixel-v7/assets/radio.svg",
+      "before": "286166c0a15a263baff80e3c0d4ca6b267cbac7ded05255a20c290f3892fa4f2",
+      "after": "27b28d4a4cb890f236f1a7b2faa34bccdab9565e2282cb0b440b6f6e87ad2278"
+    },
+    {
+      "path": "design/pixel-v7/assets/search.svg",
+      "before": "2b1045b3fc176d6cb3924332e8ed717fa6f7e207b500aab4afe6a105b953add6",
+      "after": "d84f172f945bcc9f4eea97264d88c80473d80e9e6d506cecc40355588b261750"
+    },
+    {
+      "path": "design/pixel-v7/assets/settings.svg",
+      "before": "a206f9db34c5d915226dc4a8847365033a91a7e5cb68c99767cfed2170103725",
+      "after": "93c04e5af4cc75cd3ac569434daa1eb61a76a74e5ae58e8dec5ec26efda519e5"
+    },
+    {
+      "path": "design/pixel-v7/assets/speaker.svg",
+      "before": "86a4d25c23e381bfd4a448b5313acb8c47708b069efea46a1af2471e901dfcb7",
+      "after": "2e28ecbf4fb5fed09420433d56f510b08fbe9e7268fd474e21e99de6db941757"
+    },
+    {
+      "path": "design/pixel-v7/assets/stop.svg",
+      "before": "4ab5db07afa7efacf72b258183a6a0e859696ccdca20aa95a7102c082924ea2d",
+      "after": "18184673c6c2b9fd6355f102cf3566c8db921c43edbf4b20da27fc2d33c682b0"
+    },
+    {
+      "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-palette.json",
+      "before": "f9f63ab4dd4c816680d990203098efc37118c167e4f059e58fe8141ab162f1a2",
+      "after": "e1a8ec3d229f4986997b30d7352e8b02ec804aebca6105ba66787d44b490f5bd"
+    },
+    {
+      "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room-4x.png",
+      "before": "ebaf4eb40af1946a30d24eb227d41431af161a5834f467471e27d71f0521ea33",
+      "after": "093842fa5c163e64420bdad6e96665898587518a62624399e97b86b1c1ec64d7"
+    },
+    {
+      "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room.png",
+      "before": "fe3bddce75f409e92a7026d82a46ca72a963337684354a525e53fc8753c5e6b3",
+      "after": "34aeb6df1e535b1889f744818d9f803fb00b3d21f0c8ddadb4d0347b836cd81b"
+    },
+    {
+      "path": "design/pixel-v7/quality-reset-verification/refined-study/mint-study-room.svg",
+      "before": "eeff5b0bbf92730935a4dc38a096bafcbfe626a6d42ffab7887573f762effbc6",
+      "after": "dbbae46b872328035ea80e407756f46717317fefac70f1588900b14f62d8ddb1"
+    },
+    {
+      "path": "design/pixel-v7/quality-reset-verification/refined-study/palette.png",
+      "before": "b2811297aeccc86124a78cc1eb85fb237a70bb9ee34824d16ea9205155e5765e",
+      "after": "c03a2acc5a615b92ef3157969c1a0590762c63ee3013282ea5f8dc260ca2f4d6"
+    },
+    {
+      "path": "design/pixel-v7/tools/quality-art.py",
+      "before": "0790a156b740e7c92c1e5f3c23f86adc097eddac07d257d55c25bd659da83b6f",
+      "after": "6d00c67e385fe6df25d61348f9d8912869eaaf4efcd803953cacbb4677ae9be0"
+    },
+    {
+      "path": "docs/PIXEL_THEME_GUIDE.md",
+      "before": "d0b0333f98725274d618ae3c035e65513c884aa1226604a50718a0890e947035",
+      "after": "5a697cfdae63a7fb58a7c08c174dfa07b6922ec9e82228cc1b0487d208abb2e1"
+    },
+    {
+      "path": "scripts/generate-pixel-art.cjs",
+      "before": "79f56fbf973c97e2926c648e0b1f20f05cb9d5259a2f23b3daf9308632a1cd62",
+      "after": "d73b85ca961c5061307cd250dc2c3eb4d92e7913f22e89e2a6e8866e659d26d6"
+    },
+    {
+      "path": "scripts/verify-pixel-reproducible.cjs",
+      "before": "bd9cc8e89d9f7419d6300c14a1909a27bd8a34c8e519c4eb1ead2f9d81f93dd9",
+      "after": "45911959c000eb3ef3d23a4a07c5cb3ef48cb644614298e6a8a9f5bb561881fe"
+    },
+    {
+      "path": "scripts/verify-pixel-quality.py",
+      "before": "61531cbb9d384675e42ee9b2b26789f759634908d6472ec14cabcdde37c9b474",
+      "after": "5d193952234b54be649428b6e63102d6bb2dce94ff5b744b07a9c95aa87100b0"
+    }
+  ],
+  "newFiles": [
+    {
+      "path": "components/pixel/PixelRoomCarousel.tsx",
+      "sha256": "2057a799419726c517ecc61a3b28eecf39c4dce4776fce6ef398af91766678b3"
+    },
+    {
+      "path": "design/pixel-v7/tools/room-scenes.py",
+      "sha256": "b4bf5634a83825fa488eef1539522806223da3c8f8b0a471aea824e7eee0ba3d"
+    },
+    {
+      "path": "design/pixel-v7/tools/room-layouts.py",
+      "sha256": "d8751fc746eb4d5b11373725c67043305e59600283ee82eca0f9812a90d95461"
+    },
+    {
+      "path": "design/pixel-v7/tools/bedroom-scene.py",
+      "sha256": "9340bcdddfae6b66e74dd0f01ce83787b715e13be39f25de5d0b140106a1b831"
+    },
+    {
+      "path": "design/pixel-v7/tools/import-bedroom-reference.py",
+      "sha256": "53f4c0455b119155ae4d6afd8c27ba7fef2869e2ce80abd445f318ce778845fd"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-bedroom-reference.png",
+      "sha256": "6545cb80a23a9cf928d1a5d720c18d39ec43e298cd478a626cb632cbfc62611e"
+    },
+    {
+      "path": "design/pixel-v7/references/user-quality-target/bedroom-reference.png",
+      "sha256": "22e6d1a72434a38fc506a965d1871f8461bcb708ae5f219c04a840d9fe082d46"
+    },
+    {
+      "path": "scripts/verify-pixel-rooms.py",
+      "sha256": "5cfc8eb1992610753359ad701ae09ed049941369013b258aca599a34d8c82bab"
+    },
+    {
+      "path": "docs/plans/2026-12-03-five-pixel-rooms.md",
+      "sha256": "70a604b16d29ae5c772414e9bebf6b9bdfcff573720da74a20777367312f747c"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-bedroom.svg",
+      "sha256": "6ab8042aae9fc90ccf9e9b42efd10ab050b59d9934e3353218768ed3695e3c0b"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-bedroom.png",
+      "sha256": "c31b18984478518cfcd7ed1407280e8d40b1edf9138b5858586ed847c715e45d"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-kitchen.svg",
+      "sha256": "a493d9787016f31868d9595ffa3568e758e4436847ecf07db90deba5f0221ae6"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-kitchen.png",
+      "sha256": "f5aec207e8ef51395b86db025517a5b28568d88b28f2be4079f59d460efde59f"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-bathroom.svg",
+      "sha256": "79a1421f433bbfc063ed6f203918769008799b4585309bc6f1a3808f3285d1be"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-bathroom.png",
+      "sha256": "412958f8700cfc3a34d0e56b10234954ee045c00bff163f82ac9446ea3dc171f"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-living.svg",
+      "sha256": "43d1e78555b2cac9aaa72fc1a4a137c0f53b1c797c4ac07c7b4679f93c3800d5"
+    },
+    {
+      "path": "design/pixel-v7/assets/room-living.png",
+      "sha256": "d769ba642832708a666f91bf01b4679820aeb2b1bc843a8ceb65e52c2f78b98c"
+    }
+  ]
+}

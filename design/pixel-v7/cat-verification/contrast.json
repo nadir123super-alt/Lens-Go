@@ -1,0 +1,241 @@
+{
+  "colors": {
+    "background": "#FFF7E4",
+    "surface": "#FFFEF8",
+    "ink": "#3D3028",
+    "muted": "#655546",
+    "primary": "#247569",
+    "primaryInk": "#205E53",
+    "primaryEdge": "#184E46",
+    "leaf": "#CFE8B3",
+    "outline": "#BCA77E",
+    "white": "#FFFEF8",
+    "error": "#A14436",
+    "wood": "#BD8548",
+    "cream": "#FFF0CB",
+    "green": "#3C683F",
+    "greenEdge": "#294B2F",
+    "sky": "#CEEBF2",
+    "skyInk": "#28657C",
+    "peach": "#FFD8AF",
+    "peachInk": "#855024",
+    "gold": "#FFEDAA",
+    "goldInk": "#74541D",
+    "rose": "#F3D0D9",
+    "roseInk": "#854457",
+    "selected": "#D7EBDD",
+    "warmEdge": "#795234"
+  },
+  "ratios": [
+    {
+      "fg": "ink",
+      "bg": "background",
+      "foreground": "#3D3028",
+      "background": "#FFF7E4",
+      "ratio": 11.911915929396521
+    },
+    {
+      "fg": "ink",
+      "bg": "surface",
+      "foreground": "#3D3028",
+      "background": "#FFFEF8",
+      "ratio": 12.582436567697249
+    },
+    {
+      "fg": "ink",
+      "bg": "leaf",
+      "foreground": "#3D3028",
+      "background": "#CFE8B3",
+      "ratio": 9.593331219452239
+    },
+    {
+      "fg": "ink",
+      "bg": "sky",
+      "foreground": "#3D3028",
+      "background": "#CEEBF2",
+      "ratio": 10.16432816367416
+    },
+    {
+      "fg": "ink",
+      "bg": "peach",
+      "foreground": "#3D3028",
+      "background": "#FFD8AF",
+      "ratio": 9.500535636411566
+    },
+    {
+      "fg": "ink",
+      "bg": "gold",
+      "foreground": "#3D3028",
+      "background": "#FFEDAA",
+      "ratio": 10.864319811817897
+    },
+    {
+      "fg": "ink",
+      "bg": "rose",
+      "foreground": "#3D3028",
+      "background": "#F3D0D9",
+      "ratio": 8.981031935986007
+    },
+    {
+      "fg": "muted",
+      "bg": "background",
+      "foreground": "#655546",
+      "background": "#FFF7E4",
+      "ratio": 6.690034870862662
+    },
+    {
+      "fg": "muted",
+      "bg": "surface",
+      "foreground": "#655546",
+      "background": "#FFFEF8",
+      "ratio": 7.066616310695928
+    },
+    {
+      "fg": "muted",
+      "bg": "leaf",
+      "foreground": "#655546",
+      "background": "#CFE8B3",
+      "ratio": 5.387858742982446
+    },
+    {
+      "fg": "muted",
+      "bg": "sky",
+      "foreground": "#655546",
+      "background": "#CEEBF2",
+      "ratio": 5.708545145626844
+    },
+    {
+      "fg": "muted",
+      "bg": "peach",
+      "foreground": "#655546",
+      "background": "#FFD8AF",
+      "ratio": 5.335742384028627
+    },
+    {
+      "fg": "muted",
+      "bg": "gold",
+      "foreground": "#655546",
+      "background": "#FFEDAA",
+      "ratio": 6.1016782539488625
+    },
+    {
+      "fg": "muted",
+      "bg": "rose",
+      "foreground": "#655546",
+      "background": "#F3D0D9",
+      "ratio": 5.043975896421687
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "background",
+      "foreground": "#205E53",
+      "background": "#FFF7E4",
+      "ratio": 7.0591122331300395
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "surface",
+      "foreground": "#205E53",
+      "background": "#FFFEF8",
+      "ratio": 7.456469003312906
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "leaf",
+      "foreground": "#205E53",
+      "background": "#CFE8B3",
+      "ratio": 5.685097357057528
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "sky",
+      "foreground": "#205E53",
+      "background": "#CEEBF2",
+      "ratio": 6.023475459952772
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "peach",
+      "foreground": "#205E53",
+      "background": "#FFD8AF",
+      "ratio": 5.630105830983516
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "gold",
+      "foreground": "#205E53",
+      "background": "#FFEDAA",
+      "ratio": 6.438297024828494
+    },
+    {
+      "fg": "primaryInk",
+      "bg": "rose",
+      "foreground": "#205E53",
+      "background": "#F3D0D9",
+      "ratio": 5.322243103562791
+    },
+    {
+      "fg": "white",
+      "bg": "primary",
+      "foreground": "#FFFEF8",
+      "background": "#247569",
+      "ratio": 5.435886543283475
+    },
+    {
+      "fg": "white",
+      "bg": "primaryEdge",
+      "foreground": "#FFFEF8",
+      "background": "#184E46",
+      "ratio": 9.374775401715699
+    },
+    {
+      "fg": "white",
+      "bg": "error",
+      "foreground": "#FFFEF8",
+      "background": "#A14436",
+      "ratio": 6.12104225071067
+    },
+    {
+      "fg": "white",
+      "bg": "green",
+      "foreground": "#FFFEF8",
+      "background": "#3C683F",
+      "ratio": 6.406895732309405
+    },
+    {
+      "fg": "green",
+      "bg": "leaf",
+      "foreground": "#3C683F",
+      "background": "#CFE8B3",
+      "ratio": 4.884862523871857
+    },
+    {
+      "fg": "skyInk",
+      "bg": "sky",
+      "foreground": "#28657C",
+      "background": "#CEEBF2",
+      "ratio": 5.1776713553080445
+    },
+    {
+      "fg": "peachInk",
+      "bg": "peach",
+      "foreground": "#855024",
+      "background": "#FFD8AF",
+      "ratio": 4.950203885450228
+    },
+    {
+      "fg": "goldInk",
+      "bg": "gold",
+      "foreground": "#74541D",
+      "background": "#FFEDAA",
+      "ratio": 5.925803798000005
+    },
+    {
+      "fg": "roseInk",
+      "bg": "rose",
+      "foreground": "#854457",
+      "background": "#F3D0D9",
+      "ratio": 5.008889425245143
+    }
+  ]
+}

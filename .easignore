@@ -35,3 +35,18 @@ out2.txt
 out3.txt
 vercel/node_modules/
 supabase/.temp/
+
+# Server credentials, research tooling and trial recordings never belong in APK builds.
+supabase/
+tools/
+docs/
+credentials.json
+*.keystore
+.env*.local
+**/.env*.local
+**/node_modules/
+
+# Source corpora and design backups stay local; compiled app assets remain included.
+tatoeba/
+.local-ui-backups/
+dist-ui-preview/

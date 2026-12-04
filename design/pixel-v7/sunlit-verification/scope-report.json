@@ -1,0 +1,33 @@
+{
+  "backup": ".local-ui-backups/sunlit-colors-20261203-181638",
+  "backupFilesVerified": 63,
+  "protectedFilesVerified": 101,
+  "protectedChanges": [],
+  "changedExistingFiles": 52,
+  "newSourceFiles": [
+    {
+      "path": "components/pixel/PixelTheme.ts",
+      "sha256": "0262354dea8b51ef1cf366f88af52e501685cce0726efe2c48a8594bc6527116"
+    },
+    {
+      "path": "components/pixel/PixelAppearancePicker.tsx",
+      "sha256": "6dd69482b4256a47a3f3192986d2807c540b6c8bf49930a978d94e313c8624b0"
+    },
+    {
+      "path": "design/pixel-v7/theme-sunlit.json",
+      "sha256": "73beb0052a3d7666ab1ac23843805d439372fb24b0696cf8d6abebb5c6d1b02d"
+    },
+    {
+      "path": "docs/plans/2026-12-03-sunlit-pixel-colors.md",
+      "sha256": "1524f60264161be262c4848f2c2843309e74d7861d979b0614bee08f6d833a6f"
+    }
+  ],
+  "preview": "http://127.0.0.1:8083/",
+  "entry": "_expo/static/js/web/entry-85e341a206cdd2b94baab10d1a6e49c0.js",
+  "servedIndexAndBundleMatchExport": true,
+  "visualDelivery": "C:\\Users\\Lenovo\\Documents\\Codex\\2026-11-25\\yue\\outputs\\LensGo-晴日花园配色",
+  "reproducibleOutputs": 50,
+  "contrastPairs": 30,
+  "minimumContrast": 4.57,
+  "evidence": "isolated visual fixtures; not real account or Android device verification"
+}

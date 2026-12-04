@@ -1,0 +1,30 @@
+{
+  "reproducible": true,
+  "selected_cat_unchanged": true,
+  "images": {
+    "mint-study-room": {
+      "size": [
+        144,
+        160
+      ],
+      "colors": 32,
+      "nearest_4x": true
+    },
+    "cat-selected-34": {
+      "size": [
+        34,
+        28
+      ],
+      "colors": 9,
+      "nearest_4x": true
+    },
+    "cat-front-48": {
+      "size": [
+        48,
+        48
+      ],
+      "colors": 9,
+      "nearest_4x": true
+    }
+  }
+}

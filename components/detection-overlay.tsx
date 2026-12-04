@@ -1,3 +1,4 @@
+import { HERITAGE as H, useAppearance, useAppearanceStyles } from '@/services/AppearanceContext';
 /**
  * DetectionOverlay - 实时目标检测点的覆盖层
  *
@@ -59,6 +60,8 @@ function DetectionDot({
   isScanning: boolean;
   onPress: () => void;
 }) {
+  const { isHeritage } = useAppearance();
+  const styles = useAppearanceStyles(legacyStyles);
   const dotSize = point.size === 'S' ? 10 : 18;
   const opacityAnim = useRef(new Animated.Value(0.3)).current;
   const scanRotateAnim = useRef(new Animated.Value(0)).current;
@@ -156,7 +159,7 @@ function DetectionDot({
   });
 
   // 主点样式：未选中 → 红色呼吸；选中（分析中）→ 黄色固定
-  const dotBgColor = isSelected ? YELLOW_LEARN : ANCHOR_COLOR;
+  const dotBgColor = isHeritage ? (isSelected ? H.gold : H.actionHighlight) : (isSelected ? YELLOW_LEARN : ANCHOR_COLOR);
   const dotBorderStyle = isSelected ? styles.dotSelectedBorder : styles.dotDefaultBorder;
   const dotShadowStyle = isSelected ? styles.dotSelectedShadow : styles.dotDefaultShadow;
 
@@ -255,6 +258,7 @@ function DetectionDot({
  * 检测点覆盖层
  */
 export function DetectionOverlay({ detections, selectedId, scanningId, onPress, style }: Props) {
+  const styles = useAppearanceStyles(legacyStyles);
   return (
     <View style={[styles.overlay, style]} pointerEvents="box-none">
       {detections.map((point) => (
@@ -270,7 +274,7 @@ export function DetectionOverlay({ detections, selectedId, scanningId, onPress, 
   );
 }
 
-const styles = StyleSheet.create({
+const legacyStyles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 10,

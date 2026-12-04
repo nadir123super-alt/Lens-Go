@@ -306,21 +306,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // ============================================================
-      // 盲盒头像：如果 avatar_type 为空，自动分配 1（小猫）或 2（小怪物）
+      // 统一猫头像；外观按 uid 固定生成。旧怪物账号在本人登录时同步为 1。
       // ============================================================
-      if (!avatarType) {
-        const randomNum = Math.floor(Math.random() * 2) + 1; // 1 或 2
-        console.log('[AuthContext] avatar_type 为空，自动分配盲盒头像:', randomNum === 1 ? '🐱 小猫' : '👹 小怪物');
+      if (avatarType !== 1) {
+        console.log('[AuthContext] 同步为专属猫头像');
 
         const { error: updateError } = await supabase
           .from('profiles')
-          .update({ avatar_type: randomNum })
+          .update({ avatar_type: 1 })
           .eq('id', uid);
 
         if (updateError) {
           console.warn('[AuthContext] 自动分配 avatar_type 失败:', updateError);
         } else {
-          console.log('[AuthContext] avatar_type 已永久锁定为:', randomNum);
+          console.log('[AuthContext] avatar_type 已同步为小猫');
         }
       } else {
         console.log('[AuthContext] avatar_type 已存在:', avatarType);

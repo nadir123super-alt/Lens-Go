@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>豆包语音试用 · 识词小屋</title>
+  <style>
+    :root{--ink:#493729;--muted:#857568;--paper:#fffaf0;--orange:#dc6c3f;--line:#e9dfc9;--green:#537a62}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;background:#f5efdF;background-image:radial-gradient(#e8ddc4 .75px,transparent .75px);background-size:8px 8px}
+    button,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #478e85;outline-offset:4px}
+    .shell{max-width:1040px;margin:auto;padding:28px 36px 30px}header{display:flex;justify-content:space-between;align-items:center;padding-bottom:22px;border-bottom:1px solid #ddcfb5}.brand{font-weight:700;letter-spacing:2px}.tag{font-size:14px;color:var(--muted)}
+    main{display:grid;grid-template-columns:1.05fr 1fr;gap:26px;margin-top:28px}.intro{padding:22px 4px 10px}h1{font-family:"Noto Serif SC","SimSun",serif;font-size:42px;line-height:1.35;letter-spacing:1px;margin:16px 0}h1 em{font-style:normal;color:var(--orange)}.lead{color:#766557;max-width:330px;font-size:17px}.eyebrow{font-weight:700;color:var(--green);font-size:14px;letter-spacing:3px}
+    .card{background:var(--paper);border:1px solid #deceb1;border-radius:22px;box-shadow:0 9px 0 #e9ddc6;overflow:hidden}.call{padding:26px;text-align:center;position:relative}.call-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--muted)}#clock{font-variant-numeric:tabular-nums}.portrait{width:132px;height:132px;display:grid;place-items:center;margin:26px auto 14px;background:#e3eddb;border-radius:50%;position:relative;box-shadow:inset 0 0 0 10px #f1f4e5}.cat{width:76px;height:62px;background:#eeae68;position:relative;clip-path:polygon(0 0,25% 8%,35% 20%,65% 20%,75% 8%,100% 0,100% 85%,85% 100%,15% 100%,0 85%);border-radius:10px}.cat:before{content:"";position:absolute;width:8px;height:12px;background:#62452e;left:17px;top:29px;box-shadow:34px 0 #62452e}.cat:after{content:"ω";position:absolute;font-size:29px;line-height:1;color:#875239;left:26px;top:35px}.portrait:after{content:"";position:absolute;inset:-6px;border:2px dashed #b9ceb1;border-radius:50%}
+    .call[data-active="true"] .portrait:after{animation:turn 18s linear infinite}.call[data-speaking="true"] .cat{animation:bob .65s ease-in-out infinite alternate}@keyframes turn{to{transform:rotate(360deg)}}@keyframes bob{to{transform:translateY(-4px)}}
+    #state{font-size:20px;font-weight:700;min-height:32px;margin:0}#hint{font-size:14px;color:var(--muted);margin:6px 0 20px}.meter{height:28px;display:flex;justify-content:center;align-items:center;gap:4px;margin:8px auto 22px}.meter i{width:4px;height:var(--h,5px);max-height:27px;background:#88a57b;border-radius:4px;transition:height 60ms linear}
+    .primary{border:0;border-radius:12px;background:var(--orange);color:white;font-weight:700;padding:13px 24px;box-shadow:0 4px 0 #b6502e;min-width:168px}.primary.end{background:#aa4e40;box-shadow:0 4px 0 #843a2e}.secondary{border:1px solid var(--line);background:#fffaf0;color:var(--ink);border-radius:10px;padding:9px 14px}.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.choice{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:22px;font-size:14px;color:var(--muted)}select{max-width:235px;padding:7px 10px;color:var(--ink);border:1px solid #d8cbb5;background:#fffaf0;border-radius:8px;font-size:14px}
+    .setup{padding:16px 18px;margin-top:24px;background:#eee8d7;border-radius:14px;font-size:14px}.setup label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}input{accent-color:var(--green);margin-top:5px}#setup-status{margin:0 0 12px;color:#786653}#budget{color:var(--muted);font-size:13px;margin:10px 0 0}#error{color:#ac3d2a;font-size:14px;min-height:0;overflow-wrap:anywhere;margin:14px 0 0}#error:empty{display:none}
+    .transcript{margin-top:28px;padding:23px 26px;grid-column:1/-1;box-shadow:none;min-height:145px}.transcript header{padding:0 0 12px;border:0}.transcript h2{font-size:17px;margin:0}.transcript .note{font-size:13px;color:var(--muted)}#messages{max-height:280px;overflow:auto;scrollbar-width:thin}.empty{font-size:14px;color:var(--muted);margin:12px 0}.message{padding:10px 0;display:grid;grid-template-columns:44px 1fr;gap:12px;border-top:1px solid #eee4d1}.message b{color:var(--green);font-size:13px;padding-top:2px}.message p{margin:0;overflow-wrap:anywhere;font-size:16px}.message.ai b{color:var(--orange)}footer{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}
+    @media(max-width:720px){.shell{padding:20px}header{padding-bottom:16px}.tag{font-size:12px}main{display:block;margin-top:16px}.intro{padding:0 0 20px}h1{font-size:30px;margin:8px 0}.lead{font-size:15px;max-width:none;margin:8px 0}.eyebrow{font-size:12px}.call{padding:22px}.portrait{margin-top:20px}.setup{margin-top:16px}.transcript{padding:20px;margin-top:24px}.transcript .note{display:none}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header><span class="brand">识词小屋</span><span class="tag">豆包语音 · 本机试用</span></header>
+    <main>
+      <section class="intro">
+        <div class="eyebrow">把交流的节奏，还给你</div>
+        <h1>慢慢说，<br><em>我在听。</em></h1>
+        <p class="lead">试试更自然的英语对话。<br>想说就说，随时插话，不必等它讲完。</p>
+        <div class="setup">
+          <p id="setup-status">正在检查本地配置…</p>
+          <label><input id="confirm" type="checkbox"><span>我已在火山控制台领取实时音视频通话免费额度，并确认仍有足够余额。</span></label>
+          <p id="budget">每次最多 2 分钟；本机最多预留 10 分钟。</p>
+        </div>
+      </section>
+      <section class="card call" id="call" data-active="false" data-speaking="false" aria-label="语音通话">
+        <div class="call-head"><span>英语陪练</span><time id="clock">00:00 / 02:00</time></div>
+        <div class="portrait" aria-hidden="true"><div class="cat"></div></div>
+        <p id="state" role="status" aria-live="polite">准备好就开始</p>
+        <p id="hint">戴上耳机，能获得更稳定的插话体验</p>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <div class="controls"><button class="primary" id="start" disabled>开始试聊</button><button class="primary end" id="end" hidden>结束通话</button><button class="secondary" id="mute" hidden>关闭麦克风</button></div>
+        <div class="choice"><label for="voice">声音</label><select id="voice"><option value="en_female_dacey_uranus_bigtts">轻松女声</option><option value="en_female_stokie_uranus_bigtts">温柔女声</option><option value="en_male_tim_uranus_bigtts">自然男声</option><option value="zh_female_vv_uranus_bigtts">中英双语女声</option></select></div>
+        <p id="error" role="alert"></p>
+      </section>
+      <section class="card transcript"><header><h2>刚刚聊了什么</h2><span class="note">只在当前页面展示，关闭后清除</span></header><div id="messages" role="log" aria-label="对话记录"><p class="empty">接通后，用英语或中文打个招呼吧。</p></div></section>
+    </main>
+    <footer>本页用于测试声音、停顿与插话。尚未替换手机里的通话功能。</footer>
+  </div>
+  <script type="module" src="/client.mjs"></script>
+</body>
+</html>

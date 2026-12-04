@@ -1,0 +1,73 @@
+{
+  "backup": ".local-ui-backups/scene-depth-2026-12-03",
+  "manifestSha256": "ed9ad833f2c572949f27b12db1e14ab9d5f0d35fcbecf56840934b0f0a8424ed",
+  "backupFiles": 30,
+  "protectedFiles": 137,
+  "protectedByteIdentical": true,
+  "changedExistingFiles": [
+    {
+      "path": "design/pixel-v7/assets/cottage.svg",
+      "before": "900d2a17a395e082ff21af40313a007965267261833511b32cb9c37ff71cbd04",
+      "after": "4ac8d041d0865e778de01e418d4e9d905d63995c42c98dfb3e31bd99ad5e4d12"
+    },
+    {
+      "path": "design/pixel-v7/tools/refine-art.py",
+      "before": "002580d5a6762aff17c7ceb1b7fa28957be99c7cf988928fbeebfd742d8eccf1",
+      "after": "49d38846718e8cc21075b5ce5402e19483f9377a2a78fd8830628050f7960bd2"
+    },
+    {
+      "path": "design/pixel-v7/cat-verification/reproducible.json",
+      "before": "2720e49cb47f043486440bc7025d0d193a0883990a380dcddc3d6243e30a6efc",
+      "after": "ef62c104858fde4f98a1bc7811370e98e789814d03f031ec7e9f7948cda64f06"
+    },
+    {
+      "path": "components/pixel/PixelAssets.tsx",
+      "before": "5c45f1f732515f25dfcb21627bc2283f082409290f37bc0bd23a83afef3a4b7d",
+      "after": "c0a3a5b86d1e199fd5d40a05054ee8176e7d0d5a4b15e7c1df3759b634d47baf"
+    },
+    {
+      "path": "design/pixel-v7/VISUAL-SPEC.md",
+      "before": "3b2e3939bafcf4c920e5c3639318c45fe9aea0ba31a0c72f40b269978cad280f",
+      "after": "de48fe9713c48b8683f48cf1c2b9910d0a37b76cd3823a5845ed876ebbee9b06"
+    },
+    {
+      "path": "design/pixel-v7/README.md",
+      "before": "dcd8f8fd86aff98b1e3fba0364b3422a609807de5d5704aa4f68863e0fce31a4",
+      "after": "fe64f626d232cbba1af3705dc384234f1bb30d91b86c93cb0330b800d275286e"
+    },
+    {
+      "path": "docs/PIXEL_THEME_GUIDE.md",
+      "before": "01f820164b8bede19dd925285f54ec0fd166259e0909b59fc3786d0351deac35",
+      "after": "d3311a3b9b92cec7b79529285508a8c2cb900cde581ff78b30e08dcf7ea584a3"
+    },
+    {
+      "path": "design/pixel-v7/app.js",
+      "before": "62fe8d06c922c0eb92e62bbc295ba7a8a0f88d80526560bfc7fc099dba1d84ca",
+      "after": "5c29fd0dfdb04180b640b2c53c211ec786b8131ad3d3b46e07faa10929b1a6b9"
+    },
+    {
+      "path": "design/pixel-v7/refinements.css",
+      "before": "cc57355e98a5461b7fedc80c18ebbc5605586f634931eec23ced99f0002d1bbb",
+      "after": "cc9af456e357b6e37077a0a32a47d7b142b7d4692d5ab1f1fc21ad88d679788a"
+    }
+  ],
+  "scene": {
+    "grid": [
+      176,
+      112
+    ],
+    "display": [
+      352,
+      224
+    ],
+    "axis": "4:1",
+    "catWidth": 36,
+    "semanticLayers": [
+      "outside-window",
+      "walls-bookcase",
+      "desk-plants",
+      "cat-floor"
+    ]
+  },
+  "scope": "Local prototype and source checks only, not authenticated application or Android device evidence"
+}

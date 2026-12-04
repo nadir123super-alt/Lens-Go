@@ -1,0 +1,89 @@
+{
+  "changedExisting": [
+    {
+      "path": "design/pixel-v7/assets/cottage.svg",
+      "before": "900d2a17a395e082ff21af40313a007965267261833511b32cb9c37ff71cbd04",
+      "after": "4ac8d041d0865e778de01e418d4e9d905d63995c42c98dfb3e31bd99ad5e4d12"
+    },
+    {
+      "path": "design/pixel-v7/tools/refine-art.py",
+      "before": "002580d5a6762aff17c7ceb1b7fa28957be99c7cf988928fbeebfd742d8eccf1",
+      "after": "49d38846718e8cc21075b5ce5402e19483f9377a2a78fd8830628050f7960bd2"
+    },
+    {
+      "path": "design/pixel-v7/cat-verification/reproducible.json",
+      "before": "2720e49cb47f043486440bc7025d0d193a0883990a380dcddc3d6243e30a6efc",
+      "after": "ef62c104858fde4f98a1bc7811370e98e789814d03f031ec7e9f7948cda64f06"
+    },
+    {
+      "path": "components/pixel/PixelAssets.tsx",
+      "before": "5c45f1f732515f25dfcb21627bc2283f082409290f37bc0bd23a83afef3a4b7d",
+      "after": "c0a3a5b86d1e199fd5d40a05054ee8176e7d0d5a4b15e7c1df3759b634d47baf"
+    },
+    {
+      "path": "design/pixel-v7/VISUAL-SPEC.md",
+      "before": "3b2e3939bafcf4c920e5c3639318c45fe9aea0ba31a0c72f40b269978cad280f",
+      "after": "de48fe9713c48b8683f48cf1c2b9910d0a37b76cd3823a5845ed876ebbee9b06"
+    },
+    {
+      "path": "design/pixel-v7/README.md",
+      "before": "dcd8f8fd86aff98b1e3fba0364b3422a609807de5d5704aa4f68863e0fce31a4",
+      "after": "fe64f626d232cbba1af3705dc384234f1bb30d91b86c93cb0330b800d275286e"
+    },
+    {
+      "path": "docs/PIXEL_THEME_GUIDE.md",
+      "before": "01f820164b8bede19dd925285f54ec0fd166259e0909b59fc3786d0351deac35",
+      "after": "d3311a3b9b92cec7b79529285508a8c2cb900cde581ff78b30e08dcf7ea584a3"
+    },
+    {
+      "path": "design/pixel-v7/app.js",
+      "before": "62fe8d06c922c0eb92e62bbc295ba7a8a0f88d80526560bfc7fc099dba1d84ca",
+      "after": "5c29fd0dfdb04180b640b2c53c211ec786b8131ad3d3b46e07faa10929b1a6b9"
+    },
+    {
+      "path": "design/pixel-v7/refinements.css",
+      "before": "cc57355e98a5461b7fedc80c18ebbc5605586f634931eec23ced99f0002d1bbb",
+      "after": "cc9af456e357b6e37077a0a32a47d7b142b7d4692d5ab1f1fc21ad88d679788a"
+    }
+  ],
+  "added": [
+    {
+      "path": "design/pixel-v7/scene-depth-verification/export-report.json",
+      "sha256": "1ecaee342eeb3bdc5b5b8121cbb592168738b470bef8501fd83b2607dd052a52"
+    },
+    {
+      "path": "design/pixel-v7/scene-depth-verification/render-report.json",
+      "sha256": "2f25ff6d750c796b64a920183f60096bc275cbb55a1e6e53d207c1cdf98497a2"
+    },
+    {
+      "path": "design/pixel-v7/scene-depth-verification/scene-4x.png",
+      "sha256": "f207776e4203ace5ee5733bf78b57f12eb033fb4bbebe7a55f0589946b1934d9"
+    },
+    {
+      "path": "design/pixel-v7/scene-depth-verification/scene-b-360.png",
+      "sha256": "fbcb8454d452e04d55573cf4546d9e705aa6a402cca096a2d45c88bd31f66f4f"
+    },
+    {
+      "path": "design/pixel-v7/scene-depth-verification/scene-b-390.png",
+      "sha256": "ee2ef9d6601a84d249e688779a3f5545ebd135fcb5d085b6ca610d337c42f332"
+    },
+    {
+      "path": "design/pixel-v7/scene-depth-verification/scope-and-backup.json",
+      "sha256": "d9239fdb53eb8d9cd5ceb1bcd17584cfa3862247e8db9f55e04ff49dcaa46cb8"
+    },
+    {
+      "path": "design/pixel-v7/tools/capture-scene-depth.cjs",
+      "sha256": "0632942146700b0876895933b28382289831bcba9e53348cb0fb43f36b9963bd"
+    },
+    {
+      "path": "design/pixel-v7/tools/verify-scene-depth.cjs",
+      "sha256": "39ee40fb4350c229bc119cd0b2cd97631a8790d7a946d74c092625dd8ffe25f0"
+    },
+    {
+      "path": "design/pixel-v7/tools/report-scene-depth.cjs",
+      "sha256": "698db1cb9974ba28e8f5d4a95c41297b477c7d195c88471b57925a4f138a0017"
+    }
+  ],
+  "generatedExport": "dist-ui-preview (see export-report.json)",
+  "backup": ".local-ui-backups/scene-depth-2026-12-03"
+}

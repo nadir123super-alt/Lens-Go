@@ -1,0 +1,62 @@
+{
+  "native_size": [
+    320,
+    352
+  ],
+  "axis_x": 160,
+  "axis_floor_y": 180,
+  "frames": 24,
+  "duration_ms": 1050,
+  "atlases": [
+    {
+      "from": "study",
+      "to": "bedroom",
+      "file": "study-bedroom.png",
+      "frames": 24,
+      "columns": 6,
+      "rows": 4,
+      "sha256": "6ad0fa3d4693a536b819b5681c206ba94aa1f9bb02bab74944c3c8bf0dd3d477",
+      "bytes": 285764
+    },
+    {
+      "from": "bedroom",
+      "to": "kitchen",
+      "file": "bedroom-kitchen.png",
+      "frames": 24,
+      "columns": 6,
+      "rows": 4,
+      "sha256": "75259a07771e35f0c69d1dea93c0bff899a3f8063dee898261f9f3b7d6eabd1c",
+      "bytes": 286061
+    },
+    {
+      "from": "kitchen",
+      "to": "bathroom",
+      "file": "kitchen-bathroom.png",
+      "frames": 24,
+      "columns": 6,
+      "rows": 4,
+      "sha256": "202c672d04782ed7e89fb10b6de634f1457d4315054709ca6897152018839aca",
+      "bytes": 278843
+    },
+    {
+      "from": "bathroom",
+      "to": "living",
+      "file": "bathroom-living.png",
+      "frames": 24,
+      "columns": 6,
+      "rows": 4,
+      "sha256": "424f8b9c2ec1286537934623efd4e6af149fb997ab67190037e51f360158a4cb",
+      "bytes": 273275
+    },
+    {
+      "from": "living",
+      "to": "study",
+      "file": "living-study.png",
+      "frames": 24,
+      "columns": 6,
+      "rows": 4,
+      "sha256": "7520bda5c06dc73731e701fe7dd2bee10c0df77def53dfc3ef49de3f7985739c",
+      "bytes": 269678
+    }
+  ]
+}

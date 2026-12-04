@@ -1,19 +1,19 @@
 /**
  * UserAvatar — 全局统一头像组件
  *
- * 使用 Robohash API 生成"猫与怪物"盲盒风格头像：
- *   - avatarType === 1 → 小猫（set=set4）
- *   - avatarType === 2 → 小怪物（set=set2）
+ * 使用 Robohash set4 按用户 ID 固定生成猫头像。
+ * 兼容旧 avatarType=2 的账号，展示和房间均统一为同源小猫。
  *
  * 背景色根据 userId 哈希从柔和色系中选取，实现"色彩适配"。
  *
  * 输入参数：
  *   userId     — 用户 ID，用于生成唯一头像和背景色
- *   avatarType — 1（猫）或 2（怪物）
+ *   avatarType — 保留旧调用参数；外观统一由用户 ID 对应的猫决定
  *   size       — 头像尺寸（宽高相同），默认 80
  */
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import {useUserCat} from '@/hooks/useUserCat';
 
 interface UserAvatarProps {
   userId: string;
@@ -45,10 +45,8 @@ function getBackgroundColor(userId: string): string {
   return SOFT_COLORS[index];
 }
 
-export default function UserAvatar({ userId, avatarType, size = 80 }: UserAvatarProps) {
-  const set = avatarType === 1 ? 'set4' : 'set2';
-  // 去掉 bgset 参数，获取透明背景的 PNG 图片
-  const uri = `https://robohash.org/${userId}.png?set=${set}`;
+export default function UserAvatar({ userId, size = 80 }: UserAvatarProps) {
+  const {avatarUri} = useUserCat(userId);
 
   const borderRadius = size / 2;
   const backgroundColor = getBackgroundColor(userId);
@@ -69,7 +67,7 @@ export default function UserAvatar({ userId, avatarType, size = 80 }: UserAvatar
       ]}
     >
       <Image
-        source={{ uri }}
+        source={{ uri: avatarUri! }}
         style={[
           styles.image,
           {

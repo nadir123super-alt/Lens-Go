@@ -1,0 +1,52 @@
+{
+  "externalRequests": [],
+  "errors": [],
+  "layouts": [
+    {
+      "view": "b",
+      "width": 360,
+      "documentWidth": 360,
+      "brokenImages": 0,
+      "toolsVisible": true,
+      "hint": {
+        "x": 72,
+        "y": 84,
+        "width": 216,
+        "height": 21,
+        "top": 84,
+        "right": 288,
+        "bottom": 105,
+        "left": 72
+      },
+      "scene": {
+        "x": 4,
+        "y": 153,
+        "width": 352,
+        "height": 224
+      }
+    },
+    {
+      "view": "b",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": 0,
+      "toolsVisible": true,
+      "hint": {
+        "x": 72,
+        "y": 85.5,
+        "width": 246,
+        "height": 21,
+        "top": 85.5,
+        "right": 318,
+        "bottom": 106.5,
+        "left": 72
+      },
+      "scene": {
+        "x": 19,
+        "y": 154.5,
+        "width": 352,
+        "height": 224
+      }
+    }
+  ]
+}

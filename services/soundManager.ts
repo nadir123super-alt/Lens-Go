@@ -44,9 +44,11 @@ let currentState: {
   source: null,
   stopFn: null,
 };
+let playbackId = 0;
 
 // ====== 停止所有播放 ======
 export function stopAll(): void {
+  playbackId++;
   console.log('[SoundManager] stopAll()');
   if (currentState.stopFn) {
     currentState.stopFn();
@@ -78,6 +80,10 @@ export async function playText(
 
   console.log('[SoundManager] ===== 使用微软 Edge TTS =====');
   currentState.source = cleanedText;
+  const id = ++playbackId;
+  const isCurrent = () => id === playbackId;
+  // Downloading a cloud voice is already stoppable before speak() resolves.
+  currentState.stopFn = () => edgeTtsService.stop();
 
   const callback = onDone
     ? () => {
@@ -91,6 +97,7 @@ export async function playText(
     : undefined;
 
   ensureMaxVolumeBeforeSpeak().then(async () => {
+    if (!isCurrent()) return;
     try {
       const stopFn = await edgeTtsService.speak({
         text: cleanedText,
@@ -99,6 +106,7 @@ export async function playText(
           console.log('[SoundManager] Edge TTS 播放开始');
         },
         onDone: () => {
+          if (!isCurrent()) return;
           console.log('[SoundManager] Edge TTS 播放完成');
           if (onProgress) {
             onProgress(cleanedText.length);
@@ -106,19 +114,22 @@ export async function playText(
           callback?.();
         },
         onProgress: (charIndex: number) => {
+          if (!isCurrent()) return;
           if (onProgress) {
             onProgress(charIndex);
           }
         },
         onError: (error: any) => {
+          if (!isCurrent()) return;
           console.warn('[SoundManager] Edge TTS 播放出错:', error?.message || error);
           currentState.source = null;
           currentState.stopFn = null;
         }
       });
       
-      currentState.stopFn = stopFn;
+      if (isCurrent()) currentState.stopFn = stopFn;
     } catch (error: any) {
+      if (!isCurrent()) return;
       console.warn('[SoundManager] Edge TTS 播放出错:', error?.message || error);
       currentState.source = null;
       currentState.stopFn = null;

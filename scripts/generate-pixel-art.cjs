@@ -1,0 +1,10 @@
+// Preserve original v7 integer-grid SVG art as native react-native-svg, not raster pages.
+const fs = require('node:fs');
+// The user requests one room at a time. Never silently regenerate companion rooms.
+if (!process.argv.includes('--bundle-only')) require('node:child_process').execFileSync('python', ['-X', 'utf8', 'design/pixel-v7/tools/refine-art.py'], { stdio: 'inherit' });
+const names = ['cottage','room-bathroom','room-living','mascot','home','camera','book','mic','stop','radio','search','settings','award','speaker'];
+let out = "// Generated from project assets. Bedroom and kitchen reuse user-supplied references at their request.\nimport React from 'react';\nimport { Image, View } from 'react-native';\nimport { SvgXml } from 'react-native-svg';\n\nconst bedroomReference = require('../../design/pixel-v7/assets/room-bedroom-reference.png');\nconst kitchenReference = require('../../design/pixel-v7/assets/room-kitchen-reference.png');\nconst art = {\n";
+for (const name of names) out += `  ${JSON.stringify(name)}: ${JSON.stringify(fs.readFileSync(`design/pixel-v7/assets/${name}.svg`, 'utf8'))},\n`;
+out += "} as const;\nexport type PixelArtName = keyof typeof art | 'room-bedroom' | 'room-kitchen';\nexport function PixelArt({ name, width = 32, height = width }: { name: PixelArtName; width?: number; height?: number }) {\n  if (name === 'room-bedroom' || name === 'room-kitchen') {\n    const room = name === 'room-bedroom' ? 'bedroom' : 'kitchen';\n    return <View testID={`pixel-${room}-reference-image`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}><Image source={room === 'bedroom' ? bedroomReference : kitchenReference} resizeMode=\"contain\" accessible={false} testID={`pixel-${room}-reference-content`} style={{ width, height: Math.min(height, width * 589 / 660) }} /></View>;\n  }\n  return <SvgXml xml={art[name]} width={width} height={height} />;\n}\n";
+fs.mkdirSync('components/pixel', { recursive: true });
+fs.writeFileSync('components/pixel/PixelAssets.tsx', out);

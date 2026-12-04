@@ -1,0 +1,12 @@
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const file=path.join(root,'app.js');let s=fs.readFileSync(file,'utf8');
+s=s.replace("let stress=params.has('stress');","const phone=params.get('phone')==='1';if(phone&&!['b','result','practice'].includes(current))current='b';let stress=params.has('stress');");
+for(const text of ['A LITTLE DISCOVERY, EVERY DAY','FIELD NOTES / 沿途拾词','OBSERVE / 观察生活','SPEAK / 让新词有声音'])s=s.replaceAll(text,'');
+s=s.replaceAll('<span class="sample">视觉示例</span>','').replaceAll('晴日窗边的橘白猫与学习书桌','晴日窗边的橘白猫与学习书桌');
+s=s.replace('aria-label="播放单词发音示意"','aria-label="播放单词发音"').replace("${icon('radio')}</button></div>","${icon('speaker')}</button></div>");
+for(const [a,b] of [['听示意音',"${icon('speaker')}播放"],['示例语速','语速'],['重拍示意','重新拍照'],['重新分析示意','重新分析'],['开始录音示意','开始录音'],['停止录音示意','停止录音'],['录音中 · 状态演示','录音中'],['只演示状态，不调用麦克风、不评分','按下按钮，读出上面的句子'],['再次点击停止；未访问设备麦克风','读完后，点击停止录音'],['已收好 · 示例','已收好']])s=s.replaceAll(a,b);
+s=s.replace("b.querySelector('span').textContent=recording?'停止录音':'开始录音';","b.innerHTML=icon(recording?'stop':'mic')+'<span>'+(recording?'停止录音':'开始录音')+'</span>';");
+s=s.replace("document.body.classList.toggle('single',current!=='all');",`document.body.classList.toggle('phone',phone);document.querySelectorAll('.screen').forEach(screen=>{const navigation=screen.querySelector('.bottom-nav');const scroll=document.createElement('div');scroll.className='app-scroll';scroll.setAttribute('aria-label','页面内容');while(screen.firstChild&&screen.firstChild!==navigation)scroll.append(screen.firstChild);const note=document.createElement('div');note.className='prototype-note';note.innerHTML='<button data-info="样稿说明">样稿说明 · 示例资料，不连接设备与账户</button>';scroll.append(note);screen.prepend(scroll)});document.body.classList.toggle('single',current!=='all');`);
+fs.writeFileSync(file,s);
+const html=path.join(root,'index.html');fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover').replace('第一阶段<br>等待设计审阅','B 已选定<br>第二轮视觉精修'));

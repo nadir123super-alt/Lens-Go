@@ -1,0 +1,14 @@
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):[d+'/'+e.name]);
+const files=[...walk('design/pixel-v7/assets').filter(f=>/\.(svg|png)$/.test(f)),'components/pixel/PixelAssets.tsx','components/pixel/pixel-glyph-paths.json',...walk('components/pixel/screens'),...walk('design/pixel-v7/quality-reset-verification/refined-study').filter(f=>!f.includes('cat-front')&&!f.endsWith('verification.json'))];
+const snapshot=()=>Object.fromEntries(files.map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')]));
+const before=snapshot();
+const room=process.argv.includes('--room')?process.argv[process.argv.indexOf('--room')+1]:'study';
+assert.ok(['study','bedroom','kitchen','bathroom','livingroom'].includes(room),'Select one valid room');
+const args=room==='study'?['-X','utf8','design/pixel-v7/tools/quality-art.py']:['-X','utf8','design/pixel-v7/tools/room-scenes.py','--room',room];
+execFileSync('python',args,{stdio:'inherit'});
+execFileSync('node',['scripts/generate-pixel-art.cjs','--bundle-only'],{stdio:'inherit'});
+assert.deepEqual(snapshot(),before,'Selected room must reproduce exactly and leave all other assets unchanged');
+fs.mkdirSync('design/pixel-v7/five-rooms-verification',{recursive:true});
+fs.writeFileSync('design/pixel-v7/five-rooms-verification/reproducible-'+room+'.json',JSON.stringify({selectedRoom:room,source:args,hashes:before},null,2));
+console.log('PASS: selected '+room+' reproduced; all '+files.length+' assets/native outputs identical. No other room regenerated.');

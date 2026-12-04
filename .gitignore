@@ -51,5 +51,18 @@ app-example
 /ios
 /android
 
+# 本机语音试用用量（密钥配置由上面的 *.env* 忽略）
+/supabase/.doubao-trial-usage.json*
+/supabase/.shengwang-trial-usage.json*
+
 # Tatoeba 原始语料（体积大，仅用于本地构建 assets/examples.db）
 /tatoeba/
+
+# Local UI backups and generated preview exports
+/.local-ui-backups/
+/dist-ui-preview/
+/supabase/.temp/
+
+# Python interpreter caches
+__pycache__/
+*.py[cod]

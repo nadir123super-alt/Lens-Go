@@ -19,6 +19,7 @@ import { fetchPhrasesForObject } from './aiService';
 import { findExamples } from './exampleService';
 import { supabase } from './supabaseClient';
 import { sanitizePhrases, sanitizeSentence } from './textCleaner';
+import { wordIllustrations } from './wordIllustrationService';
 
 // AI API Key（从环境变量读取 - 文字任务使用 DeepSeek）
 const API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || '';
@@ -517,6 +518,7 @@ export async function addVocabulary(
 
   invalidateVocabularyCache();
   console.log(`📝 [addVocabulary] 已保存: ${word} (source: ${source})`);
+  wordIllustrations.warm({ word, translation });
   return 'saved';
 }
 
@@ -587,6 +589,7 @@ export async function autoAddVocabulary(
 
   invalidateVocabularyCache();
   console.log('📝 [autoAddVocabulary] 写入完成，返回 saved');
+  wordIllustrations.warm({ word, translation });
   return 'saved';
 }
 

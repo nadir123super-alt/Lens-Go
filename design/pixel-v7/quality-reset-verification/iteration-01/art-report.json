@@ -1,0 +1,42 @@
+{
+  "canvas": [
+    160,
+    176
+  ],
+  "floor_axes": [
+    [
+      2,
+      1
+    ],
+    [
+      -2,
+      1
+    ]
+  ],
+  "palette_roles": 32,
+  "images": {
+    "mint-sunroom": {
+      "size": [
+        160,
+        176
+      ],
+      "opaque_colors": 31
+    },
+    "cat-sleep-32": {
+      "size": [
+        32,
+        28
+      ],
+      "opaque_colors": 8
+    },
+    "cat-front-48": {
+      "size": [
+        48,
+        48
+      ],
+      "opaque_colors": 8
+    }
+  },
+  "source": "design/pixel-v7/tools/quality-art.py",
+  "integration": "Stage 1 only; after approval refine-art.py can call generate(); do not run old master over approved outputs."
+}

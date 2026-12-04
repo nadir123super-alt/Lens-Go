@@ -1,0 +1,8 @@
+const fs=require('node:fs');const p='scripts/round5-presentation-inverses.json',m=JSON.parse(fs.readFileSync(p,'utf8'));
+function change(file,fn){const before=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'),after=fn(before);if(before===after)throw Error('No change '+file);fs.writeFileSync(file,after);m.changes.push({file,before,after});fs.writeFileSync(p,JSON.stringify(m,null,2)+'\n');}
+change('app/_layout.tsx',s=>s.replace("import { HERITAGE as H, useAppearance } from '@/services/AppearanceContext';\n",'').replace('function FullScreenLoading() {','function FullScreenLoading() {\n  const { isHeritage } = useAppearance();').replace('style={loadingStyles.container}','style={[loadingStyles.container, isHeritage && { backgroundColor: H.background }]}').replace('color="#FF6B6B"','color={isHeritage ? H.gold : "#FF6B6B"}'));
+change('app/(tabs)/achievements.tsx',s=>s.replace('backgroundColor: H.ink, borderRadius: 99','backgroundColor: H.action, borderTopWidth: 2, borderTopColor: H.actionHighlight, borderBottomWidth: 5, borderBottomColor: H.actionEdge, borderRadius: 99'));
+change('app/practice.tsx',s=>s.replace('waveformInner: { backgroundColor: H.ink }','waveformInner: { backgroundColor: H.action }'));
+// The primary action uses white foreground; legacy white/gold-on-dark mapping remains separate.
+change('services/AppearanceContext.tsx',s=>s.replace("'#ff6b6b': HERITAGE.rose", "'#ff6b6b': HERITAGE.rose").replace("...(/^(title|headerTitle|pageTitle)$/.test(name)","...(/^(mainBtnText|sendCodeBtnText|searchButtonText|detailButtonText|submitBtnText|codeBtnText)$/.test(name) ? { color: HERITAGE.onAction } : {}),\n        ...(/^(title|headerTitle|pageTitle)$/.test(name)"));
+console.log('Final readable action roles and loading canvas applied.');

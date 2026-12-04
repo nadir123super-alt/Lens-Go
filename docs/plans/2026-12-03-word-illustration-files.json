@@ -1,0 +1,82 @@
+[
+  {
+    "file": "services/vocabularyService.ts",
+    "sha256": "af0539daa6210821aad4f684d49ee27ca46637c7cc9e36f4ace982034708781c"
+  },
+  {
+    "file": "scripts/pixel-baseline.cjs",
+    "sha256": "6fe5b33e6e317f9415169d2c4f4ce678780423098a5c814b5c0efafc2c08c0b6"
+  },
+  {
+    "file": "scripts/verify-pixel-theme.cjs",
+    "sha256": "7843a25cf0ea730a3e5224975185732afb5dd30f169be02cde6d59f1e7106c3b"
+  },
+  {
+    "file": "scripts/verify-pixel-quality.py",
+    "sha256": "61531cbb9d384675e42ee9b2b26789f759634908d6472ec14cabcdde37c9b474"
+  },
+  {
+    "file": "scripts/verify-ui-theme.cjs",
+    "sha256": "0aba758cfe52dc665fef0d822fc47f058629962e107083cc477664cc4be6a11c"
+  },
+  {
+    "file": "shared/wordIllustration.ts",
+    "sha256": "734cb0e5ad29c07587d70a0bebc9d4477dff181b832749ccba1f9f20244c49c8"
+  },
+  {
+    "file": "services/wordIllustrationClient.ts",
+    "sha256": "e925567d7ca54c138c9ecd216918b99ed186f44ac60b212ddc24e66187125548"
+  },
+  {
+    "file": "services/wordIllustrationService.ts",
+    "sha256": "39b376cec6c2dab81d79c4efc08fc1d429c27f696254d97f3f7872b8f9c1a1b6"
+  },
+  {
+    "file": "hooks/useWordIllustration.ts",
+    "sha256": "d68ea889666c3c40627e998194a5c25d1b18087ca2a1f558b54f173a83bbbac4"
+  },
+  {
+    "file": "components/pixel/WordDetailHero.tsx",
+    "sha256": "8e4943147454c323eed90cec46be2c3f8783be10d2c300c86e02ee45b7ffc61f"
+  },
+  {
+    "file": "components/pixel/screens/word-detail.tsx",
+    "sha256": "eb7f89dcff958f405bb529522efd43f9fa858284f626a7af0bbfe3b66c5f5a56"
+  },
+  {
+    "file": "supabase/functions/word-illustration/handler.ts",
+    "sha256": "e7c4ae4a154e1078bb8d60b3801b0c64bb6a9a93c65b2b65471774ceabdbe66e"
+  },
+  {
+    "file": "supabase/functions/word-illustration/index.ts",
+    "sha256": "e69421f8173e03d8d0bc1c03a2d016af4fdb43425b4ad246c15badd14e9d0373"
+  },
+  {
+    "file": "supabase/functions/word-illustration/pixelize.ts",
+    "sha256": "1be3c9a5f1f756f26e9886aa7603acd45d53de83800d1f479a00a13988d9db9b"
+  },
+  {
+    "file": "supabase/functions/word-illustration/provider.ts",
+    "sha256": "d020beb45f76d79539d32504b64a8df65bb22897e828b276d227a2c0eceb2817"
+  },
+  {
+    "file": "supabase/functions/word-illustration/provider_test.ts",
+    "sha256": "8ea320c9ca03648563f210aa73ae5d36ff27838ce524f6f596bf015d942bca21"
+  },
+  {
+    "file": "supabase/functions/word-illustration/tasks.ts",
+    "sha256": "48bcaa12bc9d1cb16ddebf1cda73b5c6998fc1c0ef7ca80939a4434e22fb743e"
+  },
+  {
+    "file": "supabase/migrations/20261203080000_word_illustrations.sql",
+    "sha256": "ba361a38d6d7c62a144c45b7700218090bec10fdad61d32ba4447d72ec00f595"
+  },
+  {
+    "file": "docs/单词像素配图-魔搭配置指南.md",
+    "sha256": "f356b83a6c3dbc8d84840beb653c0f004179871f02825df461474b6f97f9a1a2"
+  },
+  {
+    "file": "scripts/test-word-illustration.cjs",
+    "sha256": "67dbb004174365b84ced99c655bab5fbde46b666ad48cfa013cae6b19140e75b"
+  }
+]

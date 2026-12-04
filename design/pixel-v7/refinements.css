@@ -1,0 +1,63 @@
+/* B round two: quiet paper, local leaf panels, warm scene structure. */
+:root{--paper:#F2F7F2;--light:#FFFEF8;--line:#D6D3BB;--muted:#566B62}
+.profile span,.hero p,.learning-title p,.translation{font-size:16px}
+.screen .eyebrow,.screen .sample,.hero-copy>p,.section-title>span,.tool-grid small,.about,.photo figcaption,.practice-ribbon,.leaf-stamp{display:none}
+.app-top>strong>span{font-size:14px}.app-top{min-height:48px;padding:12px 16px 4px}
+.profile{padding:8px 16px 12px}.profile strong{font-size:17px}.profile span{font-size:14px}
+.icon-btn{background:transparent;border:0}
+.hero{margin-bottom:12px;overflow:hidden}.hero-copy{padding:0 0 8px}.hero h2{font-size:24px;margin:0;line-height:1.5}
+.hero .scene{width:352px;max-width:none;height:224px;aspect-ratio:auto;display:block;margin-left:calc((100% - 352px)/2)}
+.b .hero .scene{height:224px;aspect-ratio:auto}
+.primary,.secondary{position:relative;border:2px solid var(--green);box-shadow:inset 0 0 0 2px #819568,0 4px 0 #35482F;min-height:52px;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,100% 2px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,4px 2px);margin-bottom:4px}
+.primary:active,.secondary:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #819568,0 2px 0 #35482F;filter:none}
+.secondary{background:var(--light);border-color:#A9AD8C;color:var(--ink);box-shadow:inset 0 0 0 2px #ECECD9,0 4px 0 #A9AD8C}
+.primary .icon{background:#F2F7F2;border:0;width:32px;height:32px}
+.discover{justify-content:center;gap:12px}.discover>span{display:none}
+.stats{padding:8px 0;margin-bottom:12px;background:transparent;border-top:0}.stats strong{font-size:24px}.stats span{font-size:14px}
+.section-title{margin-bottom:8px}.section-title h3{font-size:16px}
+.tool-grid,.b .tool-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tool-grid button,.b .tool-grid button{min-height:56px;padding:8px;gap:8px;flex-wrap:nowrap;align-items:center;background:#D8EEE4;border:0}
+.tool-grid button>span,.b .tool-grid button>span{min-width:0;flex:1}.tool-grid button strong{font-size:16px;white-space:normal}.tool-grid .icon{margin:0}
+.utility{border-bottom:0}.utility button{font-size:14px;min-height:48px}.utility .icon{width:32px;height:32px}
+.bottom-nav{background:var(--light);padding:8px 8px 12px;border-top:2px solid #BEC5A3;margin-top:8px}.bottom-nav span{font-size:14px}.bottom-nav button{gap:2px}.bottom-nav .selected{background:#E1E8CA}
+.learning .app-top{min-height:52px;padding:4px 16px}.back{font-size:16px}.learning-title{padding:4px 16px 16px}.learning-title h2{font-size:24px;margin:0 0 4px}.learning-title p{font-size:16px}
+.photo{padding:0;border:0;margin-bottom:16px}.photo>img{height:200px}
+.reading{padding:16px;margin-bottom:16px;border:0;border-top:2px solid #A9B78C;box-shadow:0 2px 0 #DFDDC9}
+.word{font-size:32px;margin:0 0 8px}.phonetic{font-size:16px}.sound{background:#D8EEE4;width:52px;height:52px}
+.reading-divider{margin:16px 0 8px}.english{font-size:18px;line-height:1.9;text-align:left;word-spacing:2px}.english span{display:inline;border-bottom:1px solid #899773;padding-bottom:3px}.translation{font-size:16px;margin:12px 0 16px}
+.text-btn{font-size:16px;display:inline-flex;align-items:center;gap:6px}.text-btn .icon{width:32px;height:32px}
+.actions button,.result-tools button{font-size:16px}.actions .icon{width:32px;height:32px}.actions{grid-template-columns:1.2fr 1fr}
+.speed{font-size:14px}.speed button{font-size:16px;background:var(--light)}
+.recorder{margin:16px;padding:16px;background:#D8EEE4;border:0}.recorder p{font-size:14px;margin:4px 0}.wave{height:40px}.record{margin:8px 0 4px}.record.recording{box-shadow:inset 0 0 0 2px #D99A7A,0 4px 0 #566B62}
+.prototype-note{margin:8px 16px 16px;font-size:14px;color:var(--muted);line-height:1.5}.prototype-note button{padding:0;text-decoration:underline;font-size:14px;min-height:44px}
+/* Phone is a separate App viewport, never a crop of the comparison board. */
+body.phone{height:100dvh;overflow:hidden;background:var(--paper)}
+.phone .board-head,.phone .controls,.phone .board-foot,.phone .proposal-label{display:none!important}
+.phone #board,.phone.single #board{display:block;padding:0;height:100%;width:100%;margin:0}
+.phone .proposal{width:100%;height:100%;margin:0}
+.phone .screen{width:100%;height:100%;margin:0;box-shadow:none;display:flex;flex-direction:column;overflow:hidden}
+.phone .app-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:8px;scrollbar-width:none}
+.phone .bottom-nav{flex:none;position:relative;margin:0;padding-bottom:max(16px,env(safe-area-inset-bottom));z-index:5}
+.phone #toast{bottom:104px}
+@media(min-width:701px){.phone #board{max-width:390px;margin:auto!important}.phone .screen{width:100%}}
+@media(max-width:380px){.profile{gap:8px}.profile strong{font-size:16px}.tool-grid button strong{font-size:16px}.actions{grid-template-columns:1.2fr 1fr}.actions button{gap:4px;padding:8px 2px}.learning-title h2{font-size:23px}}
+/* A/C retained as comparisons; their original distinct structural layouts remain. */
+.a .hero .scene{width:176px;height:112px;margin-left:auto}.c .hero .scene{height:192px}.a .hero-copy{padding-bottom:12px}.a .tool-grid,.c .tool-grid{grid-template-columns:1fr}
+
+/* Screenshot correction: keep secondary result actions above the dock. */
+.result .photo>img{height:176px}.result .learning-title{padding-bottom:12px}.result .reading{margin-bottom:12px}.result .translation{margin-bottom:12px}.result .result-tools{margin-bottom:16px}
+
+@media(max-width:380px){.result .photo>img{height:144px}}
+
+/* Sunny cat: stable identity row and separate hint at every phone width. */
+.profile{padding-bottom:4px;gap:8px}.avatar{width:48px;height:48px}.profile-hint{margin:0 16px 8px;color:var(--muted);font-size:14px}.tool-grid button,.b .tool-grid button,.sound,.recorder,.bottom-nav .selected{background:var(--leaf)}
+
+/* Scene-depth prototype: same grouped header contract; integer 2x scene. */
+.profile-copy{flex:1;min-width:0;text-align:left}.profile-copy .profile-hint{margin:4px 0 0;text-align:left}.home.b .hero{overflow:hidden}.home.b .hero .scene{width:352px;height:224px;max-width:none;object-fit:contain;position:relative;left:50%;transform:translateX(-50%);display:block;margin:0;image-rendering:pixelated}
+
+/* Quality reset: native 2x portrait scene, restrained edges and phone column. */
+.home.b .hero .scene{width:288px;height:320px}
+.primary,.secondary,.reading,.recorder,.icon-btn{border-radius:0;border-width:1px;box-shadow:0 2px 0 var(--line)}
+.primary{box-shadow:0 2px 0 #1E514A}
+.stats strong{font-size:22px}.stats{padding:10px 0}.stats .icon{width:32px;height:32px}
+@media(min-width:701px){.phone #board{max-width:480px}}

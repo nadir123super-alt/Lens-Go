@@ -1,0 +1,97 @@
+{
+  "source": "references/user-quality-target/kitchen-reference.png",
+  "asset": "assets/room-kitchen-reference.png",
+  "sourceSHA256": "e66cb0702e433d9f31bf0adface4b4492c1c5d7ddb9b9a02ccfd3a92f7e6d00f",
+  "crop": [
+    41,
+    46,
+    481,
+    507
+  ],
+  "assetSize": [
+    660,
+    589
+  ],
+  "resampled": true,
+  "verificationAsset": "five-rooms-verification/kitchen-cutout-before-wall-alignment.png",
+  "beforeAlignmentSize": [
+    440,
+    461
+  ],
+  "geometryAlignment": {
+    "targetCanvas": [
+      660,
+      589
+    ],
+    "sourcePerimeter": [
+      [
+        247,
+        0
+      ],
+      [
+        0,
+        124
+      ],
+      [
+        0,
+        367
+      ],
+      [
+        192,
+        463
+      ],
+      [
+        439,
+        339
+      ],
+      [
+        439,
+        96
+      ]
+    ],
+    "targetPerimeter": [
+      [
+        330,
+        0
+      ],
+      [
+        0,
+        165
+      ],
+      [
+        0,
+        424
+      ],
+      [
+        330,
+        589
+      ],
+      [
+        660,
+        424
+      ],
+      [
+        660,
+        165
+      ]
+    ],
+    "sourceCenter": [
+      247,
+      243
+    ],
+    "targetCenter": [
+      330,
+      259
+    ],
+    "method": "Six affine triangles on the two wall planes and the floor; nearest-neighbour sampling.",
+    "wallHalfWidth": 330,
+    "wallRise": 165,
+    "wallHeight": 259
+  },
+  "sourceRGBPreservedExceptPedestalRepair": true,
+  "repairMask": "five-rooms-verification/kitchen-pedestal-repair-mask.png",
+  "repair": "Small plain grey pedestal edge obscured by screenshot expand control, extrapolated from adjacent edge.",
+  "removed": "Dark outside background and screenshot expand button.",
+  "display": "Same centered 288x320 scene and 288x(288*589/660) reference viewport as bedroom; preserve aspect ratio.",
+  "mode": "User-provided reference, reused at explicit request; not original artwork."
+}

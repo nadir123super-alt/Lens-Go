@@ -1,0 +1,100 @@
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\AchievementUnlockModal.tsx
+  22:10  warning  'isAnimating' is assigned a value but never used                                                                                                    @typescript-eslint/no-unused-vars
+  62:6   warning  React Hook useEffect has missing dependencies: 'iconColorAnim', 'opacityAnim', and 'scaleAnim'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\bind-wechat.tsx
+  10:17  warning  'Image' is defined but never used  @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\camera.tsx
+     1:44   warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times       import/no-duplicates
+    32:78   warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times       import/no-duplicates
+    63:13   warning  Array type using 'Array<T>' is forbidden. Use 'T[]' instead                                                    @typescript-eslint/array-type
+    81:7    warning  'DETECTION_INTERVAL' is assigned a value but never used                                                        @typescript-eslint/no-unused-vars
+    83:16   warning  'SCREEN_W' is assigned a value but never used                                                                  @typescript-eslint/no-unused-vars
+   102:9    warning  'router' is assigned a value but never used                                                                    @typescript-eslint/no-unused-vars
+   107:9    warning  'identifyMode' is assigned a value but never used                                                              @typescript-eslint/no-unused-vars
+   143:9    warning  'isDetectionRunning' is assigned a value but never used                                                        @typescript-eslint/no-unused-vars
+   150:23   warning  'setSearchQuery' is assigned a value but never used                                                            @typescript-eslint/no-unused-vars
+   167:10   warning  'recordingPhraseIdx' is assigned a value but never used                                                        @typescript-eslint/no-unused-vars
+   168:10   warning  'isRecording' is assigned a value but never used                                                               @typescript-eslint/no-unused-vars
+   169:10   warning  'recordScore' is assigned a value but never used                                                               @typescript-eslint/no-unused-vars
+   209:6    warning  React Hook useEffect has a missing dependency: 'stopSpeech'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   397:109  warning  Array type using 'Array<T>' is forbidden. Use 'T[]' instead                                                    @typescript-eslint/array-type
+   625:9    warning  'handleSearchSubmit' is assigned a value but never used                                                        @typescript-eslint/no-unused-vars
+   651:9    warning  'handleOpenVocab' is assigned a value but never used                                                           @typescript-eslint/no-unused-vars
+   657:9    warning  'handleStartRecording' is assigned a value but never used                                                      @typescript-eslint/no-unused-vars
+   676:9    warning  'handleStopRecording' is assigned a value but never used                                                       @typescript-eslint/no-unused-vars
+  1117:10   warning  'base64ToPixelData' is defined but never used                                                                  @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\detection-overlay.tsx
+   1:44  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+  26:46  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\login.tsx
+   44:6   warning  React Hook useEffect has a missing dependency: 'refreshAuthState'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  118:15  warning  'data' is assigned a value but never used                                                                            @typescript-eslint/no-unused-vars
+  138:14  warning  'error' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+  170:14  warning  'error' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\modal.tsx
+  2:47  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times  import/no-duplicates
+  6:28  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times  import/no-duplicates
+  7:28  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times  import/no-duplicates
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\oral-history.tsx
+   1:44  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+  15:44  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\practice.tsx
+  127:44  warning  A `require()` style import is forbidden                                                                                                  @typescript-eslint/no-require-imports
+  204:44  warning  A `require()` style import is forbidden                                                                                                  @typescript-eslint/no-require-imports
+  266:27  warning  'setUnlockedBadgeId' is assigned a value but never used                                                                                  @typescript-eslint/no-unused-vars
+  292:6   warning  React Hook useEffect has missing dependencies: 'initSession' and 'stopGlobalSpeech'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\register.tsx
+  132:14  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+  221:14  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\search.tsx
+  1:33  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times  import/no-duplicates
+  3:97  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times  import/no-duplicates
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\star-button.tsx
+  16:12  warning  Array type using 'Array<T>' is forbidden. Use 'T[]' instead  @typescript-eslint/array-type
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\tabs-_layout.tsx
+  35:7   warning  'TABBAR_HEIGHT' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  38:10  warning  'TabIcon' is defined but never used                 @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\tabs-achievements.tsx
+   18:30  warning  'useEffect' is defined but never used    @typescript-eslint/no-unused-vars
+  167:68  warning  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\tabs-ai-conversation.tsx
+    1:34   warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times                                         import/no-duplicates
+    3:108  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\PixelPrimitives.tsx' imported multiple times                                         import/no-duplicates
+  214:6    warning  React Hook useEffect has missing dependencies: 'cleanupRecording' and 'clearInactivityTimer'. Either include them or remove the dependency array   react-hooks/exhaustive-deps
+  356:6    warning  React Hook useCallback has a missing dependency: 'clearInactivityTimer'. Either include it or remove the dependency array                          react-hooks/exhaustive-deps
+  445:6    warning  React Hook useCallback has missing dependencies: 'resetSilenceTimer' and 'startMetering'. Either include them or remove the dependency array       react-hooks/exhaustive-deps
+  535:6    warning  React Hook useCallback has a missing dependency: 'handleVAD'. Either include it or remove the dependency array                                     react-hooks/exhaustive-deps
+  560:6    warning  React Hook useCallback has a missing dependency: 'onSilenceTimeout'. Either include it or remove the dependency array                              react-hooks/exhaustive-deps
+  677:6    warning  React Hook useCallback has a missing dependency: 'setStatusAndRef'. Either include it or remove the dependency array                               react-hooks/exhaustive-deps
+  762:6    warning  React Hook useCallback has a missing dependency: 'setStatusAndRef'. Either include it or remove the dependency array                               react-hooks/exhaustive-deps
+  836:6    warning  React Hook useCallback has missing dependencies: 'clearInactivityTimer' and 'setStatusAndRef'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\tabs-settings.tsx
+  26:7  warning  'ANCHOR_COLOR' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\tabs-vocabulary.tsx
+   1:44  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+  19:61  warning  'c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\node_modules\react-native\index.js' imported multiple times  import/no-duplicates
+
+c:\Users\Lenovo\Desktop\简历＆项目\项目文件2\Lens Go\components\pixel\screens\word-detail.tsx
+  299:6   warning  React Hook useEffect has a missing dependency: 'stopGlobalSpeech'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  331:6   warning  React Hook useCallback has a missing dependency: 'globalSpeak'. Either include it or remove the dependency array     react-hooks/exhaustive-deps
+  379:23  warning  A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+
+✖ 62 problems (0 errors, 62 warnings)
+  0 errors and 7 warnings potentially fixable with the `--fix` option.
+

@@ -1,0 +1,68 @@
+{
+  "externalRequests": [],
+  "errors": [],
+  "layouts": [
+    {
+      "view": "b",
+      "width": 360,
+      "documentWidth": 360,
+      "brokenImages": 0,
+      "toolsVisible": true,
+      "hint": {
+        "x": 16,
+        "y": 108,
+        "width": 328,
+        "height": 21,
+        "top": 108,
+        "right": 344,
+        "bottom": 129,
+        "left": 16
+      }
+    },
+    {
+      "view": "practice",
+      "width": 360,
+      "documentWidth": 360,
+      "brokenImages": 0,
+      "toolsVisible": true
+    },
+    {
+      "view": "result",
+      "width": 360,
+      "documentWidth": 360,
+      "brokenImages": 0,
+      "toolsVisible": true
+    },
+    {
+      "view": "b",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": 0,
+      "toolsVisible": true,
+      "hint": {
+        "x": 16,
+        "y": 108,
+        "width": 358,
+        "height": 21,
+        "top": 108,
+        "right": 374,
+        "bottom": 129,
+        "left": 16
+      }
+    },
+    {
+      "view": "practice",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": 0,
+      "toolsVisible": true
+    },
+    {
+      "view": "result",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": 0,
+      "toolsVisible": true
+    }
+  ]
+}

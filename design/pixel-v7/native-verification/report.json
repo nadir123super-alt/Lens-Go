@@ -1,0 +1,56 @@
+{
+  "source": "real Expo Web export; fresh unauthenticated context; no prototype",
+  "screenshots": [
+    "design/pixel-v7/native-verification/app-pixel-login-390x844.png",
+    "design/pixel-v7/native-verification/app-pixel-register-390x844.png",
+    "design/pixel-v7/native-verification/app-pixel-login-360x844.png",
+    "design/pixel-v7/native-verification/app-pixel-register-360x844.png"
+  ],
+  "pages": [
+    {
+      "route": "login",
+      "width": 390,
+      "actualPath": "/login",
+      "documentWidth": 390,
+      "persistedPixel": true,
+      "inputCount": 2,
+      "svgCount": 34
+    },
+    {
+      "route": "register",
+      "width": 390,
+      "actualPath": "/register",
+      "documentWidth": 390,
+      "persistedPixel": true,
+      "inputCount": 3,
+      "svgCount": 35
+    },
+    {
+      "route": "login",
+      "width": 360,
+      "actualPath": "/login",
+      "documentWidth": 360,
+      "persistedPixel": true,
+      "inputCount": 2,
+      "svgCount": 34
+    },
+    {
+      "route": "register",
+      "width": 360,
+      "actualPath": "/register",
+      "documentWidth": 360,
+      "persistedPixel": true,
+      "inputCount": 3,
+      "svgCount": 35
+    }
+  ],
+  "pageErrors": [],
+  "blockedExternalRequests": 0,
+  "protectedHome": {
+    "actualPath": "/login",
+    "loginVisible": true
+  },
+  "bundleFiles": [
+    "/_expo/static/js/web/entry-f96dc66fb481b8df894014aad9ab93db.js"
+  ]
+}

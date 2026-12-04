@@ -1,0 +1,107 @@
+[
+  {
+    "file": "app/(tabs)/index.tsx",
+    "target": "components/macaron/screens/tabs-index.tsx",
+    "name": "HomeScreen"
+  },
+  {
+    "file": "app/(tabs)/achievements.tsx",
+    "target": "components/macaron/screens/tabs-achievements.tsx",
+    "name": "AchievementsScreen"
+  },
+  {
+    "file": "app/(tabs)/ai-conversation.tsx",
+    "target": "components/macaron/screens/tabs-ai-conversation.tsx",
+    "name": "AIConversationScreen"
+  },
+  {
+    "file": "app/(tabs)/vocabulary.tsx",
+    "target": "components/macaron/screens/tabs-vocabulary.tsx",
+    "name": "VocabularyScreen"
+  },
+  {
+    "file": "app/(tabs)/settings.tsx",
+    "target": "components/macaron/screens/tabs-settings.tsx",
+    "name": "SettingsScreen"
+  },
+  {
+    "file": "app/(tabs)/evaluation-summary.tsx",
+    "target": "components/macaron/screens/tabs-evaluation-summary.tsx",
+    "name": "EvaluationSummaryScreen"
+  },
+  {
+    "file": "app/(tabs)/_layout.tsx",
+    "target": "components/macaron/screens/tabs-_layout.tsx",
+    "name": "TabLayout"
+  },
+  {
+    "file": "app/search.tsx",
+    "target": "components/macaron/screens/search.tsx",
+    "name": "SearchScreen"
+  },
+  {
+    "file": "app/word-detail.tsx",
+    "target": "components/macaron/screens/word-detail.tsx",
+    "name": "WordDetailScreen"
+  },
+  {
+    "file": "app/practice.tsx",
+    "target": "components/macaron/screens/practice.tsx",
+    "name": "PracticeScreen"
+  },
+  {
+    "file": "app/settings-detail.tsx",
+    "target": "components/macaron/screens/settings-detail.tsx",
+    "name": "SettingsDetailScreen"
+  },
+  {
+    "file": "app/login.tsx",
+    "target": "components/macaron/screens/login.tsx",
+    "name": "LoginScreen"
+  },
+  {
+    "file": "app/register.tsx",
+    "target": "components/macaron/screens/register.tsx",
+    "name": "RegisterScreen"
+  },
+  {
+    "file": "app/camera.tsx",
+    "target": "components/macaron/screens/camera.tsx",
+    "name": "CameraScreen"
+  },
+  {
+    "file": "app/oral-history.tsx",
+    "target": "components/macaron/screens/oral-history.tsx",
+    "name": "OralHistoryScreen"
+  },
+  {
+    "file": "app/oral-history-detail.tsx",
+    "target": "components/macaron/screens/oral-history-detail.tsx",
+    "name": "OralHistoryDetailScreen"
+  },
+  {
+    "file": "app/bind-email.tsx",
+    "target": "components/macaron/screens/bind-email.tsx",
+    "name": "BindEmailScreen"
+  },
+  {
+    "file": "app/bind-phone.tsx",
+    "target": "components/macaron/screens/bind-phone.tsx",
+    "name": "BindPhoneScreen"
+  },
+  {
+    "file": "app/bind-wechat.tsx",
+    "target": "components/macaron/screens/bind-wechat.tsx",
+    "name": "BindWechatScreen"
+  },
+  {
+    "file": "app/edit-nickname.tsx",
+    "target": "components/macaron/screens/edit-nickname.tsx",
+    "name": "EditNicknameScreen"
+  },
+  {
+    "file": "app/modal.tsx",
+    "target": "components/macaron/screens/modal.tsx",
+    "name": "ModalScreen"
+  }
+]

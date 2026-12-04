@@ -1,5 +1,6 @@
 /**
- * TTS 服务 v8 — 系统原生语音（expo-speech）
+ * TTS 服务 — 可选豆包云朗读，离线/未开通时回退系统语音。
+ * 以 EXPO_PUBLIC_TTS_PROVIDER=doubao 选择；云密钥只保存在服务端。
  *
  * 变更说明（v8）：
  * - 从「微软 Edge TTS 神经网络语音（网络合成）」切换为「系统自带 TTS（expo-speech）」
@@ -21,6 +22,7 @@
  */
 
 import * as Speech from 'expo-speech';
+import doubaoTtsService from './doubaoTtsService';
 import { getSpeechRate } from './speechSettingsService';
 
 // ====== 情感风格定义（保留类型，供上层兼容使用）======
@@ -55,9 +57,10 @@ class EdgeTtsService {
   private resolveCurrentPromise: (() => void) | null = null;
   // 当前播放的 utterance 标识（用于忽略过期回调）
   private playToken = 0;
+  private sequenceToken = 0;
 
   async init(): Promise<void> {
-    console.log('[TTS] 使用系统原生语音（expo-speech）作为 TTS 引擎');
+    console.log(doubaoTtsService.enabled ? '[TTS] 云端朗读已选择，离线时回退系统语音' : '[TTS] 使用系统语音');
   }
 
   /**
@@ -178,29 +181,48 @@ class EdgeTtsService {
    * 使用系统 TTS 播放单段文本（核心方法）
    */
   async speak(options: TtsOptions): Promise<() => void> {
+    this.stop();
+    return this.startSpeech(options);
+  }
+
+  private async startSpeech(options: TtsOptions): Promise<() => void> {
     const { text, language = 'en', onStart, onDone, onError, onProgress } = options;
 
     console.log(`[TTS] speak() 被调用: [${language}] "${text.substring(0, 40)}..."`);
 
-    // 先停止上一段
-    this.stop();
+    // Capture before any await so stopping during audio-session setup cannot revive speech.
+    const token = ++this.playToken;
 
     // ★ 关键修复：播放前切换为纯播放音频会话，避免被录音模式静音
     await this.preparePlaybackSession();
-
-    const token = ++this.playToken;
+    if (token !== this.playToken) return () => {};
     this.isPlaying = true;
     this.currentText = text;
     this.onDoneCallback = onDone || null;
     this.onProgressCallback = onProgress || null;
 
-    // 立即触发 onStart，让 UI 即时响应
-    onStart?.();
-
     // 应用用户语速 + 基准校准
     const userRate = getSpeechRate();
     const adjustedRate = userRate * BASE_RATE;
     const systemLang = SYSTEM_LANG[language];
+
+    if (doubaoTtsService.enabled) {
+      const cloud = await doubaoTtsService.trySpeak({ text, language, rate: userRate }, {
+        onStart: () => { if (token === this.playToken) onStart?.(); },
+        onProgress: index => { if (token === this.playToken) this.onProgressCallback?.(index); },
+        onDone: () => {
+          if (token !== this.playToken) return;
+          this.isPlaying = false;
+          const callback = this.onDoneCallback;
+          this.onDoneCallback = null; this.onProgressCallback = null; this.currentText = '';
+          callback?.();
+        },
+      });
+      if (token !== this.playToken) return () => {};
+      if (cloud) return () => { if (token === this.playToken) this.stop(); };
+    }
+
+    onStart?.();
 
     // 进度估算：系统 TTS 无精确字符回调，使用时间估算模拟
     this.startEstimatedProgress(text, adjustedRate);
@@ -253,7 +275,7 @@ class EdgeTtsService {
       onDone?.();
     }
 
-    return () => this.stop();
+    return () => { if (token === this.playToken) this.stop(); };
   }
 
   /**
@@ -299,7 +321,9 @@ class EdgeTtsService {
    * 停止播放
    */
   stop(): void {
+    this.sequenceToken++;
     this.playToken++; // 使旧回调失效
+    doubaoTtsService.stop();
     this.clearProgressTimer();
     this.isPlaying = false;
     try {
@@ -335,6 +359,9 @@ class EdgeTtsService {
     onProgress?: (segmentIndex: number, charIndex: number) => void,
     _emotions?: EmotionStyle[]
   ): Promise<() => void> {
+    this.stop();
+    const sequence = this.sequenceToken;
+    const current = () => sequence === this.sequenceToken;
     const segments = this.splitText(text);
     console.log(`[TTS] speakMixed 被调用, text="${text.substring(0, 80)}...", segments=${segments.length}`);
 
@@ -348,14 +375,12 @@ class EdgeTtsService {
     const hasChinese = segments.some(s => s.language === 'zh');
     const isPure = !hasEnglish || !hasChinese;
 
-    let isCancelled = false;
-
     if (isPure) {
       // 纯英文或纯中文：直接一次性播放整段文本
       const language = hasEnglish ? 'en' : 'zh';
       console.log(`[TTS] 🎯 纯 ${language}，直接播放整段文本`);
 
-      this.speak({
+      void this.startSpeech({
         text,
         language,
         onStart,
@@ -367,8 +392,7 @@ class EdgeTtsService {
       });
 
       return () => {
-        isCancelled = true;
-        this.stop();
+        if (current()) this.stop();
       };
     }
 
@@ -376,7 +400,7 @@ class EdgeTtsService {
     console.log(`[TTS] 🔀 混合语言路径，${segments.length} 个片段`);
     (async () => {
       for (let i = 0; i < segments.length; i++) {
-        if (isCancelled) break;
+        if (!current()) return;
 
         const segment = segments[i];
         console.log(`[TTS] ▶️ 播放第 ${i + 1}/${segments.length} 段: "${segment.text.substring(0, 40)}..."`);
@@ -384,12 +408,12 @@ class EdgeTtsService {
         // 片段间短暂停顿
         if (i > 0) {
           await new Promise(resolve => setTimeout(resolve, 250));
-          if (isCancelled) break;
+          if (!current()) return;
         }
 
         await new Promise<void>((resolve, reject) => {
           this.resolveCurrentPromise = resolve;
-          this.speak({
+          void this.startSpeech({
             text: segment.text,
             language: segment.language,
             onStart: i === 0 ? onStart : undefined,
@@ -404,18 +428,21 @@ class EdgeTtsService {
             onProgress: (charIndex) => {
               onProgress?.(i, charIndex);
             },
-          });
+          }).catch(reject);
         });
       }
-      if (!isCancelled) {
+      if (current()) {
         console.log('[TTS] 🎉 所有片段播放完成，触发 onDone');
         onDone?.();
       }
-    })();
+    })().catch(error => {
+      if (!current()) return;
+      onError?.(error);
+      onDone?.();
+    });
 
     return () => {
-      isCancelled = true;
-      this.stop();
+      if (current()) this.stop();
     };
   }
 }

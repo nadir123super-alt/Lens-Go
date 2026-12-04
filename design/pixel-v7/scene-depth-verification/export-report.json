@@ -1,0 +1,10 @@
+{
+  "method": "scripts/export-ui-preview.cjs only; dotenv disabled; no values logged",
+  "status": 200,
+  "indexMatchesExport": true,
+  "entry": "_expo/static/js/web/entry-27821252cab95ac8143226fa36911fd6.js",
+  "entryMatchesExport": true,
+  "entrySha256": "79311c33166f4742d8f08f9fc6b40fd21b11c68b45af0a5c82634ac6f68e4509",
+  "serverRestarted": false,
+  "realAppCaptureStarted": false
+}

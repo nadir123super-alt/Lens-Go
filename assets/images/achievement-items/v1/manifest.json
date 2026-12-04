@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "nativeSize": 64,
+  "columns": 6,
+  "rows": 4,
+  "items": [
+    {
+      "id": "food-bowl",
+      "name": "饭碗",
+      "file": "food-bowl.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        20,
+        56,
+        53
+      ],
+      "colors": 9,
+      "sha256": "486a764ec58bdc61bf6709217b137e24575271d5041ab93dde15a67e5434923a"
+    },
+    {
+      "id": "cat-food",
+      "name": "猫粮",
+      "file": "cat-food.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        13,
+        7,
+        56,
+        59
+      ],
+      "colors": 12,
+      "sha256": "a811d7f4f3023b05a335de46e64e2be8f7c312bf5487b1d202af9b368fd550de"
+    },
+    {
+      "id": "water-bowl",
+      "name": "水碗",
+      "file": "water-bowl.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        21,
+        56,
+        53
+      ],
+      "colors": 9,
+      "sha256": "863075fb7b8ad4abd8d5fa856809d838981168da75b462524d99d5403beb261d"
+    },
+    {
+      "id": "cat-puree",
+      "name": "猫条",
+      "file": "cat-puree.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        21,
+        5,
+        44,
+        58
+      ],
+      "colors": 8,
+      "sha256": "8fe83135e35563e5f04feaa925fe9d34a187b7af95458b60929c193ff4421cc5"
+    },
+    {
+      "id": "bib",
+      "name": "口水巾",
+      "file": "bib.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        14,
+        13,
+        50,
+        54
+      ],
+      "colors": 8,
+      "sha256": "b85e90e03c952254b6d914c457f0a32c1a0c5cc75e0963374d152d33a462d6d9"
+    },
+    {
+      "id": "goat-milk",
+      "name": "羊奶粉",
+      "file": "goat-milk.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        14,
+        10,
+        51,
+        58
+      ],
+      "colors": 12,
+      "sha256": "6724caf3f0542c7a9eea08d10c2edea0105f942dbb6ad2fa8946aa301c39587b"
+    },
+    {
+      "id": "fur-ball",
+      "name": "毛球",
+      "file": "fur-ball.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        12,
+        13,
+        56,
+        53
+      ],
+      "colors": 5,
+      "sha256": "e84879f2407397258d301577aba79f5b0f6cd515c0175162e0aeac9398da37ab"
+    },
+    {
+      "id": "litter-box",
+      "name": "猫砂盆",
+      "file": "litter-box.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        12,
+        57,
+        54
+      ],
+      "colors": 9,
+      "sha256": "16f35fc5651bcbde1b3c995120d880dc775e0c48d12daa15e60304c1d984d740"
+    },
+    {
+      "id": "cat-brush",
+      "name": "猫梳子",
+      "file": "cat-brush.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        9,
+        10,
+        53,
+        58
+      ],
+      "colors": 10,
+      "sha256": "22ae9693f228f75825ce75c2f4f88bcec81ca71174ed2660ae0a76a66327df25"
+    },
+    {
+      "id": "cat-can",
+      "name": "猫罐头",
+      "file": "cat-can.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        12,
+        15,
+        52,
+        54
+      ],
+      "colors": 10,
+      "sha256": "925ef97730e69d6b4d1c1cbf69e83eca3874c2f4f8b97e952be6df251ffbf7c5"
+    },
+    {
+      "id": "chew-stick",
+      "name": "磨牙棒",
+      "file": "chew-stick.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        10,
+        16,
+        54,
+        49
+      ],
+      "colors": 9,
+      "sha256": "af67d1e8dde5f5f5a3c37c09b8d2a0d4f9d55d57a73c7d9c0ff0bc806457003d"
+    },
+    {
+      "id": "laser-pointer",
+      "name": "激光笔",
+      "file": "laser-pointer.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        11,
+        10,
+        55,
+        56
+      ],
+      "colors": 10,
+      "sha256": "27d951b6097bf0d62668e10c0d0e5d350fe565338f3b4b95e5e973993c9bdc1f"
+    },
+    {
+      "id": "dried-fish",
+      "name": "小鱼干",
+      "file": "dried-fish.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        12,
+        17,
+        51,
+        54
+      ],
+      "colors": 7,
+      "sha256": "9e0dc9fb2498de6f7e80fd174c19e091cdcca9fe4f8b8cd9d832d76355963ce0"
+    },
+    {
+      "id": "teaser-wand",
+      "name": "逗猫棒",
+      "file": "teaser-wand.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        11,
+        53,
+        56
+      ],
+      "colors": 13,
+      "sha256": "ffe4c7cf234fe62f177280a062496aeabc9b95af56f56e41d5c5f5fa7194aa10"
+    },
+    {
+      "id": "cat-grass",
+      "name": "猫草",
+      "file": "cat-grass.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        13,
+        6,
+        51,
+        59
+      ],
+      "colors": 10,
+      "sha256": "a0169c13ae881f1728235c3f5d1dca9c76e77579a955afbc3559836f43618772"
+    },
+    {
+      "id": "cardboard-box",
+      "name": "纸箱子",
+      "file": "cardboard-box.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        7,
+        12,
+        58,
+        58
+      ],
+      "colors": 7,
+      "sha256": "9f03f581470629ccbc86ea62fe386b0e096051956376bb3271e86dccc067b226"
+    },
+    {
+      "id": "freeze-dried",
+      "name": "冻干零食",
+      "file": "freeze-dried.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        13,
+        9,
+        59,
+        61
+      ],
+      "colors": 8,
+      "sha256": "94cc3965582aac199469b9e1c88e8c51254eae54cbfc9487612700821d058450"
+    },
+    {
+      "id": "scratch-board",
+      "name": "猫抓板",
+      "file": "scratch-board.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        20,
+        57,
+        59
+      ],
+      "colors": 7,
+      "sha256": "4e2bc1f519cfeb6c29c69cdd7e5fa01eda8b444789293ff29b0386318128172f"
+    },
+    {
+      "id": "cat-bed",
+      "name": "猫窝",
+      "file": "cat-bed.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        9,
+        8,
+        56,
+        57
+      ],
+      "colors": 9,
+      "sha256": "751df5703698d625b5ea3d8a4fcf364b19a580e223f8704102a685516b2d6744"
+    },
+    {
+      "id": "cat-tree",
+      "name": "猫爬架",
+      "file": "cat-tree.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        8,
+        8,
+        57,
+        62
+      ],
+      "colors": 13,
+      "sha256": "a9ba128873683f2befef6797cbd5e44503804d1a82d3c32d5439229eb1ee9f54"
+    },
+    {
+      "id": "cat-wheel",
+      "name": "小猫跑步机",
+      "file": "cat-wheel.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        10,
+        5,
+        56,
+        62
+      ],
+      "colors": 10,
+      "sha256": "b0a32ea322cdd33622edca7045e26f2074f6c5938fa26aef726e7421fd2d4e81"
+    },
+    {
+      "id": "cat-carrier",
+      "name": "猫咪外出包",
+      "file": "cat-carrier.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        10,
+        6,
+        56,
+        58
+      ],
+      "colors": 13,
+      "sha256": "0d4a4fdca039cefcc29aee2dc699781e8d2e0f05ee4eb8e4e58d0e7f1a2c70a0"
+    }
+  ],
+  "technique": "individually authored Python/Pillow pixel raster; no image generation API"
+}

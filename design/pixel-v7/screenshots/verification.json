@@ -1,0 +1,104 @@
+{
+  "errors": [],
+  "layouts": [
+    {
+      "view": "a",
+      "width": 390,
+      "scroll": 390,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "b",
+      "width": 390,
+      "scroll": 390,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "c",
+      "width": 390,
+      "scroll": 390,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "result",
+      "width": 390,
+      "scroll": 390,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "practice",
+      "width": 390,
+      "scroll": 390,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "a",
+      "width": 360,
+      "scroll": 360,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "b",
+      "width": 360,
+      "scroll": 360,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "c",
+      "width": 360,
+      "scroll": 360,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "result",
+      "width": 360,
+      "scroll": 360,
+      "brokenImages": [],
+      "overflow": []
+    },
+    {
+      "view": "practice",
+      "width": 360,
+      "scroll": 360,
+      "brokenImages": [],
+      "overflow": []
+    }
+  ],
+  "interactions": [
+    {
+      "recording": "录音中 · 状态演示",
+      "pressed": "true"
+    },
+    {
+      "stopped": "false"
+    },
+    {
+      "speed": "true"
+    },
+    {
+      "saved": "true"
+    },
+    {
+      "dialog": true
+    },
+    {
+      "home": 1
+    },
+    {
+      "stress": "single stress"
+    }
+  ],
+  "desktop": {
+    "viewport": 2160,
+    "scroll": 2160,
+    "panels": 5
+  }
+}

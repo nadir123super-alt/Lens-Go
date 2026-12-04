@@ -1,0 +1,7 @@
+PASS: all 220 backup hashes verified; all existing non-allowlisted files byte-identical, including services, initialization, wrappers, macaron and legacy shared components.
+PASS: 21 pixel screens + 3 shared components deterministic; non-render business blocks unchanged; WordBlocks exact; recording press events retained.
+PASS: tab entry semantics, six pixel navigation icons, opaque locked cards, isolated rendered action backings and form-gated captures. Isolated rendering is not E2E.
+PASS: vocabulary, inline icons, collection stars and camera permission artwork use pixel assets, preserving distinct states.
+{"backup": {"backup": ".local-ui-backups/quality-reset-stage2-20261203-145913", "files": 248, "protected": 92}, "opaqueCatPixelsCompared": 485, "catCanvas": [34, 28], "sceneCanvas": [144, 160], "sceneDisplay": [288, 320], "glyphs": 287, "svgExact": true, "protectedFilesUnchanged": 92}
+PASS: home avatar + flex:1/minWidth:0 text group; real nickname and hint unchanged, left-aligned wrapping, no external hint (shared 360/390 layout)
+PASS: backup integrity, selected 34x28 cat exact pixels, source/native asset equality, true PIXEL palette: 12 pairs >=4.5; min 4.70
