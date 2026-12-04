@@ -109,14 +109,13 @@ async function test(name,fn){await fn();count++;console.log('PASS: '+name);}
       assert.ok(luma(sprite.palette[2])<luma(sprite.palette[3]));
     }
   });
-  await test('weighted animation spends most selections resting and avoids long roaming',()=>{
+  await test('weighted action selections match 30 percent idle, 30 percent sleep and 10 percent each other action',()=>{
     const counts={};
     for(let i=0;i<1000;i++){
       const state=companion.nextCatAnimation({action:'idle',frame:3,loopsLeft:1},()=>i/1000);
       counts[state.action]=(counts[state.action]||0)+1;
     }
-    assert.ok(counts.idle>=470);assert.ok(counts.idle+counts.lie+counts.sleep>=770);
-    assert.ok(counts.walk+counts.jump<=130);
+    assert.deepEqual(counts,{idle:300,lie:100,sleep:300,groom:100,walk:100,jump:100});
   });
   await test('concurrent avatar and room loads share exactly one source and result',async()=>{
     let calls=0;const client=createUserCatClient({storage:memory(),load:async()=>{calls++;await new Promise(r=>setTimeout(r,5));return fixtures[0];}});

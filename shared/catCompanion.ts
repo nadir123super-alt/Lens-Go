@@ -88,12 +88,12 @@ export function isCatTraits(value:unknown):value is CatTraits{
 
 /** Durations in ms. Idle and resting dominate time; locomotion is brief. */
 export const CAT_CLIPS:Record<CatAction,{frames:number[];loops:[number,number];weight:number;loopFrom?:number;loopTo?:number}>={
-  idle:{frames:[1100,900,1100,100],loops:[3,5],weight:48},
-  lie:{frames:[180,200,800,850,800,850,200,220],loops:[2,3],weight:18,loopFrom:2,loopTo:5},
-  sleep:{frames:[200,220,1400,1300,1400,1300,220,240],loops:[2,4],weight:12,loopFrom:2,loopTo:5},
+  idle:{frames:[1100,900,1100,100],loops:[3,5],weight:30},
+  lie:{frames:[180,200,800,850,800,850,200,220],loops:[2,3],weight:10,loopFrom:2,loopTo:5},
+  sleep:{frames:[200,220,1400,1300,1400,1300,220,240],loops:[2,4],weight:30,loopFrom:2,loopTo:5},
   groom:{frames:[240,180,200,180,240,260],loops:[2,3],weight:10},
-  walk:{frames:[170,150,170,150,170,200],loops:[1,2],weight:8},
-  jump:{frames:[180,130,180,180,130,260],loops:[1,1],weight:4},
+  walk:{frames:[170,150,170,150,170,200],loops:[1,2],weight:10},
+  jump:{frames:[180,130,180,180,130,260],loops:[1,1],weight:10},
 };
 export const CAT_ACTION_NAMES:Record<CatAction,string>={idle:'正面待机',lie:'趴卧',sleep:'睡觉',groom:'舔毛',walk:'小步走动',jump:'原地跳跃'};
 export const initialCatAnimation=():CatAnimationState=>({action:'idle',frame:0,loopsLeft:3});
