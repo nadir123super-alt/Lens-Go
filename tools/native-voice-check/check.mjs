@@ -8,17 +8,18 @@ const {build}=createRequire(import.meta.url)('../shengwang-trial/node_modules/es
 const output=path.join(root,'node_modules/.cache/native-voice-check.cjs');
 await build({entryPoints:[path.join(root,'services/nativeVoiceCall.native.ts')],bundle:true,platform:'node',format:'cjs',outfile:output,plugins:[{name:'mock-mobile',setup(b){
  b.onResolve({filter:/^react-native$/},()=>({path:'react-native',namespace:'mock'}));
+ b.onResolve({filter:/^\.\/voicePreferenceService$/},()=>({path:'preference',namespace:'mock'}));
  b.onResolve({filter:/^react-native-agora$/},()=>({path:'agora',namespace:'mock'}));
  b.onResolve({filter:/^\.\/supabaseClient$/},()=>({path:'supabase',namespace:'mock'}));
- b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path==='react-native'?'module.exports=globalThis.__nativeMocks.rn':args.path==='agora'?'module.exports=globalThis.__nativeMocks.agora':'module.exports={supabase:globalThis.__nativeMocks.supabase}',loader:'js'}));
+ b.onLoad({filter:/.*/,namespace:'mock'},args=>({contents:args.path==='preference'?"module.exports={loadSpeechVoice:async()=>globalThis.__chosenVoice||'female'}":args.path==='react-native'?'module.exports=globalThis.__nativeMocks.rn':args.path==='agora'?'module.exports=globalThis.__nativeMocks.agora':'module.exports={supabase:globalThis.__nativeMocks.supabase}',loader:'js'}));
 }}]});
 const checks=[];const tick=()=>new Promise(r=>setTimeout(r,5));
-let api=[];let releasePrepare;let permission='granted';let defer=false;
+let api=[];const requestedVoices=[];let releasePrepare;let permission='granted';let defer=false;
 let handler;let flags;let released=0;let errors=[];let transcript=[];
 const engine={initialize:()=>0,enableAudio:()=>0,setAudioProfile:()=>0,setDefaultAudioRouteToSpeakerphone:()=>0,enableAudioVolumeIndication:()=>0,registerEventHandler:h=>handler=h,unregisterEventHandler:()=>{},joinChannel:(_t,_c,_u,f)=>{flags=f;queueMicrotask(()=>handler.onJoinChannelSuccess());return 0;},leaveChannel:()=>0,release:()=>released++};
 globalThis.__nativeMocks={rn:{Platform:{OS:'android'},PermissionsAndroid:{PERMISSIONS:{RECORD_AUDIO:'audio'},RESULTS:{GRANTED:'granted'},request:async()=>permission}},agora:{createAgoraRtcEngine:()=>engine,ChannelProfileType:{ChannelProfileCommunication:0},AudioProfileType:{AudioProfileSpeechStandard:1},AudioScenarioType:{AudioScenarioAiClient:10},ClientRoleType:{ClientRoleBroadcaster:1},ConnectionStateType:{ConnectionStateFailed:5}},supabase:{auth:{getSession:async()=>({data:{session:{access_token:'mock-token'}}})}}};
 globalThis.fetch=async(_url,options)=>{
- const {action}=JSON.parse(options.body);api.push(action);
+ const {action,voice}=JSON.parse(options.body);api.push(action);if(action==='prepare')requestedVoices.push(voice);
  if(action==='prepare'&&defer)await new Promise(r=>releasePrepare=r);
  return {ok:true,json:async()=>action==='prepare'?{sessionId:'test-session',appId:'test-app',channel:'test',token:'scoped',uid:1001,agentUid:2001,maxCallSeconds:120,expiresAt:new Date(Date.now()+120000).toISOString()}:{running:true,ended:true}};
 };
@@ -26,7 +27,7 @@ const {NativeVoiceCall}=createRequire(import.meta.url)(output);
 const ui={active(){},status(){},error(m){errors.push(m)},messages(m){transcript=m},level(){},clock(){},ended(){}};
 async function test(name,fn){await fn();checks.push({name,passed:true});}
 await test('permission denial creates no metered session',async()=>{permission='denied';api=[];const c=new NativeVoiceCall(ui);await c.start();assert.deepEqual(api,[]);assert.match(errors.at(-1),/权限/);permission='granted';});
-await test('microphone remains published during AI audio and interruption',async()=>{api=[];const c=new NativeVoiceCall(ui);await c.start();assert.deepEqual(api,['prepare','start']);assert.equal(flags.publishMicrophoneTrack,true);assert.equal(flags.autoSubscribeAudio,true);handler.onAudioVolumeIndication({},[{uid:2001,volume:70}]);handler.onStreamMessage({},2001,1,new TextEncoder().encode('{"object":"message.interrupt"}'));assert.equal(flags.publishMicrophoneTrack,true);await c.end();assert.equal(api.at(-1),'end');assert.equal(released,1);});
+await test('microphone remains published during AI audio and interruption',async()=>{globalThis.__chosenVoice='male';api=[];const c=new NativeVoiceCall(ui);await c.start();assert.deepEqual(api,['prepare','start']);assert.equal(requestedVoices.at(-1),'male');globalThis.__chosenVoice='female';assert.equal(flags.publishMicrophoneTrack,true);assert.equal(flags.autoSubscribeAudio,true);handler.onAudioVolumeIndication({},[{uid:2001,volume:70}]);handler.onStreamMessage({},2001,1,new TextEncoder().encode('{"object":"message.interrupt"}'));assert.equal(flags.publishMicrophoneTrack,true);await c.end();assert.equal(api.at(-1),'end');assert.equal(released,1);});
 await test('double start does not create duplicate agents',async()=>{api=[];const c=new NativeVoiceCall(ui);await Promise.all([c.start(),c.start()]);assert.equal(api.filter(x=>x==='prepare').length,1);await c.end();});
 await test('cancel during prepare cleans late session without joining',async()=>{api=[];defer=true;const before=released;const c=new NativeVoiceCall(ui);const pending=c.start();while(!releasePrepare)await tick();await c.end();releasePrepare();await pending;assert.deepEqual(api,['prepare','end']);assert.equal(released,before);defer=false;});
 await test('native stream callbacks update transcripts and fail closed on service error',async()=>{api=[];const c=new NativeVoiceCall(ui);await c.start();const msg={object:'assistant.transcription',turn_id:1,stream_id:1,text:'Hey, how are you?'};const raw='packet|1|1|'+Buffer.from(JSON.stringify(msg)).toString('base64');handler.onStreamMessage({},2001,1,new TextEncoder().encode(raw));assert.equal(transcript[0].text,msg.text);handler.onStreamMessage({},2001,1,new TextEncoder().encode('{"object":"message.error"}'));await tick();assert.equal(api.at(-1),'end');});

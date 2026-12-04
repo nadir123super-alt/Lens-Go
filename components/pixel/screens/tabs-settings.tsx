@@ -10,6 +10,10 @@ import { ScrollView, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View
  */
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StyleSheet as NativeStyleSheet } from 'react-native';
+import { COTTAGE as C } from '@/components/pixel/CottageTheme';
+import { SPEECH_VOICES, type SpeechVoice } from '@/shared/speechVoices';
+import { loadSpeechVoice, saveSpeechVoice } from '@/services/voicePreferenceService';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +26,6 @@ import {
   SPEECH_RATE_STEP,
 } from '@/services/speechSettingsService';
 
-const ANCHOR_COLOR = '#FF6B6B';
 
 // ====== 自定义滑块组件 ======
 
@@ -226,6 +229,16 @@ export default function SettingsScreen() {
   const { type } = useLocalSearchParams<{ type: string }>();
   const pageType = type || 'voice';
 
+  const [voice, setVoice] = useState<SpeechVoice>('female');
+  const [voiceReady, setVoiceReady] = useState(false);
+  const [voiceSaving, setVoiceSaving] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  useEffect(() => {let active=true;void loadSpeechVoice().then(value=>{if(active)setVoice(value);}).catch(()=>{if(active)setVoiceError('音色设置暂时无法读取');}).finally(()=>{if(active)setVoiceReady(true);});return()=>{active=false;};},[]);
+  const handleVoiceChange = async (next: SpeechVoice) => {
+   if(voiceSaving || !voiceReady || next === voice)return;
+   setVoiceSaving(true);setVoiceError('');
+   try{await saveSpeechVoice(next);setVoice(next);}catch{setVoiceError('未能保存，请重试');}finally{setVoiceSaving(false);}
+  };
   const [speechRate, setSpeechRate] = useState(1.0);
   const [speechRateLoaded, setSpeechRateLoaded] = useState(false);
 
@@ -270,6 +283,24 @@ export default function SettingsScreen() {
               <Text style={s.sectionTitle}>语音偏好设置</Text>
             </View>
 
+            <View style={[s.card, voiceStyles.card]}>
+              <Text style={voiceStyles.title}>音色</Text>
+              <View style={voiceStyles.options}>
+                {SPEECH_VOICES.map(option => {
+                 const selected=voice===option.id;
+                 return <TouchableOpacity key={option.id} testID={'voice-option-'+option.id}
+                  accessibilityRole="radio" accessibilityLabel={option.label} aria-checked={selected}
+                  accessibilityState={{selected,checked:selected,disabled:!voiceReady||voiceSaving}}
+                  disabled={!voiceReady||voiceSaving} onPress={()=>void handleVoiceChange(option.id)}
+                  style={[voiceStyles.option,selected&&voiceStyles.selected]} activeOpacity={0.8}>
+                  <Feather name={selected?'check-circle':'circle'} size={18} color={selected?C.primary:C.muted}/>
+                  <Text style={[voiceStyles.label,selected&&voiceStyles.selectedLabel]}>{option.label}</Text>
+                 </TouchableOpacity>;
+                })}
+              </View>
+              <Text style={voiceStyles.hint}>朗读使用所选音色，AI 通话从下次开始时生效</Text>
+              {!!voiceError && <Text accessibilityRole="alert" style={voiceStyles.error}>{voiceError}</Text>}
+            </View>
             <View style={s.card}>
               {speechRateLoaded && (
                 <SpeechRateSlider
@@ -370,4 +401,10 @@ const s = StyleSheet.forPage('app/(tabs)/settings.tsx').create({
     flex: 1,
     lineHeight: 18,
   },
+});
+
+const voiceStyles=NativeStyleSheet.create({
+ card:{marginBottom:16},title:{fontSize:16,fontWeight:'700',color:C.ink,marginBottom:14},
+ options:{flexDirection:'row',gap:10},option:{flex:1,minHeight:50,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,borderWidth:2,borderColor:C.outline,backgroundColor:C.surface,paddingHorizontal:8},
+ selected:{borderColor:C.primary,backgroundColor:C.selected},label:{fontSize:16,color:C.muted,fontWeight:'600'},selectedLabel:{color:C.primaryInk},hint:{fontSize:13,lineHeight:20,color:C.muted,marginTop:12},error:{fontSize:13,color:C.error,marginTop:8},
 });

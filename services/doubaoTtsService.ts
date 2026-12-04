@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { normalizeVoiceText, type VoiceTextInput } from '@/shared/doubaoVoice';
 import { supabase } from './supabaseClient';
+import { loadSpeechVoice } from './voicePreferenceService';
 
 interface Callbacks {
   onStart?: () => void;
@@ -48,7 +49,7 @@ class DoubaoTtsService {
   }
 
   private async audio(input: VoiceTextInput, signal: AbortSignal): Promise<string> {
-    const key = JSON.stringify([this.provider + '-sweet-girl-v1', input]);
+    const key = JSON.stringify([this.provider + '-voice-choice-v2', input]);
     const cached = this.cache.get(key);
     if (cached) { this.cache.delete(key); this.cache.set(key, cached); return cached; }
     const { data: { session } } = await supabase.auth.getSession();
@@ -91,6 +92,8 @@ class DoubaoTtsService {
       this.stop(); callbacks.onDone?.();
     };
     try {
+      input.voice = await loadSpeechVoice();
+      if (!current()) return true;
       const encoded = await this.audio(input, p.abort.signal);
       clearTimeout(timeout);
       if (!current()) return true;

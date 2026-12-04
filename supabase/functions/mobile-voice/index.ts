@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.105.4';
+import { isSpeechVoice, speechVoiceId, DEFAULT_SPEECH_VOICE } from '../../../shared/speechVoices.ts';
 import agora from 'npm:agora-token@2.0.7';
 import { agentRequest } from '../../../shared/shengwangAgent.ts';
 
@@ -80,9 +81,11 @@ Deno.serve(async request => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token);
   if (authError || !user || user.is_anonymous) return json(401, { error: 'sign_in_required' });
   if (body.action === 'prepare') {
+   if(body.voice !== undefined && !isSpeechVoice(body.voice)) return json(400,{error:'invalid_voice'});
    const { data, error } = await admin.rpc('reserve_mobile_voice', { p_user: user.id });
    if (error || !data?.[0]) return json(429, { error: 'trial_limit_or_active_call' });
    const s = data[0] as Session;
+   await update(s.id, {speech_voice: body.voice || DEFAULT_SPEECH_VOICE});
    return json(200, { sessionId: s.id, appId, channel: s.channel, uid: 1001, agentUid: 2001, maxCallSeconds: 120, expiresAt: s.expires_at,
     token: RtcTokenBuilder.buildTokenWithUid(appId, certificate, s.channel, 1001, RtcRole.PUBLISHER, 180, 180) });
   }
@@ -100,7 +103,7 @@ Deno.serve(async request => {
    if (claimError || !claimed?.length) return json(409, { error: 'already_started_or_canceled' });
    try {
     const value = await provider(s, '/join', agentRequest({ llmKey, ttsVendor: 'minimax', ttsParams: {
-     key: minimax, model: 'speech-2.8-turbo', voice_setting: { voice_id: 'Sweet_Girl', speed: 0.95, vol: 1, pitch: 0 }, audio_setting: { sample_rate: 24000 },
+     key: minimax, model: 'speech-2.8-turbo', voice_setting: { voice_id: speechVoiceId(s.speech_voice), speed: 0.95, vol: 1, pitch: 0 }, audio_setting: { sample_rate: 24000 },
     } }, { name: 'lensgo-mobile-'+s.id, channel: s.channel, uid: 1001, agentUid: 2001 }, aiToken(s)));
     if (!/^[\w-]{1,200}$/.test(value.agent_id || '')) throw new Error('invalid_agent');
     await update(s.id, { agent_id: value.agent_id, state: 'running' });

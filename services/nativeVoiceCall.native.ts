@@ -1,6 +1,8 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import type { IRtcEngine, IRtcEngineEventHandler } from 'react-native-agora';
 import { supabase } from './supabaseClient';
+import { loadSpeechVoice } from './voicePreferenceService';
+import type { SpeechVoice } from '@/shared/speechVoices';
 import { VoiceTranscripts } from '@/shared/voiceTranscripts';
 import type { VoiceUI } from './nativeVoiceCall.types';
 interface Prepared { sessionId: string; appId: string; channel: string; token: string; uid: number; agentUid: number; maxCallSeconds: number; expiresAt: string }
@@ -10,12 +12,12 @@ export class NativeVoiceCall {
  private starting=false;
  private closing: Promise<void>|null=null;
  constructor(private ui: VoiceUI){}
- private async api(action: string, sessionId?: string) {
+ private async api(action: string, sessionId?: string, voice?: SpeechVoice) {
   const {data:{session}}=await supabase.auth.getSession();
   if(!session?.access_token)throw new Error('请先登录后再开始通话');
   const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),25000);
   try{
-   const response=await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/mobile-voice`,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||''},body:JSON.stringify({action,sessionId})});
+   const response=await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/mobile-voice`,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||''},body:JSON.stringify({action,sessionId, ...(voice ? {voice} : {})})});
    const value=await response.json();
    if(!response.ok)throw new Error(response.status===429?'试用额度已用完，或上次通话正在清理，请稍后重试':response.status===401?'登录已过期，请重新登录':'语音连接暂时不可用，请稍后重试');
    return value;
@@ -38,7 +40,9 @@ export class NativeVoiceCall {
    // Load the native SDK only after permission; the separate web entry never imports it.
    const rtc=await import('react-native-agora');
    if(!active())return;
-   const p:Prepared=await this.api('prepare');s.prepared=p;
+   const voice = await loadSpeechVoice();
+   if(!active())return;
+   const p:Prepared=await this.api('prepare',undefined,voice);s.prepared=p;
    if(!active()){await this.api('end',p.sessionId).catch(()=>{});return;}
    s.heartbeat=setInterval(()=>{
     if(!active()||s.heartbeatBusy)return;s.heartbeatBusy=true;

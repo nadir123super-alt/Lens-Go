@@ -11,9 +11,11 @@ function moduleFrom(file, imports) {
 const checks = [];
 const testProvider = process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : 'doubao';
 (async () => {
-  const normalized = moduleFrom('shared/doubaoVoice.ts', {});
+  const voices = moduleFrom('shared/speechVoices.ts', {});
+  const normalized = moduleFrom('shared/doubaoVoice.ts', {'./speechVoices.ts':voices});
   let completeFetch, audioCreated = 0, played = 0, unloaded = 0, done = 0;
   const instances = [];
+  let chosenVoice='female';const requestedVoices=[];
   class Sound {
     constructor() { audioCreated++; instances.push(this); }
     async loadAsync() {}
@@ -22,9 +24,10 @@ const testProvider = process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : '
     async unloadAsync() { unloaded++; }
   }
   const cloud = moduleFrom('services/doubaoTtsService.ts', {
+    './voicePreferenceService': { loadSpeechVoice: async () => chosenVoice },
     'expo-av': { Audio: { Sound } }, 'expo-file-system/legacy': {}, 'react-native': { Platform: { OS: 'web' } },
     '@/shared/doubaoVoice': normalized, './supabaseClient': { supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'user-token' } } }) } } },
-    fetch: (_url, { signal }) => new Promise((resolve, reject) => { assert.equal(_url, 'https://test.supabase.co/functions/v1/' + testProvider + '-tts'); completeFetch = () => resolve({ ok: true, json: async () => ({ provider: testProvider, format: 'audio/mpeg', audioBase64: 'YWJjZA==' }) }); signal.addEventListener('abort', () => reject(Error('canceled'))); }),
+    fetch: (_url, { signal, body }) => new Promise((resolve, reject) => { requestedVoices.push(JSON.parse(body).voice); assert.equal(_url, 'https://test.supabase.co/functions/v1/' + testProvider + '-tts'); completeFetch = () => resolve({ ok: true, json: async () => ({ provider: testProvider, format: 'audio/mpeg', audioBase64: 'YWJjZA==' }) }); signal.addEventListener('abort', () => reject(Error('canceled'))); }),
   }).default;
   const input = { text: 'word', language: 'en', rate: 1 };
   const pending = cloud.trySpeak(input, { onDone() { done++; } });
@@ -40,6 +43,13 @@ const testProvider = process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : '
   const cached = cloud.trySpeak(input, {}); await cached;
   assert.equal(played, 2); cloud.stop();
   checks.push('MP3 completion cleans up once; repeated word can play from local cache');
+
+  chosenVoice='male';
+  const changed=cloud.trySpeak(input,{});await tick();completeFetch();await changed;cloud.stop();
+  assert.equal(requestedVoices.at(-1),'male');
+  const before=requestedVoices.length;chosenVoice='female';await cloud.trySpeak(input,{});cloud.stop();
+  assert.equal(requestedVoices.length,before);
+  checks.push('female and male requests use separate audio caches; switching back reuses correct voice');
 
   let speechCalls = [], stops = 0, releasePrepare;
   const prepare = [];

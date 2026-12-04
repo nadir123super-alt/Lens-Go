@@ -1,8 +1,11 @@
+// @ts-ignore Node/Deno use explicit TypeScript extensions.
+import { isSpeechVoice, DEFAULT_SPEECH_VOICE, type SpeechVoice } from './speechVoices.ts';
 /** Contracts shared by the app, the authenticated TTS function, and the local trial. */
 export interface VoiceTextInput {
   text: string;
   language: 'en' | 'zh';
   rate: number;
+  voice?: SpeechVoice;
 }
 
 export function normalizeVoiceText(value: unknown): VoiceTextInput | null {
@@ -13,7 +16,8 @@ export function normalizeVoiceText(value: unknown): VoiceTextInput | null {
   if (!text || text.length > 600 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return null;
   if (v.language !== undefined && v.language !== 'en' && v.language !== 'zh') return null;
   if (v.rate !== undefined && (typeof v.rate !== 'number' || !Number.isFinite(v.rate))) return null;
-  return { text, language: v.language === 'zh' ? 'zh' : 'en', rate: Math.round(Math.min(2, Math.max(0.5, Number(v.rate ?? 1))) * 10) / 10 };
+  if (v.voice !== undefined && !isSpeechVoice(v.voice)) return null;
+  return { text, voice: isSpeechVoice(v.voice) ? v.voice : DEFAULT_SPEECH_VOICE, language: v.language === 'zh' ? 'zh' : 'en', rate: Math.round(Math.min(2, Math.max(0.5, Number(v.rate ?? 1))) * 10) / 10 };
 }
 
 export const REALTIME_INSTRUCTIONS = `You are Luna, a warm, patient English conversation partner in Lens Go.

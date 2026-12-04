@@ -181,6 +181,8 @@ export default function RootLayout() {
       (async () => {
         const { loadSpeechRate } = await import('@/services/speechSettingsService');
         await loadSpeechRate();
+        const { loadSpeechVoice } = await import('@/services/voicePreferenceService');
+        await loadSpeechVoice();
         console.log('[RootLayout] ✅ 语速设置已加载');
       })();
 
