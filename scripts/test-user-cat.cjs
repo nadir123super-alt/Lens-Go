@@ -116,6 +116,7 @@ async function test(name,fn){await fn();count++;console.log('PASS: '+name);}
       counts[state.action]=(counts[state.action]||0)+1;
     }
     assert.deepEqual(counts,{idle:300,lie:100,sleep:300,groom:100,walk:100,jump:100});
+    for(const [action,clip] of Object.entries(companion.CAT_CLIPS)){assert.equal(companion.nextCatAnimation({action,frame:clip.frames.length-1,loopsLeft:1},()=>.5).action,'sleep');}
   });
   await test('concurrent avatar and room loads share exactly one source and result',async()=>{
     let calls=0;const client=createUserCatClient({storage:memory(),load:async()=>{calls++;await new Promise(r=>setTimeout(r,5));return fixtures[0];}});

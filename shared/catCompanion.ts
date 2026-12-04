@@ -102,8 +102,7 @@ export function nextCatAnimation(state:CatAnimationState,random:()=>number=Math.
   if(clip.loopTo===state.frame&&state.loopsLeft>1)return {...state,frame:clip.loopFrom!,loopsLeft:state.loopsLeft-1};
   if(state.frame+1<CAT_CLIPS[state.action].frames.length)return {...state,frame:state.frame+1};
   if(state.loopsLeft>1)return {...state,frame:0,loopsLeft:state.loopsLeft-1};
-  // Every expressive clip returns to the calm, front-facing resting pose.
-  if(state.action!=='idle')return initialCatAnimation();
+  // Each clip ends at its anchor; draw the next action from the same weights.
   const choices=Object.keys(CAT_CLIPS) as CatAction[];
   const total=choices.reduce((s,a)=>s+CAT_CLIPS[a].weight,0);
   let pick=Math.max(0,Math.min(.999999,random()))*total,action:CatAction='idle';
