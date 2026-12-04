@@ -71,7 +71,6 @@ export default function AIConversationScreen() {
  useEffect(()=>{if(!toastMessage)return;const timer=setTimeout(()=>setToastMessage(null),4000);return()=>clearTimeout(timer);},[toastMessage]);
  const aiText=messages.filter(m=>m.role==='ai').at(-1)?.text||'';
  const displayedText=aiText;
- const getStatusText=()=>({idle:'聊聊你今天遇见的事',listening:'正在听你说话，随时可以插话',thinking:'正在连接…',speaking:'小咪正在回应你…'})[status];
   // ====== 渲染 ======
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -143,9 +142,6 @@ export default function AIConversationScreen() {
             </Animated.View>
           ) : null
         )}
-
-        {/* 状态文本 */}
-        <Text style={styles.statusText}>{getStatusText()}</Text>
 
         {/* 思考动效（thinking 状态显示） */}
         {status === 'thinking' && (
@@ -328,12 +324,6 @@ const styles = StyleSheet.forPage('app/(tabs)/ai-conversation.tsx').create({
   waveCircleThinking: {
     borderColor: '#FBBF24',
     backgroundColor: 'rgba(251, 191, 36, 0.1)',
-  },
-  statusText: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.7)',
-    marginBottom: 8,
-    textAlign: 'center',
   },
   thinkingIndicator: {
     flexDirection: 'row',
