@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),vm=require('vm'),ts=require('typescript'),assert=require('node:assert/strict'),React=require('react');
+const root=path.resolve(__dirname,'..');let calls=0,refs=[];
+const theme={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'components/pixel/CottageTheme.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:theme.exports});
+const exportsChat={};const source=ts.transpileModule(fs.readFileSync(path.join(root,'components/pixel/LiveCallChat.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;
+vm.runInNewContext(source,{exports:exportsChat,require(name){if(name==='react')return {...React,useRef(value){const ref={current:refs.length===0?{scrollToEnd(){calls++;}}:value};refs.push(ref);return ref;}};if(name==='react-native')return {View:'View',Text:'Text',ScrollView:'ScrollView',StyleSheet:{create:x=>x},useWindowDimensions:()=>({height:844})};if(name==='expo-blur')return {BlurView:'BlurView'};if(name==='react-native-svg')return {__esModule:true,default:'Svg',Defs:'Defs',LinearGradient:'LinearGradient',Rect:'Rect',Stop:'Stop'};if(name==='./CottageTheme')return theme.exports;throw Error(name);}});
+const messages=[{key:'ai:1',role:'ai',text:'Hello!'},{key:'user:1',role:'user',text:'Hi.'}];const element=exportsChat.LiveCallChat({messages});
+const scroll=element.props.children[0];assert.equal(element.props.style[1].height,230);assert.equal(scroll.props.children.length,2);
+assert.equal(scroll.props.children[0].props.style[1].alignSelf,'flex-start');assert.equal(scroll.props.children[1].props.style[1].alignSelf,'flex-end');
+const event=y=>({nativeEvent:{contentSize:{height:800},layoutMeasurement:{height:230},contentOffset:{y}}});
+scroll.props.onContentSizeChange();assert.equal(calls,1);scroll.props.onScrollBeginDrag();scroll.props.onScroll(event(100));scroll.props.onContentSizeChange();assert.equal(calls,1);scroll.props.onScrollEndDrag(event(100));scroll.props.onContentSizeChange();assert.equal(calls,1);
+scroll.props.onScroll(event(570));scroll.props.onContentSizeChange();assert.equal(calls,2);assert.equal(element.props.children[1].props.pointerEvents,'none');
+console.log('PASS: both speakers, fixed 230px region, top fade does not intercept touches, user browsing pauses auto-follow, returning to bottom resumes.');

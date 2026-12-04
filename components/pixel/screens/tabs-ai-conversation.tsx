@@ -1,5 +1,6 @@
+import { LiveCallChat } from '@/components/pixel/LiveCallChat';
 import { PixelAlert as Alert } from '@/services/pixelAlert';
-import { Animated, ScrollView, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather, type ScrollViewHandle } from '@/components/pixel/CottagePrimitives';
+import { Animated, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Easing, StatusBar } from 'react-native';
@@ -26,7 +27,6 @@ export default function AIConversationScreen() {
  const [newlyUnlockedBadgeId,setNewlyUnlockedBadgeId]=useState('');
  const breathingAnim=useRef(new Animated.Value(1)).current;
  const dot1Anim=useRef(new Animated.Value(0)).current, dot2Anim=useRef(new Animated.Value(0)).current, dot3Anim=useRef(new Animated.Value(0)).current;
- const scrollViewRef=useRef<ScrollViewHandle>(null);
  const mounted=useRef(true), focused=useRef(false);
  const {stop:stopGlobalSpeech}=useGlobalSpeech();
  const callRef=useRef<NativeVoiceCall|null>(null);
@@ -68,10 +68,7 @@ export default function AIConversationScreen() {
   const loops=[dot1Anim,dot2Anim,dot3Anim].map((dot,index)=>Animated.loop(Animated.sequence([Animated.delay(index*120),Animated.timing(dot,{toValue:-7,duration:260,useNativeDriver:true}),Animated.timing(dot,{toValue:0,duration:260,useNativeDriver:true})])));
   loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
  },[status,dot1Anim,dot2Anim,dot3Anim]);
- useEffect(()=>{scrollViewRef.current?.scrollToEnd({animated:true});},[messages]);
  useEffect(()=>{if(!toastMessage)return;const timer=setTimeout(()=>setToastMessage(null),4000);return()=>clearTimeout(timer);},[toastMessage]);
- const aiText=messages.filter(m=>m.role==='ai').at(-1)?.text||'';
- const displayedText=aiText;
   // ====== 渲染 ======
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -161,46 +158,9 @@ export default function AIConversationScreen() {
           </View>
         )}
 
-        {/* AI 当前文本（speaking 时显示，逐字呈现） */}
-        {status === 'speaking' && aiText ? (
-          <Text style={styles.aiSpeechText}>
-            {displayedText || ''}
-            {/* 闪烁的光标，表示正在朗读中 */}
-            <Text style={styles.cursor}>▌</Text>
-          </Text>
-        ) : null}
       </View>
 
-      {/* ── 底部对话预览 ── */}
-      {messages.length > 0 && (
-        <View style={styles.chatPreviewArea}>
-          <ScrollView
-            ref={scrollViewRef}
-            style={styles.chatScroll}
-            contentContainerStyle={styles.chatScrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {messages.map((msg, idx) => (
-              <View
-                key={idx}
-                style={[
-                  styles.chatBubble,
-                  msg.role === 'user' ? styles.chatBubbleUser : styles.chatBubbleAI,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chatBubbleText,
-                    msg.role === 'user' ? styles.chatBubbleTextUser : styles.chatBubbleTextAI,
-                  ]}
-                >
-                  {msg.text}
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
-      )}
+      {messages.length > 0 && <LiveCallChat messages={messages} />}
 
       {/* ── 底部控制按钮 ── */}
       <View style={[styles.bottomArea, { paddingBottom: Math.max(insets.bottom, 16) }]}>
