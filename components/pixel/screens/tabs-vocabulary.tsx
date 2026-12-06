@@ -18,13 +18,16 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, FlatList, Image as RNImage } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getVocabulary, removeVocabulary, VocabEntry } from '@/services/vocabularyService';
+import { takePreloadedVocabulary } from '@/services/dataPreloader';
 
 export default function VocabularyScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [list, setList] = useState<VocabEntry[]>([]);
   const [searchText, setSearchText] = useState('');
@@ -40,7 +43,7 @@ export default function VocabularyScreen() {
   const loadVocab = useCallback(async () => {
     try {
       // 每次都从数据库重新加载，确保获取最新数据（包括刚收藏的单词）
-      const data = await getVocabulary();
+      const data = await takePreloadedVocabulary() ?? await getVocabulary();
       setList(data);
       // 首次加载完成后触发渐现动画
       if (isFirstLoad.current) {
@@ -70,14 +73,14 @@ export default function VocabularyScreen() {
   // ★ App 从后台回到前台时自动刷新，避免停留在旧数据/空状态
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
+      if (nextState === 'active' && isFocused) {
         loadVocab();
       }
     });
     return () => {
       subscription.remove();
     };
-  }, [loadVocab]);
+  }, [loadVocab, isFocused]);
 
   // ----- 搜索筛选 -----
   const filteredWords = useMemo(() => {

@@ -1,9 +1,12 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { sanitizeSentence } from './textCleaner';
+import { sanitizeObjectLabel, sanitizeSentence } from './textCleaner';
 
 const ZHIPU_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const DEEPSEEK_API_URL = 'https://api.deepseek.com/v1/chat/completions';
 const DEEPSEEK_API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || '';
+const TEXT_API_KEY = DEEPSEEK_API_KEY || process.env.EXPO_PUBLIC_LLM_API_KEY || '';
+const TEXT_API_URL = DEEPSEEK_API_KEY ? DEEPSEEK_API_URL : `${(process.env.EXPO_PUBLIC_LLM_BASE_URL || '').replace(/\/$/, '')}/chat/completions`;
+const TEXT_MODEL = DEEPSEEK_API_KEY ? 'deepseek-chat' : (process.env.EXPO_PUBLIC_LLM_MODEL_NAME || '');
 const TIMEOUT_MS = 60000;
 
 /**
@@ -134,7 +137,7 @@ export async function analyzeCroppedPatch(croppedBase64, apiKey) {
           type: 'text',
           text:
             '你是一个专业的英语老师。针对这张图片中的物体，请：\n' +
-            '1. 给出最精准的英文单词\n' +
+            '1. 给出最精准的英文单词或词组，词组之间使用空格，禁止下划线\n' +
             '2. 中文翻译\n' +
             '3. 针对该物体生成 2 句自然、地道、多样化的英语口语例句。\n' +
             '⚠️ 重要：严禁使用 "I see a..."、"I found a..." 这样的简单句式。例句必须是真实场景对话，如询问、描述、感叹、建议等不同语气。\n' +
@@ -209,14 +212,14 @@ export async function analyzeCroppedPatch(croppedBase64, apiKey) {
       const cleanExamples = parsed.examples
         .map((ex) => ({ en: sanitizeSentence(ex?.en), cn: sanitizeSentence(ex?.cn) }))
         .filter((ex) => ex.en.length > 0 && ex.cn.length > 0);
-      return { word: parsed.word, translation: sanitizeSentence(parsed.translation), examples: cleanExamples };
+      return { word: sanitizeObjectLabel(parsed.word), translation: sanitizeSentence(parsed.translation), examples: cleanExamples };
     }
     // 兼容旧格式老数据
     if (parsed.l && parsed.t && Array.isArray(parsed.phrases)) {
       const oldExamples = parsed.phrases
         .map((p) => ({ en: sanitizeSentence(p.e), cn: sanitizeSentence(p.c) }))
         .filter((ex) => ex.en.length > 0 && ex.cn.length > 0);
-      return { word: parsed.l, translation: sanitizeSentence(parsed.t), examples: oldExamples };
+      return { word: sanitizeObjectLabel(parsed.l), translation: sanitizeSentence(parsed.t), examples: oldExamples };
     }
     throw new Error('返回数据缺少必要字段（word + translation + examples 或 l + t + phrases）');
   } catch (parseError) {
@@ -272,7 +275,7 @@ export async function analyzeImage(imageUri, apiKey) {
             '尽可能分散地寻找物体，不要只挤在图片中心，要覆盖到图片的边缘区域。\n' +
             '请重新校准坐标系。x 和 y 必须是你识别到的物体在图片中的几何物理中心，严禁胡乱分布坐标。所有物体的 x, y 坐标必须严格对应其几何中心，确保锚点能精准落在物体正上方，误差不要超过 2%。\n' +
             '为了节省空间，字段名使用极简缩写：\n' +
-            '  l = 物体英文名（label）\n' +
+            '  l = 物体英文名（label），多个英文单词之间用空格，禁止下划线\n' +
             '  t = 物体中文名（translation）\n' +
             '  x = 百分比坐标（数字类型，不要带引号）\n' +
             '  y = 百分比坐标（数字类型，不要带引号）\n' +
@@ -358,7 +361,8 @@ export async function analyzeImage(imageUri, apiKey) {
       return obj && typeof obj.l === 'string' && typeof obj.t === 'string' &&
         typeof obj.x === 'number' && typeof obj.y === 'number' &&
         (obj.size === 'L' || obj.size === 'S');
-    });
+    }).map(obj => ({ ...obj, l: sanitizeObjectLabel(obj.l) }))
+      .filter(obj => obj.l.length > 0);
 
     // 返回有效的数据（即使 objects 为空也可以）
     return {
@@ -397,9 +401,7 @@ import { fetchWordFromBank, upsertWordToBank } from './wordBankService';
  * @returns {Promise<Array<{e: string, c: string}>>} 例句数组
  */
 export async function fetchPhrasesForObject(label, apiKey, skipCache = false, source = 'search', translation = null) {
-  if (!label || !apiKey) {
-    throw new Error('缺少必要参数 label 或 apiKey');
-  }
+  if (!label) throw new Error('缺少单词');
 
   // 双轨制词库隔离：根据来源选择不同的词库
   const bankTableName = source === 'search' ? 'search_word_bank' : 'shared_word_bank';
@@ -416,6 +418,8 @@ export async function fetchPhrasesForObject(label, apiKey, skipCache = false, so
       return phrases;
     }
   }
+
+  if (!TEXT_API_KEY || !TEXT_MODEL || !TEXT_API_URL.startsWith('https://')) throw new Error('例句生成服务未配置');
 
   // AI 生成例句，带重试机制（最多重试 3 次）
   const maxRetries = 3;
@@ -483,7 +487,7 @@ async function generatePhrasesWithAI(label, apiKey) {
   ];
 
   const requestBody = {
-    model: 'deepseek-chat',
+    model: TEXT_MODEL,
     messages: messages,
     max_tokens: 1024,
     temperature: 0.5,
@@ -494,11 +498,11 @@ async function generatePhrasesWithAI(label, apiKey) {
 
   let response;
   try {
-    response = await fetch(DEEPSEEK_API_URL, {
+    response = await fetch(TEXT_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        Authorization: `Bearer ${TEXT_API_KEY}`,
       },
       body: JSON.stringify(requestBody),
       signal: controller.signal,
@@ -629,7 +633,7 @@ export async function searchWordDefinition(word, apiKey) {
     // 兼容旧版 phrases 字段
     const rawExamples = parsed.examples || parsed.phrases || [];
     return {
-      l: parsed.l,
+      l: sanitizeObjectLabel(parsed.l),
       t: sanitizeSentence(parsed.t),
       pos: parsed.pos || '',
       usage: parsed.usage || '',
@@ -956,7 +960,7 @@ async function callAiForWordDetails(word, apiKey) {
   }
 
   return {
-    word: parsed.word,
+    word: sanitizeObjectLabel(parsed.word),
     definition: sanitizeSentence(parsed.definition),
     // 源头清洗：例句一律去除下划线等标记符号
     example_en_1: sanitizeSentence(parsed.example_en_1 || ''),
@@ -986,7 +990,7 @@ export async function fetchWordDetails(word, apiKey) {
     if (cacheCheck.valid) {
       console.log(`✅ Supabase 缓存命中（数据完整）: ${word}`);
       return {
-        word: cachedData.word,
+        word: sanitizeObjectLabel(cachedData.word),
         definition: cachedData.definition,
         example_en_1: cachedData.example_en_1 || '',
         example_cn_1: cachedData.example_cn_1 || '',

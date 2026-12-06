@@ -10,12 +10,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AchievementUnlockModal from '@/components/pixel/screens/AchievementUnlockModal';
 import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
 import { checkOralAchievements } from '@/services/achievementService';
-import { saveOralSession } from '@/services/oralHistoryService';
+import { queueOralSession } from '@/services/oralHistoryService';
 import { logStudyDate } from '@/services/studyStatsService';
 import { NativeVoiceCall } from '@/services/nativeVoiceCall';
 import type { VoiceMessage } from '@/shared/voiceTranscripts';
 type CallStatus = 'idle' | 'listening' | 'thinking' | 'speaking';
 const WAVEFORM_BARS = 32;
+const SILENT_WAVE = new Array(WAVEFORM_BARS).fill(0);
 
 export default function AIConversationScreen() {
  const insets=useSafeAreaInsets(), router=useRouter();
@@ -33,18 +34,18 @@ export default function AIConversationScreen() {
  const {stop:stopGlobalSpeech}=useGlobalSpeech();
  const callRef=useRef<NativeVoiceCall|null>(null);
  if(!callRef.current)callRef.current=new NativeVoiceCall({
-  active(value){if(mounted.current)setIsActive(value);},
+  active(value){if(mounted.current){setIsActive(value);if(!value){setMessages([]);setAudioLevels(new Array(WAVEFORM_BARS).fill(0));setSeconds(0);}}},
   status(value){if(mounted.current)setStatus(value);},
   error(message){if(mounted.current&&focused.current){Alert.alert('语音通话',message);}},
   messages(items){if(mounted.current)setMessages(items);},
   clock(value){if(mounted.current)setSeconds(value);},
-  level(value){if(mounted.current)setAudioLevels(prev=>[...prev.slice(1),value]);},
+  level(value){if(mounted.current)setAudioLevels(prev=>[value,...prev.slice(0,-1)]);},
   ended(items,duration){
    if(!items.some(m=>m.text.trim()))return;
    void (async()=>{
     try{
-     const id=await saveOralSession(items.filter(m=>m.text.trim()).map(m=>({role:m.role==='ai'?'assistant' as const:'user' as const,content:m.text})),duration);
-     if(id){const unlocked=await checkOralAchievements();if(unlocked.length&&mounted.current&&focused.current){setNewlyUnlockedBadgeId(unlocked[0]);setAchievementModalVisible(true);}}
+     await queueOralSession(items.filter(m=>m.text.trim()).map(m=>({role:m.role==='ai'?'assistant' as const:'user' as const,content:m.text})),duration);
+     const unlocked=await checkOralAchievements();if(unlocked.length&&mounted.current&&focused.current){setNewlyUnlockedBadgeId(unlocked[0]);setAchievementModalVisible(true);}
      if(duration>=180){await logStudyDate('practice');if(mounted.current)setToastMessage('今日口语练习已记录');}
     }catch{if(mounted.current)setToastMessage('通话已结束，记录暂未保存成功');}
    })();
@@ -99,7 +100,7 @@ export default function AIConversationScreen() {
       <View style={styles.centerArea}>
         {/* 波形 / 圆圈动画 */}
         {isActive && (status === 'listening' || status === 'speaking') ? (
-          <HeartVoiceWave levels={status === 'speaking' ? audioLevels : new Array(WAVEFORM_BARS).fill(0)} />
+          <HeartVoiceWave levels={status === 'speaking' ? audioLevels : SILENT_WAVE} speaking={status === 'speaking'} />
         ) : (
           /* 圆圈动画（仅 idle 状态显示，speaking/thinking 用 PixelFace） */
           status === 'idle' ? (
@@ -140,7 +141,7 @@ export default function AIConversationScreen() {
 
       </View>
 
-      {messages.length > 0 && <LiveCallChat messages={messages} />}
+      {isActive && messages.length > 0 && <LiveCallChat messages={messages} />}
 
       {/* ── 底部控制按钮 ── */}
       <View style={[styles.bottomArea, { paddingBottom: Math.max(insets.bottom, 16) }]}>

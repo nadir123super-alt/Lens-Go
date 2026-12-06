@@ -14,8 +14,8 @@ async function sync(user: string, voice: SpeechVoice) {
  const {error} = await timed(signal=>supabase.from('user_settings').upsert({user_id:user,speech_voice:voice,updated_at:new Date().toISOString()},{onConflict:'user_id'}).abortSignal(signal));
  return !error;
 }
-export async function loadSpeechVoice(): Promise<SpeechVoice> {
- const user = await userId();
+export async function loadSpeechVoice(accountId?: string): Promise<SpeechVoice> {
+ const user = accountId || await userId();
  if(cache.has(user)) return cache.get(user)!;
  if(pending.has(user)) return pending.get(user)!;
  const task = (async()=>{
@@ -34,9 +34,10 @@ export async function loadSpeechVoice(): Promise<SpeechVoice> {
  })();
  pending.set(user,task);try{return await task;}finally{pending.delete(user);}
 }
-export async function saveSpeechVoice(voice: SpeechVoice): Promise<void> {
+export async function saveSpeechVoice(voice: SpeechVoice, accountId?: string): Promise<void> {
  if(!isSpeechVoice(voice)) throw new Error('无效音色');
- const user=await userId();
+ const user=accountId || await userId();
+ if(user==='guest')throw new Error('请先登录后再保存音色');
  await pending.get(user);
  // Persist before changing memory so storage failure can be shown to the user.
  await AsyncStorage.setItem(storageKey(user),JSON.stringify({voice,dirty:true}));

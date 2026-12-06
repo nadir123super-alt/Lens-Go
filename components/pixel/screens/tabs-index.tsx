@@ -1,5 +1,6 @@
 import {CatAssetDetails} from '@/components/pixel/CatAssetDetails';
 import {CatAssetSprite} from '@/components/pixel/CatAssetSprite';
+import {CatCheckinModal} from '@/components/pixel/CatCheckinModal';
 import { Cottage } from '@/components/pixel/CottageArtwork';
 import { PIXEL } from '@/components/pixel/CottageTheme';
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/(tabs)/index.tsx. Generated only by pixel-baseline.cjs.
@@ -27,27 +28,31 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import UserAvatar from '@/components/UserAvatar';
-import { BadgeDefinition, countUnlockedBadges, getBadgeById } from '@/services/achievementService';
+import { type CatAssetBadge } from '@/shared/catAssets';
 import { countMasteredWords, countStudyDays } from '@/services/studyStatsService';
 import { supabase } from '@/services/supabaseClient';
+import { getCatAssetsWithProgress } from '@/services/catAssetService';
+import { hasCheckedInToday, localDay } from '@/services/catCheckinService';
 
 const ANCHOR_COLOR = '#FF6B6B';
 
 /* ─── 统计卡片 ─── */
-function StatCard({ value, label, icon, color }: {
-  value: string; label: string; icon: keyof typeof Feather.glyphMap; color: string;
+function StatCard({ value, label, icon, color, onPress }: {
+  value: string; label: string; icon: keyof typeof Feather.glyphMap; color: string; onPress: () => void;
 }) {
   return (
-    <View testID={`home-stat-${icon}`} style={[statStyles.card, { backgroundColor: icon === 'book' ? PIXEL.leaf : icon === 'calendar' ? PIXEL.sky : PIXEL.gold }] }>
+    <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={`查看${label}`} testID={`home-stat-${icon}`} style={[statStyles.card, { backgroundColor: icon === 'book' ? PIXEL.leaf : icon === 'calendar' ? PIXEL.sky : PIXEL.gold }] }>
       <View style={[statStyles.iconBg, { backgroundColor: 'transparent' }]}>
         {icon==='package'?<CatAssetSprite itemId="cardboard-box" size={24} decorative/>:<Feather name={icon} size={24} color={color} />}
       </View>
       <Text style={statStyles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75}>{value}</Text>
       <Text style={statStyles.label} numberOfLines={1}>{label}</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 const statStyles = StyleSheet.forPage('app/(tabs)/index.tsx').create({
@@ -107,10 +112,14 @@ export default function HomeScreen() {
   const [userId, setUserId] = useState<string>('');
   const [avatarType, setAvatarType] = useState<number>(0);
   const [nickname, setNickname] = useState('英语学习者');
+  const [checkinMode, setCheckinMode] = useState<'prompt'|'calendar'|null>(null);
+  const dismissedToday = useRef('');
+  const currentUserId = useRef('');
+  useEffect(() => { dismissedToday.current = ''; setCheckinMode(null); }, [userId]);
 
   // ── 勋章解锁弹窗（队列支持） ──
   const [showUnlockModal, setShowUnlockModal] = useState(false);
-  const [unlockBadge, setUnlockBadge] = useState<BadgeDefinition | null>(null);
+  const [unlockBadge, setUnlockBadge] = useState<CatAssetBadge | null>(null);
   const unlockAnim = useRef(new Animated.Value(0)).current;
   const unlockQueueRef = useRef<string[]>([]);
 
@@ -128,17 +137,13 @@ export default function HomeScreen() {
 
   // 从队列中弹出下一个勋章
   const showNextFromQueue = useCallback(() => {
-    if (unlockQueueRef.current.length > 0) {
-      const nextId = unlockQueueRef.current.shift()!;
-      const badge = getBadgeById(nextId);
-      if (badge) {
-        setUnlockBadge(badge);
-        setShowUnlockModal(true);
-      } else {
-        // 无效 ID，跳过
-        showNextFromQueue();
-      }
-    }
+    const nextId = unlockQueueRef.current.shift();
+    if (!nextId) return;
+    void getCatAssetsWithProgress().then(items => {
+      const item = items.find(asset => asset.id === nextId && asset.unlocked);
+      if (item) { setUnlockBadge(item); setShowUnlockModal(true); }
+      else showNextFromQueue();
+    }).catch(error => console.warn('[Home] 用品获得状态检查失败:', error));
   }, []);
 
   // 检查全局队列中是否有新解锁的勋章
@@ -176,14 +181,16 @@ export default function HomeScreen() {
   const loadStats = useCallback(async (uid: string) => {
     try {
       const [vocabResult, daysResult, badgeResult] = await Promise.all([
-        countMasteredWords(uid),
-        countStudyDays(uid),
-        countUnlockedBadges(uid),
+        countMasteredWords(uid, true),
+        countStudyDays(uid, true),
+        getCatAssetsWithProgress().then(items => items.filter(item => item.asset.category !== 'supply' && item.unlocked).length),
       ]);
+      if (currentUserId.current !== uid) return;
       // 直接更新状态，不显示加载提示
       setVocabCount(vocabResult);
       setStudyDays(daysResult);
       setBadgeCount(badgeResult);
+      void AsyncStorage.setItem(`lensgo:home-stats:${uid}`, JSON.stringify({vocabCount:vocabResult,studyDays:daysResult,badgeCount:badgeResult})).catch(() => {});
     } catch (err) {
       console.warn('[HomeScreen] 加载统计数据失败:', err);
     }
@@ -195,9 +202,42 @@ export default function HomeScreen() {
       // ★ 性能优化：优先读本地 session（无网络往返），避免每次聚焦都调用 getUser()
       const { data: { session } } = await supabase.auth.getSession();
       const uid = session?.user?.id;
-      if (!uid) return;
+      if (!uid) {
+        currentUserId.current = '';
+        setUserId('');
+        return;
+      }
 
+      if (currentUserId.current !== uid) {
+        setVocabCount(0);setStudyDays(0);setBadgeCount(0);
+        setNickname('英语学习者');setAvatarType(0);
+      }
+      currentUserId.current = uid;
       setUserId(uid);
+
+      const [cachedStats,cachedProfile] = await Promise.all([
+        AsyncStorage.getItem(`lensgo:home-stats:${uid}`).catch(() => null),
+        AsyncStorage.getItem(`lensgo:home-profile:${uid}`).catch(() => null),
+      ]);
+      if (currentUserId.current !== uid) return;
+      if (cachedStats) {
+        try {
+          const stats = JSON.parse(cachedStats);
+          if (Number.isFinite(stats.vocabCount)) setVocabCount(stats.vocabCount);
+          if (Number.isFinite(stats.studyDays)) setStudyDays(stats.studyDays);
+          if (Number.isFinite(stats.badgeCount)) setBadgeCount(stats.badgeCount);
+        } catch { /* stale cache is ignored */ }
+      }
+      if (cachedProfile) {
+        try {
+          const profile = JSON.parse(cachedProfile);
+          if (typeof profile.nickname === 'string') setNickname(profile.nickname);
+          if (Number.isFinite(profile.avatarType)) setAvatarType(profile.avatarType);
+        } catch { /* stale cache is ignored */ }
+      }
+
+      // 统计与资料互不依赖，同时请求，避免首页等资料接口返回后才开始加载统计。
+      void loadStats(uid);
 
       const { data: profile } = await supabase
         .from('profiles')
@@ -205,13 +245,12 @@ export default function HomeScreen() {
         .eq('id', uid)
         .single();
 
-      if (profile) {
+      if (profile && currentUserId.current === uid) {
         setAvatarType(profile.avatar_type || 0);
         setNickname(profile.nickname || '英语学习者');
+        void AsyncStorage.setItem(`lensgo:home-profile:${uid}`, JSON.stringify({avatarType:profile.avatar_type || 0,nickname:profile.nickname || '英语学习者'})).catch(() => {});
       }
 
-      // 在 loadUserProfile 内部直接加载统计数据，避免闭包中 userId 未更新的问题
-      loadStats(uid);
     } catch (err) {
       console.warn('[HomeScreen] 加载用户资料失败:', err);
     }
@@ -223,6 +262,23 @@ export default function HomeScreen() {
       loadUserProfile();
     }, [loadUserProfile]),
   );
+
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    const check = async () => {
+      const today = localDay();
+      if (dismissedToday.current === today) return;
+      try { if (current && !await hasCheckedInToday()) setCheckinMode(previous => previous || 'prompt'); }
+      catch (error) { console.warn('[Home] 签到状态读取失败:', error); }
+    };
+    void check();
+    const listener = AppState.addEventListener('change', state => {
+      if (state !== 'active') { dismissedToday.current = ''; setCheckinMode(null); }
+      else void check();
+    });
+    return () => { current = false; listener.remove(); };
+  }, [userId]);
 
   return (
     <View style={s.container}>
@@ -251,9 +307,9 @@ export default function HomeScreen() {
         <Cottage userId={userId} onCamera={() => router.push('/(tabs)/camera')} />
         {/* ===== 统计卡片 ===== */}
         <View style={s.statsRow}>
-          <StatCard value={String(vocabCount)} label="词汇量" icon="book" color={ANCHOR_COLOR} />
-          <StatCard value={String(studyDays)} label="学习天数" icon="calendar" color="#4A90D9" />
-          <StatCard value={String(badgeCount)} label="用品" icon="package" color="#FFD93D" />
+          <StatCard value={String(vocabCount)} label="词汇量" icon="book" color={ANCHOR_COLOR} onPress={() => router.push('/(tabs)/vocabulary')} />
+          <StatCard value={String(studyDays)} label="学习天数" icon="calendar" color="#4A90D9" onPress={() => setCheckinMode('calendar')} />
+          <StatCard value={String(badgeCount)} label="用品" icon="package" color="#FFD93D" onPress={() => router.push('/(tabs)/achievements')} />
         </View>
 
         {/* ===== 工具列表 ===== */}
@@ -294,10 +350,11 @@ export default function HomeScreen() {
       </ScrollView>
 
       <CatAssetDetails
-        badge={showUnlockModal && unlockBadge ? {...unlockBadge,unlocked:true,unlockedAt:null} : null}
+        badge={showUnlockModal ? unlockBadge : null}
         onClose={handleCloseUnlock}
         newlyOwned
       />
+      <CatCheckinModal visible={checkinMode !== null} mode={checkinMode || 'prompt'} onClose={() => { if (checkinMode === 'prompt') dismissedToday.current = localDay(); setCheckinMode(null); }} onSignedIn={() => { dismissedToday.current = localDay(); if (userId) void loadStats(userId); }} />
     </View>
   );
 }

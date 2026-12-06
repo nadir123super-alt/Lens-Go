@@ -11,7 +11,7 @@ export interface CatTraits {
   collar:'none'|'collar';
   collarColor:string;
 }
-export type CatAction='idle'|'lie'|'sleep'|'groom'|'walk'|'jump';
+export type CatAction='idle'|'lie'|'sleep'|'groom'|'walk'|'jump'|'eat'|'stalk'|'swat';
 export interface CatAnimationState { action:CatAction;frame:number;loopsLeft:number }
 const ALPHABET='0123456789abcdefghijklmnopqrstuv';
 const hex=(rgb:number[])=>'#'+rgb.map(c=>Math.max(0,Math.min(255,Math.round(c))).toString(16).padStart(2,'0')).join('');
@@ -94,8 +94,11 @@ export const CAT_CLIPS:Record<CatAction,{frames:number[];loops:[number,number];w
   groom:{frames:[240,180,200,180,240,260],loops:[2,3],weight:10},
   walk:{frames:[170,150,170,150,170,200],loops:[1,2],weight:10},
   jump:{frames:[180,130,180,180,130,260],loops:[1,1],weight:10},
+  eat:{frames:[140,140,140,140,140,140],loops:[1,1],weight:0},
+  stalk:{frames:[95,95,95,95,95,95],loops:[1,1],weight:0},
+  swat:{frames:[95,95,95,95,95,95],loops:[1,1],weight:0},
 };
-export const CAT_ACTION_NAMES:Record<CatAction,string>={idle:'正面待机',lie:'趴卧',sleep:'睡觉',groom:'舔毛',walk:'小步走动',jump:'原地跳跃'};
+export const CAT_ACTION_NAMES:Record<CatAction,string>={idle:'正面待机',lie:'趴卧',sleep:'睡觉',groom:'舔毛',walk:'小步走动',jump:'原地跳跃',eat:'吃零食',stalk:'伏低观察',swat:'伸爪拨球'};
 export const initialCatAnimation=():CatAnimationState=>({action:'idle',frame:0,loopsLeft:3});
 export function nextCatAnimation(state:CatAnimationState,random:()=>number=Math.random):CatAnimationState{
   const clip=CAT_CLIPS[state.action];
@@ -161,9 +164,9 @@ export function renderCatFrame(traits:CatTraits,action:CatAction='idle',frame=0)
   const restAction=action==='lie'||action==='sleep';
   const settle=restAction?(frame===0||frame===7?0:frame===1||frame===6?.5:1):0;
   const resting=settle>0;
-  const blink=(action==='sleep'&&settle===1)||(action==='idle'&&frame===3)||(action==='groom'&&(frame===2||frame===3));
+  const blink=(action==='sleep'&&settle===1)||(action==='idle'&&frame===3)||(action==='groom'&&(frame===2||frame===3))||(action==='eat'&&frame>=9&&frame<=21&&frame%4<2);
   const bodyBob=action==='idle'&&frame===1?1:action==='walk'&&(frame===1||frame===4)?-1:0;
-  const crouch=(action==='jump'&&(frame===0||frame===4))||(restAction&&settle===0);
+  const crouch=action==='stalk'||(action==='jump'&&(frame===0||frame===4))||(restAction&&settle===0);
   const breath=resting&&(frame===3||frame===5)?1:0;
   // Tail is behind the body. It curls in depth rather than behaving like a stick.
   if(resting){
@@ -199,7 +202,7 @@ export function renderCatFrame(traits:CatTraits,action:CatAction='idle',frame=0)
     dot(12,29-leftPaw,5);dot(20,29-rightPaw,2);
   }
   // All avatars share exactly this face; sampling never changes eye/mouth pose.
-  const headCenterX=16-4*settle;
+  const headCenterX=16-4*settle+(action==='swat'?(frame%6<3?1:-1):0);
   const headCenterY=resting?13+9*settle-breath:13+(crouch?2:bodyBob);
   const headScale=1-.24*settle;
   const hp=(x:number,y:number)=>[Math.round(headCenterX+(x-16)*headScale),Math.round(headCenterY+(y-13)*headScale)];
@@ -225,7 +228,11 @@ export function renderCatFrame(traits:CatTraits,action:CatAction='idle',frame=0)
   }
   if(blink){hl(10,14,12,15,9);hl(20,15,22,14,9);}
   else{hr(11,13,2,2,9);hr(20,13,2,2,9);}
-  hr(16,16,1,1,8);hl(16,17,15,18,1);hl(16,17,17,18,1);
+  hr(16,16,1,1,8);
+  if(action==='eat'&&frame>=9&&frame<=22){
+    const open=frame%4<2;hr(14,18,5,open?3:1,1);hr(15,18,3,open?2:1,open?8:9);
+    oval(8,20+(frame%4<2?0:1),6,6,1);oval(9,21+(frame%4<2?0:1),4,4,6);
+  }else{hl(16,17,15,18,1);hl(16,17,17,18,1);}
   hr(7,16,2,1,5);hr(24,16,2,1,2);
   if(traits.collar==='collar'){
     hr(11,20,11,1,12);hr(12,21,9,1,12);hr(12,20,4,1,13);hr(16,21,2,2,14);hr(16,21,1,1,7);
@@ -240,6 +247,13 @@ export function renderCatFrame(traits:CatTraits,action:CatAction='idle',frame=0)
     const y=[23,20,17,18,20,23][frame%6];
     oval(19,y,5,7,1);oval(20,y,3,5,6);rect(20,y,2,2,7);
     if(lift){rect(18,19,2,1,8);dot(19,20,8);}
+  }
+  if(action==='swat'){
+    const extended=frame%6>=2&&frame%6<=4;
+    const pawX=extended?24:20,pawY=extended?17:23;
+    line(20,25,pawX,pawY,1);line(21,24,pawX,pawY,6);
+    oval(pawX-2,pawY-1,5,4,1);oval(pawX-1,pawY,3,2,6);
+    if(extended){dot(pawX,pawY+1,8);dot(pawX+2,pawY+1,8);}
   }
   if(action==='jump'&&(frame===2||frame===3)){
     oval(8,22,5,6,1);oval(9,22,3,5,6);oval(20,22,5,6,1);oval(21,22,3,5,6);
@@ -299,6 +313,31 @@ export function renderCatSideWalk(traits:CatTraits,heading:CatHeading,frame:numb
   }
   const output=heading==='right'?pixels:Array.from({length:1024},(_,i)=>pixels[Math.floor(i/32)*32+31-i%32]);
   return {size:32,palette,pixels:output.join('')};
+}
+
+/** Side-view jump with paws tucked up, distinct from the grounded walk cycle. */
+export function renderCatSideJump(traits:CatTraits,heading:CatHeading,frame:number):CatSprite{
+  const source=renderCatSideWalk(traits,heading,frame);
+  if(frame%6===0||frame%6===5)return source;
+  const pixels=Array<string>(1024).fill('0');
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+    const color=source.pixels[y*32+x];
+    if(color==='0')continue;
+    const targetY=y>=25?y-3:y;
+    pixels[targetY*32+x]=color;
+  }
+  return {...source,pixels:pixels.join('')};
+}
+
+/** Low, elongated side pose used while stalking a moving light. */
+export function renderCatSideStalk(traits:CatTraits,heading:CatHeading,frame:number):CatSprite{
+  const source=renderCatSideWalk(traits,heading,frame);
+  const pixels=Array<string>(1024).fill('0');
+  for(let y=7;y<32;y++)for(let x=0;x<32;x++){
+    const sourceY=Math.min(31,Math.round(31-(31-y)/.78));
+    pixels[y*32+x]=source.pixels[sourceY*32+x];
+  }
+  return {...source,pixels:pixels.join('')};
 }
 
 /** A short three-quarter turn between the frontal rig and its side gait. */

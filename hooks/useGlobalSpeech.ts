@@ -16,7 +16,9 @@
  * 供【拍照识别】、【普通口语练习】、【AI实时通话】、【历史对话记录】四个模块统一调用
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import edgeTtsService, { EmotionStyle } from '../services/edgeTtsService';
+import { newCatEventId, recordCatActivity } from '../services/catAssetService';
 
 export interface SpeechSegment {
   text: string;
@@ -148,9 +150,22 @@ export function useGlobalSpeech(): UseGlobalSpeechReturn {
             onDoneCallbackRef.current();
             onDoneCallbackRef.current = null;
           }
+          if (/^[a-zA-Z'-]+$/.test(fullText.trim())) {
+            void recordCatActivity('audio', newCatEventId(), { word: fullText.trim() }).catch(error => console.warn('[Speech] 小咪资产记录失败:', error));
+          }
         }
       },
-      undefined,
+      (error) => {
+        if (isStoppedRef.current) return;
+        console.warn('[useGlobalSpeech] 云端发音失败:', error instanceof Error ? error.message : error);
+        isPlayingRef.current = false;
+        setStatus('idle');
+        onProgressCallbackRef.current?.(0, 0);
+        onGlobalCharProgressCallbackRef.current?.(0);
+        onDoneCallbackRef.current = null;
+        onProgressCallbackRef.current = null;
+        onGlobalCharProgressCallbackRef.current = null;
+      },
       (segmentIndex: number, charIndex: number) => {
         // 计算全局字符位置
         let globalCharIndex = charIndex;
@@ -194,6 +209,13 @@ export function useGlobalSpeech(): UseGlobalSpeechReturn {
     segmentsRef.current = [];
     currentSegmentIndexRef.current = 0;
   }, []);
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state !== 'active' && isPlayingRef.current) stop();
+    });
+    return () => listener.remove();
+  }, [stop]);
 
   /**
    * 主播放函数

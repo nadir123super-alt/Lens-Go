@@ -9,6 +9,8 @@ node_modules/
 
 # Expo
 .expo/
+/.expo-*/
+/design/cat-audio-candidates/originals/mixkit-*.mp3
 dist/
 web-build/
 expo-env.d.ts

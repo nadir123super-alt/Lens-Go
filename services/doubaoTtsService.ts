@@ -23,9 +23,13 @@ class DoubaoTtsService {
   private cache = new Map<string, string>();
   private cacheBytes = 0;
   private unavailableUntil = 0;
+  private failureReason = '云端语音服务暂时不可用';
 
-  get provider() { return process.env.EXPO_PUBLIC_TTS_PROVIDER === 'minimax' ? 'minimax' : 'doubao'; }
-  get enabled() { return ['doubao', 'minimax'].includes(process.env.EXPO_PUBLIC_TTS_PROVIDER || ''); }
+  // EAS Update does not inherit eas.json build-profile env. Keep the shipping voice
+  // when an OTA bundle is exported without EXPO_PUBLIC_TTS_PROVIDER.
+  get provider() { return process.env.EXPO_PUBLIC_TTS_PROVIDER === 'doubao' ? 'doubao' : 'minimax'; }
+  get enabled() { return process.env.EXPO_PUBLIC_TTS_PROVIDER !== 'system'; }
+  get fallbackReason() { return this.failureReason; }
 
   stop() {
     const playback = this.current;
@@ -62,7 +66,12 @@ class DoubaoTtsService {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' },
       body: JSON.stringify(input),
     });
-    if (!response.ok) throw new Error('voice_unavailable');
+    if (!response.ok) {
+      if (response.status === 429) throw new Error('voice_quota_exceeded');
+      if (response.status === 503) throw new Error('voice_not_configured');
+      if (response.status === 401) throw new Error('sign_in_required');
+      throw new Error('voice_unavailable');
+    }
     const value = await response.json();
     if (value.provider !== this.provider || value.format !== 'audio/mpeg' || typeof value.audioBase64 !== 'string' || !value.audioBase64 || value.audioBase64.length > 2_700_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.audioBase64)) throw new Error('voice_invalid_response');
     // Short-lived local cache only. Repeated word taps do not resynthesize during this app session.
@@ -119,9 +128,13 @@ class DoubaoTtsService {
       if (!current()) return true;
       await sound.playAsync();
       return true;
-    } catch {
+    } catch (error) {
       if (!current()) return true;
       if (started) { finish(); return true; }
+      const code=error instanceof Error?error.message:'';
+      this.failureReason=code==='voice_quota_exceeded'?'云端发音额度已用完':
+        code==='voice_not_configured'?'云端发音服务未启用':
+        code==='sign_in_required'?'登录状态尚未恢复':'云端语音服务暂时不可用';
       this.stop(); this.unavailableUntil = Date.now() + 60_000;
       return false;
     } finally { clearTimeout(timeout); }

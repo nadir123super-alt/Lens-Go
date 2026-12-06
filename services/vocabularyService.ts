@@ -22,7 +22,7 @@ import { sanitizePhrases, sanitizeSentence } from './textCleaner';
 import { wordIllustrations } from './wordIllustrationService';
 
 // AI API Key（从环境变量读取 - 文字任务使用 DeepSeek）
-const API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || '';
+const API_KEY = process.env.EXPO_PUBLIC_DEEPSEEK_API_KEY || process.env.EXPO_PUBLIC_LLM_API_KEY || '';
 
 // ─── 生词本内存缓存 ──────────────────────────────────────────
 // ★ 性能优化：避免每次进入页面都发起网络请求（GFW 下极慢）。
@@ -104,17 +104,18 @@ async function asyncWriteSearchWordBank(word: string, translation: string, phras
       return;
     }
 
-    await supabase
+    const { error } = await supabase
       .from('search_word_bank')
-      .insert({
+      .upsert({
         word: word.toLowerCase().trim(),
         translation,
         example_en_1: phrase1.e,
         example_cn_1: phrase1.c,
         example_en_2: phrase2.e,
         example_cn_2: phrase2.c,
-      })
+      }, { onConflict: 'word' })
       .select();
+    if (error) throw error;
     console.log(`📥 [vocabularyService] 异步写入 search_word_bank: ${word}`);
   } catch (error) {
     console.warn(`⚠️ [vocabularyService] 写入 search_word_bank 失败: ${word}`, error);
@@ -135,7 +136,7 @@ async function querySharedWordBank(word: string): Promise<{ translation: string;
   try {
     const { data, error } = await supabase
       .from('shared_word_bank')
-      .select('translation, example_en_1, example_cn_1, example_en_2, example_cn_2')
+      .select('definition, example_en_1, example_cn_1, example_en_2, example_cn_2')
       .eq('word', word.toLowerCase().trim())
       .maybeSingle();
 
@@ -158,7 +159,7 @@ async function querySharedWordBank(word: string): Promise<{ translation: string;
     }
 
     return {
-      translation: data.translation || '',
+      translation: data.definition || '',
       phrases,
     };
   } catch {
@@ -193,17 +194,18 @@ async function asyncWriteSharedWordBank(word: string, translation: string, phras
       return;
     }
 
-    await supabase
+    const { error } = await supabase
       .from('shared_word_bank')
-      .insert({
+      .upsert({
         word: word.toLowerCase().trim(),
-        translation,
+        definition: translation,
         example_en_1: phrase1.e,
         example_cn_1: phrase1.c,
         example_en_2: phrase2.e,
         example_cn_2: phrase2.c,
-      })
+      }, { onConflict: 'word' })
       .select();
+    if (error) throw error;
     console.log(`📥 [vocabularyService] 异步写入 shared_word_bank: ${word}`);
   } catch (error) {
     console.warn(`⚠️ [vocabularyService] 写入 shared_word_bank 失败: ${word}`, error);
@@ -382,17 +384,12 @@ async function loadAll(): Promise<VocabEntry[]> {
  * @param translation 中文翻译（用于写入共享词库）
  * @returns 例句数组（至少 2 条）
  */
-async function ensurePhrases(
+export async function ensurePhrases(
   word: string,
   phrases: Array<{ e: string; c: string }>,
   source: 'search' | 'camera' = 'search',
   translation?: string
 ): Promise<Array<{ e: string; c: string }>> {
-  // 如果已有足够例句，直接返回（源头清洗：一律去除下划线等标记符号）
-  if (phrases && phrases.length >= 2) {
-    return sanitizePhrases(phrases);
-  }
-
   // 步骤 1：优先查询对应来源的共享词库（性能优化：查询共享库在调用 AI 之前）
   let bankResult = null;
   if (source === 'search') {
@@ -410,8 +407,7 @@ async function ensurePhrases(
   }
 
   // 步骤 2.5：词库未命中 → 查询本地例句库（Tatoeba 英中对照，毫秒级，避免调用 AI）
-  // 仅拍照识别场景启用（search 场景保持原有「词库 → AI」逻辑不变）
-  if (source === 'camera') {
+  {
     try {
       const localExamples = await findExamples(word, 2);
       if (localExamples.length >= 2) {
@@ -419,7 +415,7 @@ async function ensurePhrases(
         console.log(`📖 [vocabularyService] 从本地例句库获取例句: ${word} (${phrasesFromDict.length} 条)`);
         // 异步写回共享词库，下次可直接命中词库（不阻塞主流程）
         if (translation) {
-          asyncWriteSharedWordBank(word, translation, phrasesFromDict);
+          void (source === 'search' ? asyncWriteSearchWordBank(word, translation, phrasesFromDict) : asyncWriteSharedWordBank(word, translation, phrasesFromDict));
         }
         return phrasesFromDict;
       }
@@ -428,10 +424,17 @@ async function ensurePhrases(
     }
   }
 
+  // Recognition may already provide examples. Use them only after both existing libraries miss.
+  const provided = sanitizePhrases(phrases || []);
+  if (provided.length >= 2 && isDataComplete({ word, translation: translation || '已识别', phrases: provided }).valid) {
+    if (translation) void (source === 'search' ? asyncWriteSearchWordBank(word, translation, provided) : asyncWriteSharedWordBank(word, translation, provided));
+    return provided.slice(0, 2);
+  }
+
   // 步骤 3：词库未命中，调用 AI 生成（带重试机制）
   // AI 会自动重试最多 3 次，失败则抛出错误，不使用兜底模板
   // 传入 translation 确保 AI 生成后写入 search_word_bank 时 translation 字段不为空
-  const generatedPhrases = await fetchPhrasesForObject(word, API_KEY, false, source, translation as any);
+  const generatedPhrases = await fetchPhrasesForObject(word, API_KEY, true, source, translation as any);
   console.log(`📝 [vocabularyService] 为 "${word}" 通过 AI 生成 ${generatedPhrases.length} 个例句`);
 
   // 确保至少有两条例句
@@ -472,7 +475,7 @@ export async function addVocabulary(
   const normalizedWord = word.toLowerCase().trim();
 
   // 检查同一来源是否已收藏（区分来源查重）
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('user_notebook')
     .select('id')
     .eq('user_id', userId)
@@ -485,6 +488,7 @@ export async function addVocabulary(
     console.log(`📝 [addVocabulary] ${source === 'search' ? '查询' : '拍照'}途径已收藏过: ${word}`);
     return 'already_exists';
   }
+  if (existingError) throw new Error(`检查收藏状态失败: ${existingError.message}`);
 
   // 确保有例句（优先查询共享词库，未命中时调用 AI 生成）
   const finalPhrases = await ensurePhrases(word, phrases, source, translation);
@@ -541,7 +545,7 @@ export async function autoAddVocabulary(
   const normalizedWord = word.toLowerCase().trim();
 
   // 检查同一来源是否已收藏（区分来源查重）
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('user_notebook')
     .select('id')
     .eq('user_id', userId)
@@ -554,6 +558,7 @@ export async function autoAddVocabulary(
     console.log(`📝 [autoAddVocabulary] ${source === 'search' ? '查询' : '拍照'}途径已收藏过，跳过: ${word}`);
     return 'skipped';
   }
+  if (existingError) throw new Error(`检查收藏状态失败: ${existingError.message}`);
 
   // 确保有例句（优先查询共享词库，未命中时调用 AI 生成）
   const finalPhrases = await ensurePhrases(word, phrases, source, translation);
@@ -597,49 +602,35 @@ export async function autoAddVocabulary(
  * 检查单词是否已收藏（不区分来源）
  */
 export async function isWordFavorited(word: string): Promise<boolean> {
-  try {
-    const userId = await getCurrentUserId();
-    const normalizedWord = word.toLowerCase().trim();
-    const { data, error } = await supabase
+  const userId = await getCurrentUserId();
+  const normalizedWord = word.toLowerCase().trim();
+  const { data, error } = await supabase
       .from('user_notebook')
       .select('id')
       .eq('user_id', userId)
       .eq('word', normalizedWord)
+      .limit(1)
       .maybeSingle();
-
-    if (error) {
-      console.warn('[vocabularyService] isWordFavorited 查询失败:', error.message);
-      return false;
-    }
-    return !!data;
-  } catch {
-    return false;
-  }
+  if (error) throw error;
+  return !!data;
 }
 
 /**
  * 检查单词在特定来源是否已收藏
  */
 export async function isWordFavoritedBySource(word: string, source: 'camera' | 'search'): Promise<boolean> {
-  try {
-    const userId = await getCurrentUserId();
-    const normalizedWord = word.toLowerCase().trim();
-    const { data, error } = await supabase
+  const userId = await getCurrentUserId();
+  const normalizedWord = word.toLowerCase().trim();
+  const { data, error } = await supabase
       .from('user_notebook')
       .select('id')
       .eq('user_id', userId)
       .eq('word', normalizedWord)
       .eq('source', source)
+      .limit(1)
       .maybeSingle();
-
-    if (error) {
-      console.warn('[vocabularyService] isWordFavoritedBySource 查询失败:', error.message);
-      return false;
-    }
-    return !!data;
-  } catch {
-    return false;
-  }
+  if (error) throw error;
+  return !!data;
 }
 
 /**
@@ -675,13 +666,8 @@ export async function toggleFavorite(
     // 未收藏：立即返回已收藏状态，后台异步完成收藏
     console.log(`📝 [toggleFavorite] 开始收藏: ${word} (source: ${source})`);
     
-    // 创建异步任务，不等待完成
-    performAsyncFavorite(word, translation, phrases, source, usage, imagePath).catch(error => {
-      console.error(`❌ [toggleFavorite] 后台收藏失败: ${word}`, error?.message || error);
-      // 失败不影响用户体验，用户已经看到收藏成功了
-    });
-    
-    // 立即返回已收藏状态，让 UI 立即更新
+    // 只有写入生词本完成后才向界面报告收藏成功。
+    await performAsyncFavorite(word, translation, phrases, source, usage, imagePath);
     return { favorited: true };
   }
 }
@@ -716,25 +702,9 @@ async function performAsyncFavorite(
     }
     console.log(`✅ [performAsyncFavorite] 步骤 1: 单词不存在，可以收藏`);
     
-    // 步骤 2：确保有例句（优先查询共享词库，未命中时调用 AI 生成）
-    console.log(`🔄 [performAsyncFavorite] 步骤 2: 确保有例句（当前例句数: ${phrases.length}）`);
-    const finalPhrases = await ensurePhrases(word, phrases, source, translation);
-    console.log(`✅ [performAsyncFavorite] 步骤 2: 例句生成完成，共 ${finalPhrases.length} 条: ${JSON.stringify(finalPhrases)}`);
-    
-    // 步骤 3：添加到生词本
-    console.log(`🔄 [performAsyncFavorite] 步骤 3: 添加到生词本`);
-    const result = await addVocabulary(word, translation, finalPhrases, source, usage, imagePath);
+    // addVocabulary resolves examples once, then verifies the database write.
+    const result = await addVocabulary(word, translation, phrases, source, usage, imagePath);
     console.log(`✅ [performAsyncFavorite] 步骤 3: 添加完成，结果: ${result}`);
-    
-    // 步骤 4：异步写入共享词库（search_word_bank）
-    // 当 source === 'search' 且有 translation 时，将单词写入 search_word_bank 共享词库
-    // 这样其他用户搜索该单词时可以直接从词库中获取，无需重复调用 AI 生成
-    if (source === 'search' && translation) {
-      console.log(`🔄 [performAsyncFavorite] 步骤 4: 异步写入 search_word_bank`);
-      asyncWriteSearchWordBank(word, translation, finalPhrases).catch(error => {
-        console.warn(`⚠️ [performAsyncFavorite] 写入 search_word_bank 失败: ${word}`, error?.message || error);
-      });
-    }
     
     console.log(`✅ [performAsyncFavorite] ========== 后台收藏完成: ${word} ==========`);
   } catch (error: any) {
@@ -759,13 +729,11 @@ export async function removeVocabularyByWordAndSource(word: string, source: 'cam
       .eq('word', normalizedWord)
       .eq('source', source);
 
-    if (error) {
-      console.error(`❌ [removeVocabularyByWordAndSource] 删除失败: ${word} (${source})`, error.message);
-    } else {
-      invalidateVocabularyCache();
-    }
+    if (error) throw error;
+    invalidateVocabularyCache();
   } catch (err: any) {
     console.warn('[removeVocabularyByWordAndSource] 异常:', err?.message || err);
+    throw err;
   }
 }
 

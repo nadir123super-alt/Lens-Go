@@ -14,6 +14,7 @@ import { StyleSheet as NativeStyleSheet } from 'react-native';
 import { COTTAGE as C } from '@/components/pixel/CottageTheme';
 import { SPEECH_VOICES, type SpeechVoice } from '@/shared/speechVoices';
 import { loadSpeechVoice, saveSpeechVoice } from '@/services/voicePreferenceService';
+import { useAuth } from '@/services/AuthContext';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -226,6 +227,7 @@ const sliderStyles = StyleSheet.forPage('app/(tabs)/settings.tsx').create({
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { userId } = useAuth();
   const { type } = useLocalSearchParams<{ type: string }>();
   const pageType = type || 'voice';
 
@@ -234,11 +236,17 @@ export default function SettingsScreen() {
   const [voiceReady, setVoiceReady] = useState(false);
   const [voiceSaving, setVoiceSaving] = useState(false);
   const [voiceError, setVoiceError] = useState('');
-  useEffect(() => {let active=true;void loadSpeechVoice().then(value=>{if(active)setVoice(value);}).catch(()=>{if(active)setVoiceError('音色设置暂时无法读取');}).finally(()=>{if(active)setVoiceReady(true);});return()=>{active=false;};},[]);
+  useEffect(() => {
+   if (!userId) { setVoiceReady(false); return; }
+   let active=true;
+   setVoiceReady(false);
+   void loadSpeechVoice(userId).then(value=>{if(active)setVoice(value);}).catch(()=>{if(active)setVoiceError('音色设置暂时无法读取');}).finally(()=>{if(active)setVoiceReady(true);});
+   return()=>{active=false;};
+  },[userId]);
   const handleVoiceChange = async (next: SpeechVoice) => {
-   if(voiceSaving || !voiceReady || next === voice)return;
+   if(voiceSaving || !voiceReady || !userId || next === voice)return;
    setVoiceSaving(true);setVoiceError('');
-   try{await saveSpeechVoice(next);setVoice(next);}catch{setVoiceError('未能保存，请重试');}finally{setVoiceSaving(false);}
+   try{await saveSpeechVoice(next,userId);setVoice(next);}catch{setVoiceError('未能保存，请重试');}finally{setVoiceSaving(false);}
   };
   const [speechRate, setSpeechRate] = useState(1.0);
   const [speechRateLoaded, setSpeechRateLoaded] = useState(false);

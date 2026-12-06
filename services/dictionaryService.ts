@@ -86,10 +86,8 @@ export async function initDictionary(): Promise<void> {
       const SQLite = require('expo-sqlite');
       _db = await SQLite.openDatabaseAsync(dbPath);
       // 3. 验证表存在
-      const row = await _db!.getFirstAsync<{ cnt: number }>(
-        'SELECT COUNT(*) as cnt FROM words'
-      );
-      console.log(`[dict] ✅ SQLite 词典就绪，共 ${row?.cnt ?? 0} 词`);
+      await _db!.getFirstAsync('SELECT 1 FROM words LIMIT 1');
+      console.log('[dict] ✅ SQLite 词典就绪');
       _dbReady = true;
     } catch (err) {
       console.error('[dict] ❌ SQLite 加载失败:', err);

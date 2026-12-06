@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import type { IRtcEngine, IRtcEngineEventHandler } from 'react-native-agora';
 import { supabase } from './supabaseClient';
 import { loadSpeechVoice } from './voicePreferenceService';
@@ -100,16 +100,19 @@ export class NativeVoiceCall {
   const s=this.current;if(!s)return;
   this.current=null;s.ended=true;s.joinCancel?.();
   clearInterval(s.timer);clearInterval(s.heartbeat);
+  // Send the end request before native teardown; Android can suspend JS immediately after backgrounding.
+  const firstEndRequest=s.prepared?this.api('end',s.prepared.sessionId).catch(()=>null):null;
   try{if(s.engine){if(s.handler)s.engine.unregisterEventHandler(s.handler);s.engine.leaveChannel();s.engine.release();}}catch{/* Server cleanup must always run. */}
   s.engine=null;this.ui.active(false);this.ui.status('idle');this.ui.level(0);
   const seconds=s.started?Math.floor((Date.now()-s.started)/1000):0;
   this.ui.ended(s.transcripts.messages.map(m=>({...m})),seconds);s.transcripts.clear();
   const closing=(async()=>{
    if(s.prepared){
-    for(let attempt=0;attempt<2;attempt++){
-     try{await this.api('end',s.prepared.sessionId);return;}catch{/* Independent cron reconciles if the phone is offline. */}
+    for(let attempt=0;attempt<3;attempt++){
+     try{const result=attempt===0?await firstEndRequest:await this.api('end',s.prepared.sessionId);if(result?.ended)return;}catch{/* Independent cron reconciles if the phone is offline. */}
+     if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1500));
     }
-    this.ui.error('通话已在手机上结束，服务器正在清理，请稍后再试');
+    if(AppState.currentState==='active')this.ui.error('通话已在手机上结束，服务器正在清理，请稍后再试');
    }
   })();
   this.closing=closing;try{await closing;}finally{if(this.closing===closing)this.closing=null;}

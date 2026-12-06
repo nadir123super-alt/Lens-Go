@@ -81,18 +81,22 @@ export async function initExamples(): Promise<void> {
       console.log('[examples] 打开数据库:', dbPath);
       const SQLite = require('expo-sqlite');
       _db = await SQLite.openDatabaseAsync(dbPath);
-      const row = await _db!.getFirstAsync<{ cnt: number }>(
-        'SELECT COUNT(*) as cnt FROM examples'
-      );
-      console.log(`[examples] ✅ 本地例句库就绪，共 ${row?.cnt ?? 0} 条例句`);
+      await _db!.getFirstAsync('SELECT 1 FROM examples LIMIT 1');
+      console.log('[examples] ✅ 本地例句库就绪');
       _dbReady = true;
     } catch (err) {
       console.error('[examples] ❌ SQLite 加载失败:', err);
-      _dbReady = true; // 标记为已尝试，避免重复初始化
+      // Failed asset copy/open can be transient after startup or an OTA download.
+      // Let the next lookup retry instead of permanently disabling local examples.
+      _dbReady = false;
     }
   })();
 
-  return _dbInitPromise;
+  try {
+    await _dbInitPromise;
+  } finally {
+    if (!_dbReady) _dbInitPromise = null;
+  }
 }
 
 /**

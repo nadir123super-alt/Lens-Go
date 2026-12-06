@@ -1,10 +1,10 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {CAT_ASSET_CATEGORIES,catAssetForBadge,catAssetHint,catAssetProgress,type CatAssetBadge} from '@/shared/catAssets';
-import {getBadgeById} from '@/services/achievementService';
+import {CAT_ASSET_CATEGORIES,catAssetForBadge,catAssetProgress,type CatAssetBadge} from '@/shared/catAssets';
 import {COTTAGE as C} from './CottageTheme';
 import {PixelIcon} from './CottageIcons';
 import {CatAssetSprite} from './CatAssetSprite';
+import {getCatAssetsWithProgress} from '@/services/catAssetService';
 
 type RecordBadge=Omit<CatAssetBadge,'asset'>;
 export function CatAssetDetails({badge,onClose,newlyOwned=false}:{badge:RecordBadge|null;onClose:()=>void;newlyOwned?:boolean}){
@@ -20,11 +20,11 @@ export function CatAssetDetails({badge,onClose,newlyOwned=false}:{badge:RecordBa
         <View style={s.cardHeader}><Text style={s.eyebrow}>{newlyOwned?'小咪收到新用品':category?.name}</Text><Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel="关闭详情"><PixelIcon name="x" size={24}/></Pressable></View>
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
           <View style={[s.art,{backgroundColor:category?.surface}]}><CatAssetSprite badgeId={badge.id} size={128} decorative/></View>
-          <Text style={s.name}>{asset.name}</Text>
-          <View style={[s.status,badge.unlocked?s.owned:s.waiting]}><PixelIcon name={badge.unlocked?'check':'lock'} size={16} color={badge.unlocked?C.green:C.muted}/><Text style={[s.statusText,{color:badge.unlocked?C.green:C.muted}]}>{badge.unlocked?'已拥有':'待收集'}</Text></View>
+          <Text style={s.name}>{asset.name}{asset.category==='supply'?` ×${badge.quantity||0}`:''}</Text>
+          <View style={[s.status,badge.unlocked?s.owned:s.waiting]}><PixelIcon name={badge.unlocked?'check':'lock'} size={16} color={badge.unlocked?C.green:C.muted}/><Text style={[s.statusText,{color:badge.unlocked?C.green:C.muted}]}>{asset.category==='supply'?'可重复获得':badge.unlocked?'已拥有':'待收集'}</Text></View>
           <View style={s.task}>
-            <Text style={s.taskLabel}>{badge.unlocked?'获得方式':'完成这件小事'}</Text>
-            <Text style={s.taskText}>{catAssetHint(badge.unlockHint)}</Text>
+            <Text style={s.taskLabel}>获得方式</Text>
+            <Text style={s.taskText}>{asset.obtainHint}</Text>
             {!badge.unlocked&&hasProgress&&<View style={s.progressSection}>
               <View style={s.progressLabels}><Text style={s.progressText}>当前进度</Text><Text style={s.progressText}>{badge.progress!.current} / {badge.progress!.target}</Text></View>
               <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{min:0,max:badge.progress!.target,now:Math.min(badge.progress!.target,Math.max(0,badge.progress!.current))}}><View style={[s.fill,{width:`${catAssetProgress(badge.progress)*100}%`,backgroundColor:category?.ink}]}/></View>
@@ -38,8 +38,16 @@ export function CatAssetDetails({badge,onClose,newlyOwned=false}:{badge:RecordBa
   </Modal>;
 }
 export function CatAssetUnlockModal({isVisible,badgeId,onClose}:{isVisible:boolean;badgeId:string;onClose:()=>void}){
-  const definition=isVisible?getBadgeById(badgeId):undefined;
-  return <CatAssetDetails badge={definition?{...definition,unlocked:true,unlockedAt:null}:null} onClose={onClose} newlyOwned/>;
+  const [actual,setActual]=useState<CatAssetBadge|null>(null);
+  useEffect(()=>{
+    let live=true;
+    if(!isVisible){setActual(null);return;}
+    void getCatAssetsWithProgress().then(items=>{
+      if(live)setActual(items.find(item=>item.id===badgeId&&item.unlocked)||null);
+    }).catch(error=>console.warn('[CatAssets] 获得状态验证失败:',error));
+    return()=>{live=false;};
+  },[isVisible,badgeId]);
+  return <CatAssetDetails badge={actual} onClose={onClose} newlyOwned/>;
 }
 const s=StyleSheet.create({
   overlay:{flex:1,backgroundColor:'rgba(52,43,37,0.6)',alignItems:'center',justifyContent:'center',paddingHorizontal:20,paddingVertical:28},

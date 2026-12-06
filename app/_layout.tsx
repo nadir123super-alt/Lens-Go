@@ -6,16 +6,16 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, InteractionManager, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import AppLogo from '@/components/AppLogo';
 import { AuthProvider, useAuth } from '@/services/AuthContext';
-import { initDictionary } from '@/services/dictionaryService';
-import { initExamples } from '@/services/exampleService';
 import { PracticeProvider } from '@/services/practiceContext';
+import { flushPendingOralSessions } from '@/services/oralHistoryService';
+import { flushPendingCatActivities } from '@/services/catAssetService';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -102,6 +102,7 @@ function RootLayoutInner() {
       <Stack.Screen name="evaluation-summary" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="word-detail" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="oral-history" options={{ headerShown: false, presentation: 'card' }} />
+      <Stack.Screen name="oral-history-detail" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="settings-detail" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="about" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="edit-nickname" options={{ headerShown: false, presentation: 'card' }} />
@@ -115,27 +116,30 @@ function RootLayoutInner() {
 
 export default function RootLayout() {
 
+  const pendingSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const schedulePendingSync = () => {
+    if (pendingSyncTimer.current) clearTimeout(pendingSyncTimer.current);
+    pendingSyncTimer.current = setTimeout(() => {
+      pendingSyncTimer.current = null;
+      void flushPendingOralSessions();
+      void flushPendingCatActivities().catch(error => console.warn('[RootLayout] 小咪资产同步稍后重试:', error));
+    }, 800);
+  };
+
   const [loaded, error] = useFonts({
     MaterialIcons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialIcons.ttf'),
     MaterialCommunityIcons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf'),
     Ionicons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
   });
 
-  // ★ 强制展示自定义 Splash 封面，不管字体是否已加载
-  // 即使字体已缓存（loaded 瞬间为 true），也至少展示 SPLASH_MIN_DISPLAY_MS 毫秒
-  // ★ 性能优化：从 2000ms 降到 600ms，显著缩短冷启动等待（原 2 秒纯等待无实际作用）
-  const SPLASH_MIN_DISPLAY_MS = 600;
+  // 字体可用后立即进入应用，避免额外的固定等待。
   const [showSplash, setShowSplash] = useState(true);
 
   // ★ 所有 useEffect 必须在任何条件 return 之前声明，以遵守 React Hooks 规则
   useEffect(() => {
-    // 字体加载完成后，等待 SPLASH_MIN_DISPLAY_MS 再隐藏封面
     if (loaded || error) {
-      const timer = setTimeout(() => {
-        setShowSplash(false);
-        SplashScreen.hideAsync();
-      }, SPLASH_MIN_DISPLAY_MS);
-      return () => clearTimeout(timer);
+      setShowSplash(false);
+      void SplashScreen.hideAsync();
     }
   }, [loaded, error]);
 
@@ -173,11 +177,10 @@ export default function RootLayout() {
         }
       })();
 
-      // 初始化词典（异步，不阻塞 UI）
-      initDictionary();
+      // 词典和例句库在首次查询时初始化，避免首页启动时复制约 100 MB 数据。
 
-      // 初始化本地例句库（Tatoeba 英中对照，异步，不阻塞 UI）
-      initExamples();
+      // Resume any call history that was queued before Android suspended the app.
+      schedulePendingSync();
 
       // 初始化语音偏好设置（加载语速到内存缓存）
       (async () => {
@@ -191,6 +194,34 @@ export default function RootLayout() {
       // 发音点击计数由 audioCounter 模块在内存中维护，无需从数据库加载
     }
   }, [showSplash, loaded, error]);
+
+  useEffect(() => {
+    if (showSplash) return;
+    let task: ReturnType<typeof InteractionManager.runAfterInteractions> | null = null;
+    const timer = setTimeout(() => {
+      task = InteractionManager.runAfterInteractions(() => {
+        if (AppState.currentState !== 'active') return;
+        void import('@/services/dictionaryService').then(({ initDictionary }) => initDictionary())
+          .catch(error => console.warn('[RootLayout] 词典后台预热失败，首次查询时重试:', error));
+      });
+    }, 2500);
+    return () => { clearTimeout(timer); task?.cancel(); };
+  }, [showSplash]);
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        schedulePendingSync();
+      } else if (pendingSyncTimer.current) {
+        clearTimeout(pendingSyncTimer.current);
+        pendingSyncTimer.current = null;
+      }
+    });
+    return () => {
+      listener.remove();
+      if (pendingSyncTimer.current) clearTimeout(pendingSyncTimer.current);
+    };
+  }, []);
 
   // ★ 在字体加载完成前，或强制展示时间内，显示自定义 Splash 封面
   if (showSplash) {

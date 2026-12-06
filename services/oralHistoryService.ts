@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface OralSession {
   id: string;
@@ -22,9 +23,53 @@ export interface ConversationMessage {
   content: string;
 }
 
+const PENDING_CALL_KEY = 'lensgo:pending-oral-calls:v1';
+type PendingCall = { id: string; messageIds: string[]; userId: string; messages: ConversationMessage[]; durationSeconds: number };
+let flushingPending = false;
+const newId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+  const value = Math.floor(Math.random() * 16);
+  return (character === 'x' ? value : (value & 3) | 8).toString(16);
+});
+
+export async function queueOralSession(messages: ConversationMessage[], durationSeconds: number): Promise<void> {
+  if (!messages.some(message => message.content.trim())) return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user?.id) return;
+  const raw = await AsyncStorage.getItem(PENDING_CALL_KEY);
+  const pending: PendingCall[] = raw ? JSON.parse(raw) : [];
+  pending.push({ id: newId(), messageIds: messages.map(newId), userId: session.user.id, messages, durationSeconds });
+  await AsyncStorage.setItem(PENDING_CALL_KEY, JSON.stringify(pending));
+  await flushPendingOralSessions();
+}
+
+export async function flushPendingOralSessions(): Promise<void> {
+  if (flushingPending) return;
+  flushingPending = true;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user?.id) return;
+    const raw = await AsyncStorage.getItem(PENDING_CALL_KEY);
+    const pending: PendingCall[] = raw ? JSON.parse(raw) : [];
+    const remaining: PendingCall[] = [];
+    const processed = new Set(pending.map(item => item.id));
+    for (const item of pending) {
+      if (item.userId !== session.user.id || !await saveOralSession(item.messages, item.durationSeconds, item.id, item.messageIds)) remaining.push(item);
+    }
+    const latestRaw = await AsyncStorage.getItem(PENDING_CALL_KEY);
+    const latest: PendingCall[] = latestRaw ? JSON.parse(latestRaw) : [];
+    await AsyncStorage.setItem(PENDING_CALL_KEY, JSON.stringify([...remaining, ...latest.filter(item => !processed.has(item.id))]));
+  } catch (error) {
+    console.warn('[OralHistory] 待保存通话稍后重试:', error);
+  } finally {
+    flushingPending = false;
+  }
+}
+
 export async function saveOralSession(
   messages: ConversationMessage[],
-  durationSeconds: number
+  durationSeconds: number,
+  id?: string,
+  messageIds?: string[]
 ): Promise<string | null> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -35,10 +80,11 @@ export async function saveOralSession(
 
     const { data: sessionData, error: sessionError } = await supabase
       .from('oral_sessions')
-      .insert({
+      .upsert({
+        ...(id ? { id } : {}),
         user_id: user.id,
         duration_seconds: durationSeconds,
-      })
+      }, { onConflict: 'id' })
       .select('id')
       .single();
 
@@ -50,7 +96,8 @@ export async function saveOralSession(
     const sessionId = sessionData.id;
 
     if (messages.length > 0) {
-      const messagesToInsert = messages.map((msg) => ({
+      const messagesToInsert = messages.map((msg, index) => ({
+        ...(messageIds?.[index] ? { id: messageIds[index] } : {}),
         session_id: sessionId,
         user_id: user.id,
         role: msg.role === 'assistant' ? 'ai' : 'user',
@@ -59,10 +106,11 @@ export async function saveOralSession(
 
       const { error: messagesError } = await supabase
         .from('oral_messages')
-        .insert(messagesToInsert);
+        .upsert(messagesToInsert, { onConflict: 'id' });
 
       if (messagesError) {
         console.error('[OralHistory] 插入消息失败:', messagesError);
+        return null;
       }
     }
 

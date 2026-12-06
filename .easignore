@@ -3,6 +3,8 @@ node_modules/
 
 # Expo 与 Metro 缓存
 .expo/
+.expo-*/
+design/cat-audio-candidates/
 .web/
 dist/
 build/

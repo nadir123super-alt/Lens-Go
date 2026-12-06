@@ -744,7 +744,7 @@ export function fillSkippedScores(session: PracticeSession): CardScore[] {
 
 /**
  * 初始化一次练习会话
- * 随机抽取 5-10 个单词，优先低分词
+ * 每组最多抽取 5 个单词，优先低分词
  */
 export async function startPractice(): Promise<PracticeSession> {
   const all = await getVocabulary();
@@ -753,7 +753,7 @@ export async function startPractice(): Promise<PracticeSession> {
     return { words: [], currentIndex: 0, scores: [], completed: true };
   }
 
-  const count = Math.min(Math.max(all.length, 5), 10);
+  const count = Math.min(all.length, 5);
   const shuffled = [...all].sort(() => Math.random() - 0.5);
 
   const needPractice = shuffled.filter(
@@ -793,7 +793,7 @@ export async function fetchNextPracticeSet(): Promise<PracticeSession> {
   // 步骤 2：按优先级选取
   if (neverPracticed.length > 0) {
     const shuffled = shuffleArray(neverPracticed);
-    const selected = shuffled.slice(0, 10);
+    const selected = shuffled.slice(0, 5);
 
     console.log(
       `[practiceService] fetchNextPracticeSet — 选取 ${selected.length}/${neverPracticed.length} 个未评测单词`,
@@ -808,11 +808,11 @@ export async function fetchNextPracticeSet(): Promise<PracticeSession> {
     };
   }
 
-  // 步骤 3：所有单词都已评测过 → 按 masteryScore 从低到高排序，取最低的 10 个
+  // 步骤 3：所有单词都已评测过 → 按 masteryScore 从低到高排序，取最低的 5 个
   const sortedByLowScore = [...everPracticed].sort(
     (a, b) => (a.masteryScore ?? 100) - (b.masteryScore ?? 100)
   );
-  const selected = sortedByLowScore.slice(0, 10);
+  const selected = sortedByLowScore.slice(0, 5);
 
   console.log(
     `[practiceService] fetchNextPracticeSet — 从 ${everPracticed.length} 个已评测单词中选取分数最低的 ${selected.length} 个`,

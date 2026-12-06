@@ -5,9 +5,9 @@ import {useFocusEffect} from '@react-navigation/native';
 import {useRouter} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {getAllBadgesWithRealProgress} from '@/services/achievementService';
+import {getCatAssetsWithProgress} from '@/services/catAssetService';
 import {supabase} from '@/services/supabaseClient';
-import {CAT_ASSET_CATEGORIES,catAssetProgress,mapCatAssets,type CatAssetBadge} from '@/shared/catAssets';
+import {CAT_ASSET_CATEGORIES,catAssetProgress,type CatAssetBadge} from '@/shared/catAssets';
 import {CatAssetSprite} from './CatAssetSprite';
 import {CatAssetDetails} from './CatAssetDetails';
 import {PixelIcon} from './CottageIcons';
@@ -33,16 +33,16 @@ export default function CatAssetsScreen(){
       if(token!==request.current)return;
       if(!user){loadedFor.current=null;setAssets([]);setSelected(null);setState('signed-out');return;}
       if(loadedFor.current!==user.id){setAssets([]);setSelected(null);loadedFor.current=user.id;}
-      const badges=await getAllBadgesWithRealProgress(user.id);
+      const badges=await getCatAssetsWithProgress();
       if(token!==request.current)return;
-      setAssets(mapCatAssets(badges));setState('ready');
+      setAssets(badges);setState('ready');
     }catch{
       if(token===request.current)setState('error');
     }
   },[]);
   useFocusEffect(useCallback(()=>{void load();return()=>{request.current++;};},[load]));
-  const owned=assets.filter(item=>item.unlocked).length;
-  const total=assets.length;
+  const owned=assets.filter(item=>item.asset.category!=='supply'&&item.unlocked).length;
+  const total=assets.filter(item=>item.asset.category!=='supply').length;
   const visible=assets.filter(item=>filter==='all'||(filter==='owned'?item.unlocked:!item.unlocked));
   // Match the original achievement cards: three columns, 10px gaps, height = width + 8.
   const cellWidth=gridWidth>0?(gridWidth-20)/3:undefined;
@@ -55,7 +55,7 @@ export default function CatAssetsScreen(){
       <PixelPanelTrim kind="slot" />
       <View style={[s.itemArt,{width:iconSize,height:iconSize}]}><CatAssetSprite badgeId={item.id} size={iconSize} locked={!item.unlocked} decorative/></View>
       <View style={[s.check,{backgroundColor:item.unlocked?group.surface:C.surface}]}><PixelIcon name={item.unlocked?'check':'lock'} size={16} color={item.unlocked?group.ink:C.muted}/></View>
-      <Text style={[s.itemName,!item.unlocked&&{color:C.muted}]} numberOfLines={1}>{item.asset.name}</Text>
+      <Text style={[s.itemName,!item.unlocked&&{color:C.muted}]} numberOfLines={1}>{item.asset.name}{item.asset.category==='supply'?` ×${item.quantity||0}`:''}</Text>
       {!item.unlocked&&item.progress&&item.progress.target>0&&<View style={s.miniTrack}><View style={[s.miniFill,{backgroundColor:group.ink,width:`${catAssetProgress(item.progress)*100}%`}]}/></View>}
     </Pressable>;
   }
@@ -73,11 +73,11 @@ export default function CatAssetsScreen(){
         <View style={s.hero} testID="cat-assets-summary">
           <PixelPanelTrim kind="sign" />
           <Text style={s.heroLabel} testID="cat-assets-summary-title">小咪收藏柜</Text>
-          <Text style={s.heroCount} testID="cat-assets-summary-count">{owned}/{total}件</Text>
+          <Text style={s.heroCount} testID="cat-assets-summary-count">用品 {owned}/{total} 件</Text>
         </View>
         {state==='error'&&<View style={s.errorBanner}><Text style={s.errorText}>暂时无法更新，已保留上次的收藏记录。</Text><Pressable onPress={()=>void load()} style={s.inlineRetry} accessibilityRole="button"><Text style={s.inlineRetryText}>重试</Text></Pressable></View>}
         <View style={s.filters} accessibilityRole="tablist">
-          {([{id:'all',label:'全部',count:total},{id:'owned',label:'已拥有',count:owned},{id:'waiting',label:'待收集',count:total-owned}] as const).map(option=><Pressable key={option.id} testID={`asset-filter-${option.id}`} onPress={()=>setFilter(option.id)} accessibilityRole="tab" accessibilityState={{selected:filter===option.id}} style={[s.filter,filter===option.id&&s.filterActive]}><Text style={[s.filterText,filter===option.id&&s.filterTextActive]}>{option.label} {option.count}</Text></Pressable>)}
+          {([{id:'all',label:'全部',count:assets.length},{id:'owned',label:'已拥有',count:assets.filter(item=>item.unlocked).length},{id:'waiting',label:'待收集',count:assets.filter(item=>!item.unlocked).length}] as const).map(option=><Pressable key={option.id} testID={`asset-filter-${option.id}`} onPress={()=>setFilter(option.id)} accessibilityRole="tab" accessibilityState={{selected:filter===option.id}} style={[s.filter,filter===option.id&&s.filterActive]}><Text style={[s.filterText,filter===option.id&&s.filterTextActive]}>{option.label} {option.count}</Text></Pressable>)}
         </View>
         {visible.length===0?<View style={s.empty} testID="cat-assets-empty"><CatAssetSprite itemId="cardboard-box" size={64} decorative/><Text style={s.stateTitle}>{filter==='owned'?'第一件用品，正在路上':filter==='waiting'?'小咪的用品收集齐了':'收藏柜还在整理中'}</Text><Text style={s.stateText}>{filter==='owned'?'从拍照识别一个单词开始吧。':filter==='waiting'?'每一份小收藏，都有你的陪伴。':'稍后再来看看小咪的新收藏。'}</Text></View>:
           CAT_ASSET_CATEGORIES.map((group,index)=>{

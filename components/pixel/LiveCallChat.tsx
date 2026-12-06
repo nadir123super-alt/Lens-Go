@@ -45,10 +45,10 @@ const s = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingTop: 34, paddingBottom: 8, paddingHorizontal: 2, gap: 10 },
   bubble: { maxWidth: '88%', paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderBottomWidth: 3, borderRadius: 3 },
-  ai: { alignSelf: 'flex-start', backgroundColor: C.violetLight, borderColor: '#BA93DA', borderTopColor: '#FFFFFF', borderLeftColor: '#FFFFFF' },
-  user: { alignSelf: 'flex-end', backgroundColor: C.violetDeep, borderColor: '#49246F', borderTopColor: '#B893E8', borderLeftColor: '#B893E8' },
+  ai: { alignSelf: 'flex-start', backgroundColor: '#FFF2CC', borderColor: '#D6AE69', borderTopColor: '#FFFDF3', borderLeftColor: '#FFFDF3' },
+  user: { alignSelf: 'flex-end', backgroundColor: '#FFE8AC', borderColor: '#D5AD65', borderTopColor: '#FFF8DC', borderLeftColor: '#FFF8DC' },
   text: { fontSize: 17, lineHeight: 26, color: C.ink, flexShrink: 1 },
-  userText: { color: C.white },
+  userText: { color: C.ink },
   fade: { position: 'absolute', top: 0, left: 0, right: 0, height: 32 },
   blur: { position: 'absolute', top: 0, left: 0, right: 0, height: 12 },
 });

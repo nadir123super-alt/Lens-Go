@@ -20,7 +20,7 @@ import { analyzeCroppedPatch, analyzeImage, fetchPhrasesForObject, fetchWordDeta
 import { detector } from '@/services/realtimeDetection';
 import { evaluateRecording, requestAudioPermission, startRecording, stopRecording } from '@/services/recordingService';
 import { recordLearningActivity } from '@/services/studyStatsService';
-import { sanitizeSentence } from '@/services/textCleaner';
+import { sanitizeObjectLabel, sanitizeSentence } from '@/services/textCleaner';
 import { autoAddVocabulary, getVocabulary, VocabEntry } from '@/services/vocabularyService';
 
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -751,7 +751,7 @@ export default function CameraScreen() {
   const selectedDetectionPoint = selectedId && selectedId.startsWith('det_')
     ? detectionPoints.find((p) => p.id === selectedId) || null
     : null;
-  const displayLabel = selectedObject?.l || selectedDetectionPoint?.l || '';
+  const displayLabel = sanitizeObjectLabel(selectedObject?.l || selectedDetectionPoint?.l || '');
   const displayTranslation = selectedObject?.t || selectedDetectionPoint?.t || '';
 
   const shootingDockReservedHeight = 96 + Math.max(insets.bottom, 12);
@@ -890,7 +890,7 @@ export default function CameraScreen() {
             {isAnalyzing && (
               <View style={styles.loadingOverlay}>
                 <ActivityIndicator size="large" color="#fff" />
-                <Text style={styles.loadingText}>正在进行扫描识别，大约需要 20 秒</Text>
+                <Text style={styles.loadingText}>正在进行扫描识别</Text>
               </View>
             )}
           </View>
@@ -915,7 +915,7 @@ export default function CameraScreen() {
 
           {selectedObject && (
             <DetailCard
-              label={selectedObject.l}
+              label={sanitizeObjectLabel(selectedObject.l)}
               translation={selectedObject.t}
               phrases={selectedPhrases}
               isLoading={isLoadingPhrase}
@@ -944,7 +944,7 @@ export default function CameraScreen() {
               <ScrollView>
                 <View style={styles.searchWordRow}>
                   <View>
-                    <Text style={styles.searchWordLabel}>{searchResult.l}</Text>
+                    <Text style={styles.searchWordLabel}>{sanitizeObjectLabel(searchResult.l)}</Text>
                     <Text style={styles.searchWordTranslation}>{searchResult.t}</Text>
                   </View>
                   <TouchableOpacity style={styles.speakBtnSmall} onPress={() => handleSpeakWord(searchResult.l)}>
@@ -1252,7 +1252,7 @@ function AnchorPointComponent({
             showTooltipAbove ? { bottom: dotSize / 2 + 12 } : { top: dotSize / 2 + 12 },
           ]}
           pointerEvents="none">
-          <Text style={styles.tooltipText} numberOfLines={1}>{obj.l}</Text>
+          <Text style={styles.tooltipText} numberOfLines={1}>{sanitizeObjectLabel(obj.l)}</Text>
           {isLoadingPhrase && <ActivityIndicator size="small" color="#FFD93D" style={{ marginLeft: 6 }} />}
           <View style={[styles.tooltipArrow, showTooltipAbove ? styles.tooltipArrowDown : styles.tooltipArrowUp]} />
         </View>

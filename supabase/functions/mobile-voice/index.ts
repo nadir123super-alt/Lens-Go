@@ -89,6 +89,13 @@ Deno.serve(async request => {
   if (authError || !user || user.is_anonymous) return json(401, { error: 'sign_in_required' });
   if (body.action === 'prepare') {
    if(body.voice !== undefined && !isSpeechVoice(body.voice)) return json(400,{error:'invalid_voice'});
+   // The OS may suspend or kill JS before its background end request reaches us.
+   // Reconcile only this user's stale lease before reserving another call.
+   const { data: previous, error: previousError } = await admin.from('mobile_voice_sessions').select('*').eq('user_id', user.id).neq('state', 'ended').maybeSingle();
+   if (previousError) throw new VoiceFailure('storage_unavailable','通话数据库操作失败，请稍后重试');
+   if (previous && (previous.stop_requested || Date.parse(previous.heartbeat_at) < Date.now() - 30000 || Date.parse(previous.expires_at) < Date.now())) {
+    try { await stop(previous, true); } catch { /* The independent cleanup job will retry. */ }
+   }
    const { data, error } = await admin.rpc('reserve_mobile_voice', { p_user: user.id });
    if(error)throw new VoiceFailure('storage_unavailable','通话数据库操作失败，请稍后重试');
    if(!data?.[0])return json(409,{error:'active_call',message:'上一次通话尚未结束或正在清理，请稍后重试'});

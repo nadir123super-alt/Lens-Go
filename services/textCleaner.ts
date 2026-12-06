@@ -32,6 +32,12 @@ export function cleanTextForSpeech(text: string): string {
     .trim();
 }
 
+/** 物品英文名使用空格分词，避免 AI 返回的 snake_case 进入界面和词库。 */
+export function sanitizeObjectLabel(text: unknown): string {
+  if (typeof text !== 'string') return '';
+  return text.replace(/[_＿]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * 清洗「例句/翻译」文本 —— 用于数据入库与 UI 展示的源头治理
  *

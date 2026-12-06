@@ -1,48 +1,48 @@
 import type {BadgeDefinition} from '../services/achievementService';
 
-export type AssetCategory = BadgeDefinition['category'];
+export type AssetCategory = 'supply' | 'home' | 'surprise';
 export interface CatAssetDefinition {
   badgeId:string;
   itemId:string;
   name:string;
   description:string;
   category:AssetCategory;
+  obtainHint:string;
 }
 
-/** Display identity only. Existing achievement IDs, checks and saved records stay intact. */
 export const CAT_ASSETS:readonly CatAssetDefinition[] = [
-  {badgeId:'first_word',itemId:'food-bowl',name:'饭碗',description:'小咪的第一只饭碗，盛下热热闹闹的每一天。',category:'basic'},
-  {badgeId:'first_practice',itemId:'cat-food',name:'猫粮',description:'给小咪备好口粮，也给自己的进步多一点耐心。',category:'basic'},
-  {badgeId:'voice_on',itemId:'water-bowl',name:'水碗',description:'一碗清水，和小咪一起把日常过得有滋有味。',category:'basic'},
-  {badgeId:'perfect_score',itemId:'cat-puree',name:'猫条',description:'今天表现这么好，值得为小咪添一份小奖励。',category:'basic'},
-  {badgeId:'persistent_learner',itemId:'bib',name:'口水巾',description:'系好小围巾，认真吃饭，也认真长大。',category:'basic'},
-  {badgeId:'word_collector',itemId:'goat-milk',name:'羊奶粉',description:'把每天的小小积累，装进一罐温柔的陪伴。',category:'basic'},
-  {badgeId:'eloquent_speaker',itemId:'fur-ball',name:'毛球',description:'一颗软乎乎的毛球，留住小咪的好奇心。',category:'basic'},
-  {badgeId:'vocab_master_10',itemId:'litter-box',name:'猫砂盆',description:'小咪的家又齐全了一点，舒服自在最重要。',category:'basic'},
-  {badgeId:'vocab_master_50',itemId:'cat-brush',name:'猫梳子',description:'梳开细细的毛，也理顺一路学来的新知识。',category:'basic'},
-  {badgeId:'golden_tongue',itemId:'cat-can',name:'猫罐头',description:'藏一罐好滋味，庆祝你和小咪的这一小步。',category:'advanced'},
-  {badgeId:'repeater',itemId:'chew-stick',name:'磨牙棒',description:'慢慢磨，慢慢练，耐心会留下自己的痕迹。',category:'advanced'},
-  {badgeId:'quick_scanner',itemId:'laser-pointer',name:'激光笔',description:'跟着一小束好奇心，发现生活里的新东西。',category:'advanced'},
-  {badgeId:'deep_talk',itemId:'dried-fish',name:'小鱼干',description:'给认真陪伴的小咪，留一份香香的小惊喜。',category:'advanced'},
-  {badgeId:'chatterbox',itemId:'teaser-wand',name:'逗猫棒',description:'轻轻一晃，又是一个想和小咪分享的好日子。',category:'advanced'},
-  {badgeId:'study_enthusiast',itemId:'cat-grass',name:'猫草',description:'小小的嫩芽，记录一天天长起来的坚持。',category:'advanced'},
-  {badgeId:'vocab_master_100',itemId:'cardboard-box',name:'纸箱子',description:'不必多华丽，一只纸箱也能装下许多快乐。',category:'advanced'},
-  {badgeId:'vocab_master_500',itemId:'freeze-dried',name:'冻干零食',description:'这份酥酥的小奖励，属于一路坚持的你们。',category:'advanced'},
-  {badgeId:'midnight_learner',itemId:'scratch-board',name:'猫抓板',description:'给小爪子一个去处，给小咪的家添点安心。',category:'fun'},
-  {badgeId:'light_catcher',itemId:'cat-bed',name:'猫窝',description:'一处软软的小角落，装得下阳光和好梦。',category:'fun'},
-  {badgeId:'afternoon_translator',itemId:'cat-tree',name:'猫爬架',description:'把视野抬高一点，小咪也有自己的瞭望台。',category:'fun'},
-  {badgeId:'street_reporter',itemId:'cat-wheel',name:'小猫跑步机',description:'转过一圈又一圈，把普通日子跑得有声有色。',category:'fun'},
-  {badgeId:'unforgettable',itemId:'cat-carrier',name:'猫咪外出包',description:'收好熟悉的小日常，也准备一起去看新风景。',category:'fun'},
+  {badgeId:'first_practice',itemId:'cat-food',name:'猫粮',description:'小咪的日常口粮。',category:'supply',obtainHint:'每完成一次拍照识别获得一袋；每日签到也获得一袋'},
+  {badgeId:'word_collector',itemId:'goat-milk',name:'羊奶粉',description:'暖暖的羊奶粉。',category:'supply',obtainHint:'每新增 3 个完成拍照识别的不同日期获得一袋'},
+  {badgeId:'perfect_score',itemId:'cat-puree',name:'猫条',description:'小咪最爱的小奖励。',category:'supply',obtainHint:'每完成 3 次得分不低于 80 的口语练习获得一根'},
+  {badgeId:'golden_tongue',itemId:'cat-can',name:'猫罐头',description:'一罐好滋味。',category:'supply',obtainHint:'每完成 5 次得分不低于 90 的口语练习获得一罐'},
+  {badgeId:'repeater',itemId:'chew-stick',name:'磨牙棒',description:'给小咪磨磨牙。',category:'supply',obtainHint:'每完整听完 30 次单词发音获得一根'},
+  {badgeId:'vocab_master_500',itemId:'freeze-dried',name:'冻干小零食',description:'酥酥的小奖励。',category:'supply',obtainHint:'每新增掌握 15 个不同单词获得一袋'},
+  {badgeId:'deep_talk',itemId:'dried-fish',name:'小鱼干',description:'香香的小鱼干。',category:'supply',obtainHint:'每完成 5 次至少 3 分钟的有效 AI 通话获得一份'},
+  {badgeId:'study_enthusiast',itemId:'cat-grass',name:'猫草',description:'给小咪的一抹绿色。',category:'supply',obtainHint:'每新增 14 个学习日获得一份'},
+  {badgeId:'first_word',itemId:'food-bowl',name:'饭碗',description:'小咪的第一只饭碗。',category:'home',obtainHint:'首次成功完成拍照识别'},
+  {badgeId:'voice_on',itemId:'water-bowl',name:'水碗',description:'清清的水碗。',category:'home',obtainHint:'首次完成口语练习'},
+  {badgeId:'vocab_master_50',itemId:'cat-brush',name:'猫梳子',description:'给小咪梳毛。',category:'home',obtainHint:'累计掌握 10 个不同单词'},
+  {badgeId:'persistent_learner',itemId:'bib',name:'口水巾',description:'小咪的口水巾。',category:'home',obtainHint:'累计学习 7 天'},
+  {badgeId:'vocab_master_10',itemId:'litter-box',name:'猫砂盆',description:'小咪的猫砂盆。',category:'home',obtainHint:'累计完成 20 次口语练习'},
+  {badgeId:'light_catcher',itemId:'cat-bed',name:'猫窝',description:'软软的小窝。',category:'home',obtainHint:'累计完成 10 次至少 3 分钟的有效 AI 通话'},
+  {badgeId:'unforgettable',itemId:'cat-carrier',name:'猫咪外出包',description:'一起去看新风景。',category:'home',obtainHint:'累计掌握 100 个不同单词，且学习 30 天'},
+  {badgeId:'quick_scanner',itemId:'laser-pointer',name:'激光笔',description:'跟着光点跑。',category:'surprise',obtainHint:'累计拍照识别 10 个不同单词'},
+  {badgeId:'eloquent_speaker',itemId:'fur-ball',name:'毛球',description:'软乎乎的毛球。',category:'surprise',obtainHint:'累计完成 10 次口语练习'},
+  {badgeId:'chatterbox',itemId:'teaser-wand',name:'逗猫棒',description:'陪小咪玩一会儿。',category:'surprise',obtainHint:'累计完成 5 次有效 AI 通话'},
+  {badgeId:'vocab_master_100',itemId:'cardboard-box',name:'纸箱子',description:'小咪爱玩的纸箱。',category:'surprise',obtainHint:'累计掌握 20 个不同单词'},
+  {badgeId:'midnight_learner',itemId:'scratch-board',name:'猫抓板',description:'给小爪子一个去处。',category:'surprise',obtainHint:'累计学习 14 天'},
+  {badgeId:'afternoon_translator',itemId:'cat-tree',name:'猫爬架',description:'小咪的瞭望台。',category:'surprise',obtainHint:'累计完成 20 次口语练习，其中 5 次得分不低于 90'},
+  {badgeId:'street_reporter',itemId:'cat-wheel',name:'小猫跑步机',description:'跑得有声有色。',category:'surprise',obtainHint:'累计完成 15 次有效 AI 通话，其中 5 次至少 3 分钟'},
 ];
 
 export const CAT_ASSET_CATEGORIES = [
-  {id:'basic',name:'初来小咪家',surface:'#D6F0B4',ink:'#287344'},
-  {id:'advanced',name:'陪伴慢慢长',surface:'#CFEBFF',ink:'#245AA5'},
-  {id:'fun',name:'日常小惊喜',surface:'#FFD5E0',ink:'#8D244B'},
+  {id:'supply',name:'每日补给',surface:'#FCE6B5',ink:'#8A5B12'},
+  {id:'home',name:'生活用品',surface:'#CFEBFF',ink:'#245AA5'},
+  {id:'surprise',name:'日常小惊喜',surface:'#FFD5E0',ink:'#8D244B'},
 ] as const;
 const byBadge = new Map(CAT_ASSETS.map(asset=>[asset.badgeId,asset]));
 export const catAssetForBadge = (badgeId:string) => byBadge.get(badgeId);
-export type CatAssetBadge = BadgeDefinition & {unlocked:boolean;unlockedAt:string|null;asset:CatAssetDefinition};
+export type CatAssetBadge = BadgeDefinition & {unlocked:boolean;unlockedAt:string|null;asset:CatAssetDefinition;quantity?:number};
 
 export function mapCatAssets(badges:readonly (BadgeDefinition & {unlocked:boolean;unlockedAt:string|null})[]):CatAssetBadge[] {
   const byId=new Map(badges.map(badge=>[badge.id,badge]));

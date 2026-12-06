@@ -19,6 +19,7 @@
  */
 import { useRouter, useSegments } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { supabase } from './supabaseClient';
 
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isInitializing, setIsInitializing] = useState(true);
   // 防重入锁：防止 resolveAuthState 被并发调用（如 getUser 触发 TOKEN_REFRESHED 事件导致递归）
   const resolvingRef = useRef(false);
+  const lastKnownUserRef = useRef<{ id: string; email: string } | null>(null);
 
   /**
    * 查询 profiles 表确认用户身份
@@ -175,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (localSession?.user) {
         // 本地有 session → 立即乐观设为 authenticated，先渲染主页面
         const localUid = localSession.user.id;
+        lastKnownUserRef.current = { id: localUid, email: localSession.user.email || '' };
         console.log('[AuthContext] 本地 session 存在，乐观登录, user.id =', localUid);
         setUserId(localUid);
         setUserEmail(localSession.user.email || '');
@@ -221,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // refreshSession 成功，使用刷新后的 session
         const refreshedUser = refreshData.session.user;
+        lastKnownUserRef.current = { id: refreshedUser.id, email: refreshedUser.email || '' };
         console.log('[AuthContext] refreshSession 成功, user.id =', refreshedUser.id);
         setUserId(refreshedUser.id);
         setUserEmail(refreshedUser.email || '');
@@ -259,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const uid = user.id;
       const email = user.email || '';
+      lastKnownUserRef.current = { id: uid, email };
       console.log('[AuthContext] 用户有效, user.id =', uid);
 
       // 预设乐观：立即设为 authenticated，渲染主页面
@@ -291,14 +296,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (!retryResult.exists) {
-          // 重试后仍没有 → 静默跳转回登录页
-          // ⚠️ 注意：这里会导致循环！如果 session 仍然有效，onAuthStateChange 会再次触发
-          console.warn('[AuthContext] ⚠️ 后台 profile 校验失败（重试后仍无记录），静默跳转登录页');
-          console.log('[AuthContext] 🔍 DEBUG: uid=', uid, 'session仍有效，即将触发循环');
-          setAuthState('unauthenticated');
-          setUserId(null);
-          setUserEmail(null);
-          // 路由守卫会自动处理跳转
+          // Profile 查询不能替代 Auth 会话判断；保持已验证的登录状态。
+          console.warn('[AuthContext] profile 暂未查到，保持登录状态，等待下次校验');
           return;
         }
 
@@ -328,10 +327,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log('[AuthContext] 后台 profile 校验成功');
     } catch (err) {
       console.error('[AuthContext] resolveAuthState 异常:', err);
-      // 异常时确保初始化完成，显示登录页而不是黑屏
+      // 网络或存储的瞬时异常不应清除本次进程中已确认的身份。
       initializedRef.current = true;
       setIsInitializing(false);
-      setAuthState('unauthenticated');
+      if (lastKnownUserRef.current) {
+        setUserId(lastKnownUserRef.current.id);
+        setUserEmail(lastKnownUserRef.current.email);
+        setAuthState('authenticated');
+      } else {
+        setAuthState('unauthenticated');
+      }
     } finally {
       // ★ 无论成功/失败/超时，都必须结束初始化状态，否则 RootLayout 会一直白屏
       initializedRef.current = true;
@@ -345,6 +350,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     resolveAuthState();
   }, []);
 
+  useEffect(() => {
+    if (AppState.currentState === 'active') supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') supabase.auth.startAutoRefresh();
+      else supabase.auth.stopAutoRefresh();
+    });
+    return () => { listener.remove(); supabase.auth.stopAutoRefresh(); };
+  }, []);
+
   // 监听 Supabase auth 状态变化
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -352,11 +367,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         if (session) {
-          // 重新检测 profile
-          await resolveAuthState();
+          lastKnownUserRef.current = { id: session.user.id, email: session.user.email || '' };
+          setUserId(session.user.id);
+          setUserEmail(session.user.email || '');
+          setAuthState('authenticated');
+          initializedRef.current = true;
+          setIsInitializing(false);
         }
       } else if (event === 'SIGNED_OUT') {
         console.log('[AuthContext] SIGNED_OUT → unauthenticated');
+        lastKnownUserRef.current = null;
         setAuthState('unauthenticated');
         setUserId(null);
         setUserEmail(null);
@@ -406,6 +426,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // 否则会连带清掉其他业务缓存（语音速率、引导标记等），且可能误删 session 存储导致异常
       await supabase.auth.signOut();
       setAuthState('unauthenticated');
+      lastKnownUserRef.current = null;
       setUserId(null);
       setUserEmail(null);
       router.replace('/login');

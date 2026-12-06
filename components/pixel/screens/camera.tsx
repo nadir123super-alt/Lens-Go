@@ -17,12 +17,13 @@ import AchievementUnlockModal from '@/components/pixel/screens/AchievementUnlock
 import { DetectionOverlay, DetectionPoint } from '@/components/pixel/screens/detection-overlay';
 import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
 import { checkCameraAchievements } from '@/services/achievementService';
+import { newCatEventId, recordCatActivity } from '@/services/catAssetService';
 import { analyzeCroppedPatch, analyzeImage, fetchPhrasesForObject, fetchWordDetails, searchWordDefinition } from '@/services/aiService';
 import { detector } from '@/services/realtimeDetection';
-import { evaluateRecording, requestAudioPermission, startRecording, stopRecording } from '@/services/recordingService';
+import { evaluateRecording, forceStopRecording, requestAudioPermission, startRecording, stopRecording } from '@/services/recordingService';
 import { recordLearningActivity } from '@/services/studyStatsService';
-import { sanitizeSentence } from '@/services/textCleaner';
-import { autoAddVocabulary, getVocabulary, VocabEntry } from '@/services/vocabularyService';
+import { sanitizeObjectLabel, sanitizeSentence } from '@/services/textCleaner';
+import { autoAddVocabulary, ensurePhrases, getVocabulary, VocabEntry } from '@/services/vocabularyService';
 
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -31,7 +32,7 @@ import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Dimensions, FlatList, Image, Linking, Modal, Platform } from 'react-native';
+import { AppState, Dimensions, FlatList, Image, Linking, Modal, Platform } from 'react-native';
 import { PinchGestureHandler, State } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -171,6 +172,8 @@ export default function CameraScreen() {
   // 录音状态（口语练习）
   const [recordingPhraseIdx, setRecordingPhraseIdx] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
+  const photoRewardId = useRef(newCatEventId());
+  const [isForeground, setIsForeground] = useState(AppState.currentState !== 'background');
   const [recordScore, setRecordScore] = useState<{ score: number; level: string; feedback: string } | null>(null);
 
   // 分析中 ref — 用于 cleanup 守卫，防止卸载时中断保存进程
@@ -182,6 +185,21 @@ export default function CameraScreen() {
 
   // ====== 全局 TTS 发音管理器 ======
   const { speak, stop: stopSpeech } = useGlobalSpeech();
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      const active = state === 'active';
+      setIsForeground(active);
+      if (!active) {
+        stopSpeech();
+        void forceStopRecording();
+        setIsRecording(false);
+        setRecordingPhraseIdx(null);
+        isPreloadingRef.current = false;
+      }
+    });
+    return () => listener.remove();
+  }, [stopSpeech]);
 
   // ====== 模型加载 ======
   useEffect(() => {
@@ -236,6 +254,7 @@ export default function CameraScreen() {
         { compress: 0.5, format: ImageManipulator.SaveFormat.JPEG }
       );
       setPhoto(compressed.uri);
+      photoRewardId.current = newCatEventId();
       // 保存压缩后图片的实际宽高比（用于后续 AI 锚点坐标映射）
       if (compressed.width && compressed.height) {
         setImageAspectRatio(compressed.width / compressed.height);
@@ -296,6 +315,7 @@ export default function CameraScreen() {
       }
       
       console.log("✅ AI 分析完成，识别到", result.objects.length, "个物体");
+      void recordCatActivity('photo', photoRewardId.current, { words: result.objects.map(object => object.l) }).catch(error => console.warn('[Camera] 小咪资产记录失败:', error));
 
       // 2. 【立即显示 UI】先把红点气泡渲染出来
       setAiData(result);
@@ -449,15 +469,12 @@ export default function CameraScreen() {
         // Step 1: AI 识别 → 同步等待完整 JSON 解析
         const result = await analyzeCroppedPatch(cropped.base64, API_KEY);
 
-        // Step 2: 数据校验 — AI 必须返回例句，否则报错
-        if (!result.examples || result.examples.length === 0) {
-          console.error('❌ AI 返回的例句为空');
-          throw new Error('AI 未能生成例句，请重试');
-        }
-        const finalExamples = result.examples.map((ex: { en: string; cn: string }) => ({ e: ex.en, c: ex.cn }));
+        // Complete missing examples from the shared or local bank before showing the card.
+        const finalExamples = await ensurePhrases(result.word, (result.examples || []).map((ex: { en: string; cn: string }) => ({ e: ex.en, c: ex.cn })), 'camera', result.translation);
 
         const entry: CroppedCacheEntry = { word: result.word, translation: result.translation, examples: finalExamples.map(ex => ({ en: ex.e, cn: ex.c })) };
         croppedCacheRef.current.set(point.id, entry);
+        void recordCatActivity('photo', newCatEventId(), { word: result.word }).catch(error => console.warn('[Camera] 小咪资产记录失败:', error));
 
         // Step 3: 【立即返回 UI 气泡】不等待保存
         // 后台异步保存（fire-and-forget）
@@ -550,10 +567,10 @@ export default function CameraScreen() {
         // save toast 由 cropAndAnalyze 内部的 fire-and-forget 触发
       } else {
         // cropAndAnalyze 返回 null → 显示错误 Toast
-        setSaveMsg('❌ 存储写入失败，请检查磁盘空间');
+        setSaveMsg('识别未完成，正在尝试从例句库获取内容');
         setSaveMsgType('error');
         try {
-          const phrases = await fetchPhrasesForObject(point.l, API_KEY, false, 'camera');
+          const phrases = await ensurePhrases(point.l, [], 'camera');
           if (requestId === globalRequestId) setSelectedPhrases(phrases);
         } catch {
           if (requestId === globalRequestId) setSelectedPhrases([]);
@@ -573,25 +590,16 @@ export default function CameraScreen() {
       setIsLoadingPhrase(true);
       setSelectedPhrases(null);
 
-      if (obj.phrases && obj.phrases.length > 0) { setSelectedPhrases(obj.phrases); setIsLoadingPhrase(false); return; }
-
-      // 优先检查预加载缓存
       const wordKey = obj.l.toLowerCase().trim();
       const preloaded = preloadCacheRef.current.get(wordKey);
-      if (preloaded) {
-        const phrases: PhraseItem[] = [
-          { e: preloaded.example_en_1, c: preloaded.example_cn_1 },
-          { e: preloaded.example_en_2, c: preloaded.example_cn_2 },
-        ];
-        setSelectedPhrases(phrases);
-        setIsLoadingPhrase(false);
-        console.log(`📦 预加载缓存命中: ${wordKey}`);
-        return;
-      }
+      const fallbackPhrases: PhraseItem[] = obj.phrases?.length ? obj.phrases : preloaded ? [
+        { e: preloaded.example_en_1, c: preloaded.example_cn_1 },
+        { e: preloaded.example_en_2, c: preloaded.example_cn_2 },
+      ] : [];
 
       const requestId = ++globalRequestId;
       try {
-        const phrases = await fetchPhrasesForObject(obj.l, API_KEY, false, 'camera');
+        const phrases = await ensurePhrases(obj.l, fallbackPhrases, 'camera', obj.t);
         if (requestId !== globalRequestId) return;
         if (aiData) {
           const updated = [...aiData.objects];
@@ -661,7 +669,9 @@ export default function CameraScreen() {
   // ====== 录音（口语练习） ======
   const handleStartRecording = useCallback(async (phraseIdx: number) => {
     try {
+      if (AppState.currentState !== 'active') return;
       const granted = await requestAudioPermission();
+      if (AppState.currentState !== 'active') return;
       if (!granted) {
         Alert.alert('需要麦克风权限', '请在设置中允许麦克风权限以使用口语练习功能。');
         return;
@@ -670,6 +680,7 @@ export default function CameraScreen() {
       setIsRecording(true);
       setRecordScore(null);
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (AppState.currentState !== 'active') return;
       await startRecording();
     } catch (error) {
       console.error('录音启动失败:', error);
@@ -733,7 +744,7 @@ export default function CameraScreen() {
   const selectedDetectionPoint = selectedId && selectedId.startsWith('det_')
     ? detectionPoints.find((p) => p.id === selectedId) || null
     : null;
-  const displayLabel = selectedObject?.l || selectedDetectionPoint?.l || '';
+  const displayLabel = sanitizeObjectLabel(selectedObject?.l || selectedDetectionPoint?.l || '');
   const displayTranslation = selectedObject?.t || selectedDetectionPoint?.t || '';
 
   const shootingDockReservedHeight = 96 + Math.max(insets.bottom, 12);
@@ -767,7 +778,7 @@ export default function CameraScreen() {
             onHandlerStateChange={onPinchHandlerStateChange}
           >
             <View style={styles.cameraWrap}>
-              <CameraView ref={cameraRef} style={styles.camera} facing="back" ratio="4:3" zoom={zoom} />
+              {isForeground && <CameraView ref={cameraRef} style={styles.camera} facing="back" ratio="4:3" zoom={zoom} />}
 
             {/* 实时检测覆盖层 — 仅模型加载成功后才显示 */}
             {!modelLoading && detector.loaded && (
@@ -874,7 +885,7 @@ export default function CameraScreen() {
             {isAnalyzing && (
               <View style={styles.loadingOverlay}>
                 <ActivityIndicator size="large" color="#fff" />
-                <Text style={styles.loadingText}>正在进行扫描识别，大约需要 20 秒</Text>
+                <Text style={styles.loadingText}>正在进行扫描识别</Text>
               </View>
             )}
           </View>
@@ -903,7 +914,7 @@ export default function CameraScreen() {
             <DetailCard
               previewResult
               bottomOffset={80 + (tabBarHeight == null ? insets.bottom : 0) + 10}
-              label={selectedObject.l}
+              label={sanitizeObjectLabel(selectedObject.l)}
               translation={selectedObject.t}
               phrases={selectedPhrases}
               isLoading={isLoadingPhrase}
@@ -933,7 +944,7 @@ export default function CameraScreen() {
               <ScrollView>
                 <View style={styles.searchWordRow}>
                   <View>
-                    <Text style={styles.searchWordLabel}>{searchResult.l}</Text>
+                    <Text style={styles.searchWordLabel}>{sanitizeObjectLabel(searchResult.l)}</Text>
                     <Text style={styles.searchWordTranslation}>{searchResult.t}</Text>
                   </View>
                   <TouchableOpacity style={styles.speakBtnSmall} onPress={() => handleSpeakWord(searchResult.l)}>
@@ -1097,7 +1108,7 @@ function DetailCard({
           ))}
 
           {!isLoading && phrases && phrases.length === 0 && (
-            <Text style={styles.noPhraseText}>暂无例句</Text>
+            <Text style={styles.noPhraseText}>例句获取失败，请关闭卡片后重新点选</Text>
           )}
         </ScrollView>
       </View>
@@ -1250,7 +1261,7 @@ function AnchorPointComponent({
             showTooltipAbove ? { bottom: dotSize / 2 + 12 } : { top: dotSize / 2 + 12 },
           ]}
           pointerEvents="none">
-          <Text style={styles.tooltipText} numberOfLines={1}>{obj.l}</Text>
+          <Text style={styles.tooltipText} numberOfLines={1}>{sanitizeObjectLabel(obj.l)}</Text>
           {isLoadingPhrase && <ActivityIndicator size="small" color="#FFD93D" style={{ marginLeft: 6 }} />}
           <View style={[styles.tooltipArrow, showTooltipAbove ? styles.tooltipArrowDown : styles.tooltipArrowUp]} />
         </View>

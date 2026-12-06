@@ -28,7 +28,7 @@ import { ActivityIndicator, ScrollView, PixelStyleSheet as StyleSheet, Text, Tou
 import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
 import { exactMatch, type DictResult } from '@/services/dictionaryService';
 import { sanitizeSentence } from '@/services/textCleaner';
-import { isWordFavorited, toggleFavorite } from '@/services/vocabularyService';
+import { isWordFavoritedBySource, toggleFavorite } from '@/services/vocabularyService';
 import { findWordPartOfSpeech, formatWordPhonetic } from '@/shared/wordDetailMetadata';
 
 import { useLocalSearchParams } from 'expo-router';
@@ -339,7 +339,12 @@ export default function WordDetailScreen() {
   // 检查初始收藏状态（从词典查询进入时）
   useEffect(() => {
     if (!isFromVocabulary && word) {
-      isWordFavorited(word).then(setIsFavorited);
+      let current = true;
+      isWordFavoritedBySource(word, 'search').then(value => { if (current) setIsFavorited(value); }).catch(error => {
+        console.warn('[WordDetail] 收藏状态读取失败:', error);
+        if (current) setToastMsg('收藏状态读取失败，请稍后重试');
+      });
+      return () => { current = false; };
     }
   }, [word, isFromVocabulary]);
 
@@ -370,7 +375,7 @@ export default function WordDetailScreen() {
       }
     } catch (err) {
       console.error('[WordDetail] 收藏失败:', err);
-      setToastMsg('操作失败，请重试');
+      setToastMsg('收藏未保存，请检查网络后重试');
     } finally {
       setFavoriteLoading(false);
     }
@@ -428,7 +433,7 @@ export default function WordDetailScreen() {
                     name="star"
                     outline={!isFavorited}
                     size={26}
-                    color={isFavorited ? FAVORITE_YELLOW : 'rgba(255,255,255,0.6)'}
+                    color={isFavorited ? FAVORITE_YELLOW : '#302342'}
                   />
                 )}
               </TouchableOpacity>

@@ -1,5 +1,6 @@
 // V7 baseline: ed25e75052bab7b129644239611fe1e434e24b18:app/oral-history-detail.tsx. Generated only by pixel-baseline.cjs.
 import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TouchableOpacity, View, Feather } from '@/components/pixel/CottagePrimitives';
+import { PixelPanelTrim } from '@/components/pixel/PixelPanelTrim';
 /**
  * OralHistoryDetailScreen - AI 通话历史对话详情页
  *
@@ -11,7 +12,7 @@ import { ActivityIndicator, PixelStyleSheet as StyleSheet, Text, TouchableOpacit
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, StatusBar } from 'react-native';
+import { FlatList, StatusBar, StyleSheet as NativeStyleSheet, View as NativeView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getOralMessages, getOralSessions, OralMessage, OralSession } from '@/services/oralHistoryService';
 
@@ -64,10 +65,10 @@ export default function OralHistoryDetailScreen() {
   const renderMessage = useCallback(({ item }: { item: OralMessage }) => {
     const isUser = item.role === 'user';
     return (
-      <View
+      <NativeView
         style={[
-          styles.msgBubble,
-          isUser ? styles.msgBubbleUser : styles.msgBubbleAI,
+          bubbleStyles.base,
+          isUser ? bubbleStyles.user : bubbleStyles.ai,
         ]}
       >
         <Text
@@ -86,7 +87,7 @@ export default function OralHistoryDetailScreen() {
         >
           {item.content}
         </Text>
-      </View>
+      </NativeView>
     );
   }, []);
 
@@ -130,6 +131,9 @@ export default function OralHistoryDetailScreen() {
         <View style={{ width: 40 }} />
       </View>
 
+      <NativeView style={bubbleStyles.frame}>
+      <PixelPanelTrim kind="sign" />
+      <NativeView style={bubbleStyles.inner}>
       {/* 会话元信息 */}
       {session && (
         <View style={styles.metaSection}>
@@ -143,7 +147,6 @@ export default function OralHistoryDetailScreen() {
           </View>
         </View>
       )}
-
       {/* 消息列表 */}
       {messages.length === 0 ? (
         <View style={styles.emptyContainer}>
@@ -159,6 +162,8 @@ export default function OralHistoryDetailScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+      </NativeView>
+      </NativeView>
     </View>
   );
 }
@@ -252,12 +257,12 @@ const styles = StyleSheet.forPage('app/oral-history-detail.tsx').create({
     marginBottom: 10,
   },
   msgBubbleAI: {
-    backgroundColor: 'rgba(167, 139, 250, 0.12)',
+    backgroundColor: '#E8F5FF',
     alignSelf: 'flex-start',
     borderBottomLeftRadius: 4,
   },
   msgBubbleUser: {
-    backgroundColor: 'rgba(110, 231, 183, 0.12)',
+    backgroundColor: '#FCE9F1',
     alignSelf: 'flex-end',
     borderBottomRightRadius: 4,
   },
@@ -282,4 +287,13 @@ const styles = StyleSheet.forPage('app/oral-history-detail.tsx').create({
   msgTextUser: {
     color: '#D1FAE5',
   },
+});
+
+// Native styles preserve the requested pastel colors; the pixel theme maps legacy message styles to its default paper color.
+const bubbleStyles = NativeStyleSheet.create({
+  frame: { flex: 1, minHeight: 0, marginHorizontal: 16, marginBottom: 14, padding: 9, backgroundColor: '#C18A4A' },
+  inner: { flex: 1, minHeight: 0, backgroundColor: '#FFF9EC' },
+  base: { maxWidth: '85%', paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderRadius: 3, marginBottom: 10 },
+  ai: { alignSelf: 'flex-start', backgroundColor: '#E8F5FF', borderColor: '#B8D7E9' },
+  user: { alignSelf: 'flex-end', backgroundColor: '#FCE9F1', borderColor: '#E9C1D2' },
 });

@@ -2,10 +2,10 @@ const fs = require('node:fs'), vm = require('node:vm'), path = require('node:pat
 const ts = require('typescript');
 const base = path.resolve(__dirname, '../..');
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
-function moduleFrom(file, imports) {
+function moduleFrom(file, imports, env = { EXPO_PUBLIC_TTS_PROVIDER: process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : 'doubao', EXPO_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public' }) {
   const output = ts.transpileModule(fs.readFileSync(path.join(base, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const module = { exports: {} };
-  vm.runInNewContext(output, { exports: module.exports, module, require(name) { if (!(name in imports)) throw Error('Unexpected import ' + name); return imports[name]; }, console: { log() {}, warn() {}, error() {} }, process: { env: { EXPO_PUBLIC_TTS_PROVIDER: process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : 'doubao', EXPO_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public' } }, setTimeout, clearTimeout, setInterval, clearInterval, AbortController, fetch: (...args) => imports.fetch(...args) }, { filename: file });
+  vm.runInNewContext(output, { exports: module.exports, module, require(name) { if (!(name in imports)) throw Error('Unexpected import ' + name); return imports[name]; }, console: { log() {}, warn() {}, error() {} }, process: { env }, setTimeout, clearTimeout, setInterval, clearInterval, AbortController, fetch: (...args) => imports.fetch(...args) }, { filename: file });
   return module.exports;
 }
 const checks = [];
@@ -13,6 +13,14 @@ const testProvider = process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : '
 (async () => {
   const voices = moduleFrom('shared/speechVoices.ts', {});
   const normalized = moduleFrom('shared/doubaoVoice.ts', {'./speechVoices.ts':voices});
+  const otaCloud = moduleFrom('services/doubaoTtsService.ts', {
+    './voicePreferenceService': {}, 'expo-av': {}, 'expo-file-system/legacy': {},
+    'react-native': { Platform: { OS: 'android' } }, '@/shared/doubaoVoice': normalized,
+    './supabaseClient': {},
+  }, {}).default;
+  assert.equal(otaCloud.provider,'minimax');
+  assert.equal(otaCloud.enabled,true);
+  checks.push('OTA bundle without build-profile env still selects MiniMax');
   let completeFetch, audioCreated = 0, played = 0, unloaded = 0, done = 0;
   const instances = [];
   let chosenVoice='female';const requestedVoices=[];
@@ -51,12 +59,30 @@ const testProvider = process.env.TEST_TTS_PROVIDER === 'minimax' ? 'minimax' : '
   assert.equal(requestedVoices.length,before);
   checks.push('female and male requests use separate audio caches; switching back reuses correct voice');
 
+  const fallbackAlerts=[];let fallbackSpeech=0,fallbackErrors=0,fallbackDone=0;
+  const fallbackService=moduleFrom('services/edgeTtsService.ts', {
+    'expo-speech': { speak(){fallbackSpeech++;},stop(){} },
+    './doubaoTtsService': { default: { enabled:true,provider:'minimax',fallbackReason:'云端发音额度已用完',trySpeak:async()=>false,stop(){} },__esModule:true },
+    './speechSettingsService': { getSpeechRate:()=>1 },
+    './pixelAlert': { PixelAlert: { alert(...args){fallbackAlerts.push(args);} } },
+    'expo-av': { Audio:{setAudioModeAsync:async()=>{}},InterruptionModeAndroid:{DuckOthers:1},InterruptionModeIOS:{DuckOthers:1} },
+  }).default;
+  await fallbackService.speak({text:'word',onError(){fallbackErrors++;},onDone(){fallbackDone++;}});
+  await fallbackService.speak({text:'word',onError(){fallbackErrors++;},onDone(){fallbackDone++;}});
+  assert.equal(fallbackSpeech,0,'the selected cloud voice must never silently become system TTS');
+  assert.equal(fallbackErrors,2);
+  assert.equal(fallbackDone,0,'failed audio must not count as completed pronunciation');
+  assert.equal(fallbackAlerts.length,1);
+  assert.match(fallbackAlerts[0][1],/额度已用完/);
+  checks.push('cloud failure reports the reason and never replaces the chosen voice with system TTS');
+
   let speechCalls = [], stops = 0, releasePrepare;
   const prepare = [];
   const edge = moduleFrom('services/edgeTtsService.ts', {
     'expo-speech': { speak(text, callbacks) { speechCalls.push({ text, callbacks }); }, stop() { stops++; } },
     './doubaoTtsService': { default: { enabled: false, stop() {} }, __esModule: true },
     './speechSettingsService': { getSpeechRate: () => 1 },
+    './pixelAlert': { PixelAlert: { alert() {} } },
     'expo-av': { Audio: { setAudioModeAsync: () => prepare.length ? new Promise(resolve => { releasePrepare = resolve; }) : Promise.resolve() }, InterruptionModeAndroid: { DuckOthers: 1 }, InterruptionModeIOS: { DuckOthers: 1 } },
   }).default;
   prepare.push(true);

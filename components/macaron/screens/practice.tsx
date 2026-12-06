@@ -35,7 +35,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { consumePreloadedPractice } from '@/services/dataPreloader';
+import { takePreloadedPractice } from '@/services/dataPreloader';
 import { usePracticeContext } from '@/services/practiceContext';
 import {
   consumePendingSession,
@@ -373,7 +373,7 @@ export default function PracticeScreen() {
     }
 
     // 优先消费预加载缓存（用户点击 Tab 图标时已发起请求）
-    const preloaded = consumePreloadedPractice();
+    const preloaded = await takePreloadedPractice();
     const pending = consumePendingSession();
     console.log(
       `[PracticeScreen] initSession — preloaded=${preloaded ? `words=${preloaded.words.length}, completed=${preloaded.completed}` : 'null'}, ` +

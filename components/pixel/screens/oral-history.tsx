@@ -238,11 +238,6 @@ function OralSessionCard({
           </View>
         </View>
 
-        <View style={styles.cardMeta}>
-          <Text style={styles.cardMetaText}>
-            通话时长 {formatDuration(item.duration_seconds)}
-          </Text>
-        </View>
       </TouchableOpacity>
     </Swipeable>
   );
@@ -353,13 +348,6 @@ const styles = StyleSheet.forPage('app/oral-history.tsx').create({
   cardDuration: {
     fontSize: 13,
     color: 'rgba(255,255,255,0.4)',
-  },
-  cardMeta: {
-    marginTop: 8,
-  },
-  cardMetaText: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.35)',
   },
 
   // ── Swipeable 删除按钮 ──

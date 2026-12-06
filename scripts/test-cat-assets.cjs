@@ -10,20 +10,21 @@ const badges=evaluate(constants).ALL_BADGES;
 const model=evaluate(fs.readFileSync(path.join(root,'shared/catAssets.ts'),'utf8'));
 const art=JSON.parse(fs.readFileSync(path.join(root,'components/pixel/cat-asset-paths.json'),'utf8'));
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/images/achievement-items/v1/manifest.json'),'utf8'));
-const expected=['饭碗','猫粮','水碗','猫条','口水巾','羊奶粉','毛球','猫砂盆','猫梳子','猫罐头','磨牙棒','激光笔','小鱼干','逗猫棒','猫草','纸箱子','冻干零食','猫抓板','猫窝','猫爬架','小猫跑步机','猫咪外出包'];
+const expected=['猫粮','羊奶粉','猫条','猫罐头','磨牙棒','冻干小零食','小鱼干','猫草','饭碗','水碗','猫梳子','口水巾','猫砂盆','猫窝','猫咪外出包','激光笔','毛球','逗猫棒','纸箱子','猫抓板','猫爬架','小猫跑步机'];
 const baseline=fs.readFileSync(path.join(root,'scripts/fixtures/cat-assets-achievement.sha256'),'utf8').trim();
 const checks={};
 function test(name,run){run();checks[name]=true;console.log('PASS: '+name);}
-test('all 22 old achievement IDs map to the requested item order',()=>{
+test('all 22 items have unique IDs and the requested category order',()=>{
  assert.equal(badges.length,22);assert.equal(model.CAT_ASSETS.length,22);
  assert.deepEqual([...model.CAT_ASSETS].map(a=>a.name),expected);
- for(let i=0;i<22;i++){assert.equal(model.CAT_ASSETS[i].badgeId,badges[i].id);assert.equal(model.CAT_ASSETS[i].category,badges[i].category);}
+ assert.deepEqual([...model.CAT_ASSETS].map(a=>a.category),[...Array(8).fill('supply'),...Array(7).fill('home'),...Array(7).fill('surprise')]);
+ for(const asset of model.CAT_ASSETS){assert.ok(badges.some(b=>b.id===asset.badgeId));assert.ok(asset.obtainHint);assert.ok(art[asset.itemId]);}
  assert.equal(new Set(model.CAT_ASSETS.map(a=>a.badgeId)).size,22);assert.equal(new Set(model.CAT_ASSETS.map(a=>a.itemId)).size,22);
 });
 test('saved unlock dates, states, targets and hints survive shuffled input',()=>{
  const old=badges.map((b,i)=>Object.freeze({...b,unlocked:i%3===0,unlockedAt:i%3===0?'2026-12-01T03:04:00Z':null,progress:Object.freeze({current:i,target:100})}));
  const mapped=model.mapCatAssets([...old].reverse());
- for(let i=0;i<22;i++){const original=old[i],next=mapped[i];assert.equal(next.id,original.id);assert.equal(next.unlocked,original.unlocked);assert.equal(next.unlockedAt,original.unlockedAt);assert.equal(next.progress,original.progress);assert.equal(next.unlockHint,original.unlockHint);assert.equal(next.asset.itemId,manifest.items[i].id);}
+ for(let i=0;i<22;i++){const asset=model.CAT_ASSETS[i],original=old.find(b=>b.id===asset.badgeId),next=mapped[i];assert.equal(next.id,original.id);assert.equal(next.unlocked,original.unlocked);assert.equal(next.unlockedAt,original.unlockedAt);assert.equal(next.progress,original.progress);assert.equal(next.unlockHint,original.unlockHint);assert.equal(next.asset.itemId,asset.itemId);}
  assert.equal(model.mapCatAssets([]).length,0);assert.equal(model.catAssetForBadge('unknown'),undefined);
 });
 test('progress rendering clamps invalid values without creating unlocks',()=>{

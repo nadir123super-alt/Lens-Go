@@ -34,10 +34,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { consumePreloadedPractice } from '@/services/dataPreloader';
+import { takePreloadedPractice } from '@/services/dataPreloader';
 import { usePracticeContext } from '@/services/practiceContext';
 import {
   consumePendingSession,
@@ -67,6 +68,7 @@ import {
 
 import edgeTtsService from '@/services/edgeTtsService';
 import { recordLearningActivity } from '@/services/studyStatsService';
+import { newCatEventId, recordCatActivity } from '@/services/catAssetService';
 import { sanitizeSentence } from '@/services/textCleaner';
 import { destroyTTS, initTTS, stopTTS } from '@/services/ttsService';
 
@@ -224,6 +226,8 @@ export default function PracticeScreen() {
 
   // --- 核心状态 ---
   const [session, setSession] = useState<PracticeSession | null>(null);
+  const practiceEventId = useRef(newCatEventId());
+  const practiceRecorded = useRef(false);
   const [currentTask, setCurrentTask] = useState<TaskStage>('word');
   const [phase, setPhase] = useState<Phase>('ready');
   const [score, setScore] = useState(0);
@@ -307,6 +311,22 @@ export default function PracticeScreen() {
     }, [stopGlobalSpeech])
   );
 
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') return;
+      stopGlobalSpeech();
+      stopTTS();
+      if (autoTimerRef.current) { clearTimeout(autoTimerRef.current); autoTimerRef.current = null; }
+      if (phase === 'recording') {
+        void forceStopRecording();
+        setAudioLevels(Array(20).fill(0));
+        setPhase('ready');
+      }
+      if (session?.scores.length) savePendingScores(session.scores);
+    });
+    return () => listener.remove();
+  }, [phase, session, stopGlobalSpeech]);
+
   // ===== 脉冲动画（评分中） =====
   useEffect(() => {
     if (phase === 'scoring') {
@@ -358,6 +378,8 @@ export default function PracticeScreen() {
   // ===== 会话管理 =====
 
   const initSession = async () => {
+    practiceEventId.current = newCatEventId();
+    practiceRecorded.current = false;
     setPhase('ready');
     setWordScoreLabel(null);
     setSentenceScoreLabel(null);
@@ -376,7 +398,7 @@ export default function PracticeScreen() {
     }
 
     // 优先消费预加载缓存（用户点击 Tab 图标时已发起请求）
-    const preloaded = consumePreloadedPractice();
+    const preloaded = await takePreloadedPractice();
     const pending = consumePendingSession();
     console.log(
       `[PracticeScreen] initSession — preloaded=${preloaded ? `words=${preloaded.words.length}, completed=${preloaded.completed}` : 'null'}, ` +
@@ -827,6 +849,11 @@ export default function PracticeScreen() {
   const finalizeToSummary = () => {
     if (!session) return;
     const filledScores = fillSkippedScores(session);
+    if (!practiceRecorded.current && filledScores.some(card => Math.max(card.wordScore || 0, card.sentenceScore || 0) > 0)) {
+      practiceRecorded.current = true;
+      const average = Math.round(filledScores.reduce((total, card) => total + Math.max(card.wordScore || 0, card.sentenceScore || 0), 0) / filledScores.length);
+      void recordCatActivity('practice', practiceEventId.current, { score: average }).catch(error => console.warn('[Practice] 小咪资产记录失败:', error));
+    }
     savePendingScores(filledScores);
     finishPractice(filledScores, session);
 

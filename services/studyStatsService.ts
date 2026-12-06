@@ -81,7 +81,7 @@ export interface PracticeLog {
  * @param userId 用户 ID，不传则从当前登录会话获取
  * @returns 掌握词汇总数
  */
-export async function countMasteredWords(userId?: string): Promise<number> {
+export async function countMasteredWords(userId?: string, throwOnError = false): Promise<number> {
   try {
     const uid = userId || await getCurrentUserId();
     console.log(`🔍 [studyStats] countMasteredWords 查询: userId=${uid}`);
@@ -93,6 +93,7 @@ export async function countMasteredWords(userId?: string): Promise<number> {
 
     if (error) {
       console.warn('⚠️ [studyStats] countMasteredWords 查询失败:', error.message, 'code:', error.code);
+      if (throwOnError) throw error;
       return 0;
     }
 
@@ -102,6 +103,7 @@ export async function countMasteredWords(userId?: string): Promise<number> {
     return result;
   } catch (err: any) {
     console.warn('⚠️ [studyStats] countMasteredWords 异常:', err?.message || err);
+    if (throwOnError) throw err;
     return 0;
   }
 }
@@ -139,7 +141,7 @@ export async function getMasteredWords(userId?: string): Promise<string[]> {
  * @param userId 用户 ID，不传则从当前登录会话获取
  * @returns 学习天数
  */
-export async function countStudyDays(userId?: string): Promise<number> {
+export async function countStudyDays(userId?: string, throwOnError = false): Promise<number> {
   try {
     const uid = userId || await getCurrentUserId();
     console.log(`🔍 [studyStats] countStudyDays 查询: userId=${uid}`);
@@ -150,6 +152,7 @@ export async function countStudyDays(userId?: string): Promise<number> {
 
     if (error) {
       console.warn('⚠️ [studyStats] countStudyDays 查询失败:', error.message, 'code:', error.code);
+      if (throwOnError) throw error;
       return 0;
     }
 
@@ -157,6 +160,7 @@ export async function countStudyDays(userId?: string): Promise<number> {
     return count ?? 0;
   } catch (err: any) {
     console.warn('⚠️ [studyStats] countStudyDays 异常:', err?.message || err);
+    if (throwOnError) throw err;
     return 0;
   }
 }

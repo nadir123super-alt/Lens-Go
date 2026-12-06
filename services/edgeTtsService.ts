@@ -1,29 +1,24 @@
 /**
- * TTS 服务 — 可选豆包云朗读，离线/未开通时回退系统语音。
- * 以 EXPO_PUBLIC_TTS_PROVIDER=doubao 选择；云密钥只保存在服务端。
+ * TTS 服务 — 默认 MiniMax 云朗读；仅显式选择 system 时使用系统语音。
+ * 云密钥只保存在服务端。
  *
- * 变更说明（v8）：
- * - 从「微软 Edge TTS 神经网络语音（网络合成）」切换为「系统自带 TTS（expo-speech）」
- * - 原因：Edge TTS 每次需经 Supabase Edge Function → 微软服务合成，存在明显延迟，
- *         弱网/被墙时会出现「点击没反应」。系统 TTS 本地即时发声，零延迟。
- * - 对外 API 完全保持不变（speak / speakMixed / stop / init / preload / detectEmotion），
- *   因此所有调用方（useGlobalSpeech、soundManager、search、practice 等）无需改动。
+ * 用户在设置页选男音或女音；云端请求使用该账号保存的音色。
+ * MiniMax 无法播放时明确提示，避免用户选定的音色被系统语音替换。
  *
  * 保留能力：
  * 1. 中英文自动分离 + 串联播放（speakMixed）
- * 2. 智能情感检测（detectEmotion）—— 系统 TTS 不支持情感标签，仅用于日志/兼容
- * 3. 字符级进度回调（基于 expo-speech 的 onBoundary / 时间估算）
+ * 2. 智能情感检测（detectEmotion）—— 保留给调用方兼容
+ * 3. 字符级进度回调（云端音频进度或系统语音时间估算）
  * 4. 即点即停（stop）
  * 5. 用户语速设置（getSpeechRate）
  *
- * 音色：
- * - 英文：系统默认英文语音（language: 'en-US'）
- * - 中文：系统默认中文语音（language: 'zh-CN'）
+ * 只有显式配置 system 时，才使用系统默认语音。
  */
 
 import * as Speech from 'expo-speech';
 import doubaoTtsService from './doubaoTtsService';
 import { getSpeechRate } from './speechSettingsService';
+import { PixelAlert } from './pixelAlert';
 
 // ====== 情感风格定义（保留类型，供上层兼容使用）======
 export type EmotionStyle = 'normal' | 'cheerful' | 'sad' | 'angry' | 'friendly' | 'whispering' | 'excited' | 'calm' | 'disgruntled';
@@ -58,9 +53,10 @@ class EdgeTtsService {
   // 当前播放的 utterance 标识（用于忽略过期回调）
   private playToken = 0;
   private sequenceToken = 0;
+  private cloudFailureNotified = false;
 
   async init(): Promise<void> {
-    console.log(doubaoTtsService.enabled ? '[TTS] 云端朗读已选择，离线时回退系统语音' : '[TTS] 使用系统语音');
+    console.log(doubaoTtsService.enabled ? `[TTS] 使用 ${doubaoTtsService.provider} 云端朗读` : '[TTS] 使用系统语音');
   }
 
   /**
@@ -219,7 +215,20 @@ class EdgeTtsService {
         },
       });
       if (token !== this.playToken) return () => {};
-      if (cloud) return () => { if (token === this.playToken) this.stop(); };
+      if (cloud) {
+        this.cloudFailureNotified = false;
+        return () => { if (token === this.playToken) this.stop(); };
+      }
+      this.isPlaying = false;
+      this.currentText = '';
+      this.onDoneCallback = null;
+      this.onProgressCallback = null;
+      if (!this.cloudFailureNotified) {
+        this.cloudFailureNotified = true;
+        PixelAlert.alert('云端发音暂不可用', `${doubaoTtsService.fallbackReason}，请稍后重试。`);
+      }
+      onError?.(new Error(doubaoTtsService.fallbackReason));
+      return () => {};
     }
 
     onStart?.();
@@ -438,7 +447,6 @@ class EdgeTtsService {
     })().catch(error => {
       if (!current()) return;
       onError?.(error);
-      onDone?.();
     });
 
     return () => {

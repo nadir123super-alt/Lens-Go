@@ -11,7 +11,9 @@ function fresh(){const module={exports:{}};const js=ts.transpileModule(fs.readFi
  user='b';assert.equal(await service.loadSpeechVoice(),'female');assert.equal(remote.has('b'),false);
  user='a';offline=true;await service.saveSpeechVoice('female');service=fresh();assert.equal(await service.loadSpeechVoice(),'female');assert.equal(remote.get('a'),'male');
  offline=false;service=fresh();assert.equal(await service.loadSpeechVoice(),'female');assert.equal(remote.get('a'),'female');
- await assert.rejects(()=>service.saveSpeechVoice('other'));
+ user=null;await assert.rejects(()=>service.saveSpeechVoice('female'),/请先登录/);
+ await service.saveSpeechVoice('male','c');assert.equal(remote.get('c'),'male');assert.equal(await service.loadSpeechVoice('c'),'male');
+ user='a';await assert.rejects(()=>service.saveSpeechVoice('other'));
  assert.equal(voices.speechVoiceId('female'),'Serene_Woman');assert.equal(voices.speechVoiceId('male'),'English_Trustworthy_Man');
- console.log(JSON.stringify({passed:true,checks:['default female','save and restore male','account isolation','offline pending choice survives restart','pending local choice resyncs','invalid value rejected','provider IDs correct']},null,2));
+ console.log(JSON.stringify({passed:true,checks:['default female','save and restore male','account isolation','offline pending choice survives restart','pending local choice resyncs','transient missing session cannot save a false guest choice','explicit account keeps selection when session restoration lags','invalid value rejected','provider IDs correct']},null,2));
 })().catch(e=>{console.error(e);process.exitCode=1;});
