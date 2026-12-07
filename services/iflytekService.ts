@@ -6,57 +6,15 @@
  *   2. ISE (ise-api.xfyun.cn/v2/open-ise) — 语音评测（发音评估）
  *
  * 音频格式处理：
- *   - iOS WAV PCM:      strip 44字节 header → raw PCM s16le
+ *   - iOS WAV PCM:      按 RIFF data chunk 提取 16kHz 单声道 s16le
  *   - Android 3GP/AMR:  skip 3GP container → extract raw AMR bitstream
- *   - IAT API 仅支持 encoding=raw/speex/speex-wb，不支持 amr-nb；
- *     因此 Android 上 IAT 固定 encoding='raw' 并发送提取后的音频字节流
- *   - ISE API 原生支持 aue=amr-nb，因此 Android 上发送 raw AMR bitstream
- *     并指定 encoding/format 为 AMR 类型
+ *   - IAT 已用合成 AMR-NB 证实可返回内容识别
+ *   - ISE 官方文档未列出 AMR，合成 AMR-NB 被拒绝；Android 旧包只提供内容识别
  */
 
 import * as FileSystem from 'expo-file-system/legacy';
 import { getCurrentAudioEncoding } from './recordingService';
 import { cleanTextForSpeech } from './textCleaner';
-
-// ========== 莱文斯坦编辑距离打分（仅 IAT 回退用） ==========
-
-function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[.,!?;:'"(){}[\]«»-]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function levenshteinDistance(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      if (a[i - 1] === b[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1];
-      } else {
-        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + 1);
-      }
-    }
-  }
-  return dp[m][n];
-}
-
-function levenshteinScore(recognized: string, target: string): number {
-  const normRecognized = normalize(recognized);
-  const normTarget = normalize(target);
-  if (!normRecognized) return 0;
-  if (!normTarget) return 0;
-  const distance = levenshteinDistance(normRecognized, normTarget);
-  const maxLen = Math.max(normRecognized.length, normTarget.length);
-  const errorRatio = distance / maxLen;
-  const rawScore = Math.round((1 - errorRatio) * 100);
-  return Math.max(0, Math.min(100, rawScore));
-}
 
 // ========== 配置（从 .env 读取） ==========
 // 讯飞凭证来源：XF_APP_ID / XF_API_KEY / XF_API_SECRET
@@ -251,7 +209,6 @@ function buildIatAuthUrl(): string {
 
 // ========== 音频文件读取 ==========
 
-const WAV_HEADER_SIZE = 44;
 const PCM_BYTES_PER_SEC = 32000; // 16kHz * 16bit * 1 channel = 32000 bytes/s
 const AMR_NB_BYTES_PER_SEC = 1625; // 8kHz AMR_NB ≈ 12.2kbps → ~1525 bytes/s (含帧头) + margin ≈ 1625
 
@@ -300,48 +257,6 @@ function amplifyPCM(pcmData: Uint8Array, gain: number): Uint8Array {
 }
 
 /**
- * AMR 音频增益放大
- *
- * AMR-NB 是压缩格式，无法像 PCM 那样直接对采样点做增益。
- * 但我们可以通过以下方式提升信号强度：
- * 1. 对 AMR 帧的固定码本增益参数进行放大（影响解码后的音量）
- * 2. 对原始字节做整体增益（简单但可能引入噪声）
- *
- * 由于在 JS 中完整解码/编码 AMR 不现实，这里采用实用方法：
- * 对 AMR 帧的增益相关字节做放大处理。
- * AMR 12.2kbps 帧结构（32 bytes/帧）：
- *   - Byte 0: 帧头 (TOC)
- *   - Bytes 1-3: LSP 参数
- *   - Bytes 4-7: 自适应码本参数（含增益）
- *   - Bytes 8-31: 固定码本参数（含增益）
- *
- * 我们放大固定码本增益相关的字节，这是影响音量的主要因素。
- *
- * @param amrData 原始 AMR 位流数据（含魔数头）
- * @param gain 增益系数（建议 1.5~3.0）
- * @returns 增益后的 AMR 数据
- */
-/**
- * 对 AMR 数据进行增益放大。
- *
- * ⚠️ 重要说明：AMR 是压缩编码，直接对 AMR 帧字节做乘法会破坏编码参数，
- * 导致 IAT/ISE 引擎无法解码。此函数保留但不做实际增益处理，
- * 因为 AMR 帧包含的是 LSP 系数、码本索引等编码参数，而非 PCM 采样值。
- *
- * 替代方案：通过提高录音采样率（16000Hz）和优化录音配置来改善录音质量。
- * 如果用户声音仍然过小，建议在硬件层面解决（靠近麦克风、调整手机音量等）。
- */
-function amplifyAMR(amrData: Uint8Array, gain: number): Uint8Array {
-  if (gain <= 1.0 || amrData.length < 10) return amrData;
-  
-  // AMR 是压缩编码，直接对字节做乘法会破坏编码参数
-  // 因此跳过增益处理，直接返回原始数据
-  console.log(`[iflytekService] ℹ️ AMR 数据跳过增益 (gain=${gain}x): AMR 是压缩编码，直接增益会破坏数据`);
-  
-  return amrData;
-}
-
-/**
  * 读取录音文件，根据平台和格式剥离容器头，返回音频负载字节流
  *
  * iOS:   WAV RIFF 容器 → 剥离 44 字节 WAV 头 → raw PCM s16le
@@ -351,10 +266,7 @@ function amplifyAMR(amrData: Uint8Array, gain: number): Uint8Array {
  *   - PCM: 数据量 < 512 bytes → 报错
  *   - AMR: 数据量 < 50 bytes → 报错
  *
- * 3GP 解析策略（按优先级）：
- *   1. 迭代遍历所有 box（ftyp → moov → mdat），定位实际数据
- *   2. 单步跳过所有已知 box header 后，剩余部分视为数据
- *   3. 最终兜底：跳过文件前 400 bytes（典型 3GP header 大小）
+ * 3GP 必须找到 mdat；不能把猜测偏移后的任意字节冒充录音数据。
  */
 /**
  * 解析 3GP/MP4 容器的 box 结构，提取 mdat box 中的数据
@@ -426,6 +338,32 @@ function extractMdatFrom3gp(bytes: Uint8Array, fileSize: number): Uint8Array | n
   return null; // 未找到 mdat
 }
 
+/** WAV 数据块并不一定从第 44 字节开始；按 RIFF chunk 结构读取。 */
+function extractPcmFromWav(bytes: Uint8Array): Uint8Array {
+  const u32 = (offset: number) => (bytes[offset] | (bytes[offset + 1] << 8) |
+    (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0;
+  const u16 = (offset: number) => bytes[offset] | (bytes[offset + 1] << 8);
+  let offset = 12;
+  let formatValid = false;
+  let data: Uint8Array | null = null;
+  while (offset + 8 <= bytes.length) {
+    const id = String.fromCharCode(...bytes.slice(offset, offset + 4));
+    const size = u32(offset + 4);
+    const start = offset + 8;
+    const end = start + size;
+    if (end > bytes.length) throw new Error('AUDIO_DATA_INVALID: WAV chunk 长度超出文件');
+    if (id === 'fmt ') {
+      if (size < 16) throw new Error('AUDIO_DATA_INVALID: WAV fmt 不完整');
+      formatValid = u16(start) === 1 && u16(start + 2) === 1 &&
+        u32(start + 4) === 16000 && u16(start + 14) === 16;
+    }
+    if (id === 'data') data = bytes.slice(start, end);
+    offset = end + (size & 1);
+  }
+  if (!formatValid || !data) throw new Error('AUDIO_DATA_INVALID: 录音不是 16kHz 单声道 16bit PCM WAV');
+  return data;
+}
+
 async function readAudioFile(fileUri: string): Promise<Uint8Array> {
   const { encoding, extension } = getCurrentAudioEncoding();
 
@@ -456,10 +394,6 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
   const magicBytes = bytes.slice(0, 4);
   const magicHex = Array.from(magicBytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
 
-  // ★ 诊断：打印文件前 64 bytes 的 hex dump，用于排查 3GP 解析问题
-  const hexDump = Array.from(bytes.slice(0, Math.min(64, bytes.length)))
-    .map(b => b.toString(16).padStart(2, '0')).join(' ');
-  console.log(`[iflytekService] 🔬 文件前 64 bytes hex: ${hexDump}`);
 
   // 3GP/MP4 文件检测: ftyp box 位于偏移 4 处，字节 4-7 为 "ftyp"
   const hasFtyp = bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
@@ -474,33 +408,9 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
     // ============================================================
     console.log(`[iflytekService] 🔍 检测到 3GP/MP4 容器 (magic: ${magicHex})，提取 AMR 数据`);
 
-    // 策略 1: 使用 extractMdatFrom3gp 精确解析 box 结构
-    let mdatPayload = extractMdatFrom3gp(bytes, originalSize);
-
-    // 策略 2: 如果精确解析失败，使用迭代跳过所有 box header 的兜底策略
+    const mdatPayload = extractMdatFrom3gp(bytes, originalSize);
     if (!mdatPayload || mdatPayload.length < 50) {
-      console.warn(`[iflytekService] ⚠️ extractMdatFrom3gp 未找到有效 mdat (payload=${mdatPayload?.length || 0}), 尝试迭代兜底`);
-      
-      // 跳过所有已知 box
-      let skipOffset = 0;
-      while (skipOffset + 8 < originalSize) {
-        const sz = ((bytes[skipOffset] << 24) | (bytes[skipOffset + 1] << 16) | (bytes[skipOffset + 2] << 8) | bytes[skipOffset + 3]) >>> 0;
-        const tp = String.fromCharCode(bytes[skipOffset + 4], bytes[skipOffset + 5], bytes[skipOffset + 6], bytes[skipOffset + 7]);
-        if (sz < 8 || sz > originalSize - skipOffset || tp === 'mdat') {
-          skipOffset += 8;
-          break;
-        }
-        skipOffset += sz;
-      }
-      mdatPayload = bytes.slice(Math.min(skipOffset, originalSize));
-      console.log(`[iflytekService] ℹ️ 迭代兜底: offset=${skipOffset}, payload=${mdatPayload.length} bytes`);
-    }
-
-    // 策略 3: 最终兜底 — 跳过文件前 400 bytes
-    if (mdatPayload.length < 50) {
-      const fallbackOffset = Math.min(400, Math.floor(originalSize * 0.3));
-      console.warn(`[iflytekService] ⚠️ 最终兜底: 跳过 ${fallbackOffset} bytes (原 payload=${mdatPayload.length})`);
-      mdatPayload = bytes.slice(fallbackOffset);
+      throw new Error('AUDIO_DATA_INVALID: 3GP 文件缺少有效 mdat 音频数据');
     }
 
     audioPayload = mdatPayload;
@@ -530,12 +440,6 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
       throw new Error(`AUDIO_DATA_TOO_SMALL: ${errMsg}. 文件总大小: ${originalSize} bytes`);
     }
 
-    // ★ 对 AMR 数据做增益放大（类似 PCM 的 amplifyPCM）
-    // 用户录音音量过低时，放大 AMR 帧数据可以提高 ISE 引擎的识别率
-    // 增益系数 2.0x：在不过度引入噪声的前提下提升信号强度
-    audioPayload = amplifyAMR(audioPayload, 2.0);
-    console.log(`[iflytekService] 🔊 AMR 增益后: ${audioPayload.length} bytes`);
-
     return audioPayload;
 
   } else {
@@ -544,11 +448,9 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
     const isWave = isRiff && (bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45);
 
     if (isWave) {
-      console.log(`[iflytekService] ✅ 检测到标准 WAV 文件，剔除前 ${WAV_HEADER_SIZE} 字节 WAV 头 → raw PCM`);
-      audioPayload = bytes.slice(WAV_HEADER_SIZE);
-    } else if (isRiff) {
-      console.log(`[iflytekService] ⚠️ RIFF 容器但非 WAVE，仍尝试剔除前 ${WAV_HEADER_SIZE} 字节`);
-      audioPayload = bytes.slice(WAV_HEADER_SIZE);
+      audioPayload = extractPcmFromWav(bytes);
+    } else if (fileExt === '.wav' || isRiff) {
+      throw new Error('AUDIO_DATA_INVALID: WAV 文件头无效');
     } else {
       console.log(`[iflytekService] ⚠️ 文件非 RIFF 格式 (magic: ${magicHex})，直接使用全部 ${originalSize} bytes`);
       audioPayload = bytes;
@@ -571,6 +473,14 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
       console.error(`[iflytekService] ❌ ${errMsg}`);
       throw new Error(`AUDIO_DATA_TOO_SMALL: ${errMsg}`);
     }
+
+    // 仅对可直接读取采样值的 PCM 检测数字静音。AMR 文件大小不能证明有人声。
+    let peak = 0;
+    for (let i = 0; i + 1 < audioPayload.length; i += 2) {
+      const sample = (audioPayload[i] | (audioPayload[i + 1] << 8)) << 16 >> 16;
+      peak = Math.max(peak, Math.abs(sample));
+    }
+    if (peak <= 8) throw new Error('EMPTY_AUDIO');
 
     if (payloadSize < PCM_BYTES_PER_SEC) {
       console.warn(`[iflytekService] ⚠️ 音频数据量偏低 (${payloadSize} bytes < ${PCM_BYTES_PER_SEC} bytes/秒预期)，录音可能无效`);
@@ -597,7 +507,7 @@ import { XFiseClient, type XFIseResult } from '../utils/xf_speech/xfiseClient';
  * 
  * 与 AudioStreamer.slice() 不同：
  * - 不填充末帧（AMR 帧大小可变，填充会破坏位流）
- * - 使用较小的标准帧大小（640 bytes ≈ 40ms @ AMR 12.2kbps）
+ * - PCM 每 40ms 发送 1280 bytes；AMR 仅保留兼容分支
  * 
  * 注意：status 字段仅用于内部记录，不直接映射 ISE API 的 status。
  *       XFiseClient 会统一设置 data.status=1（音频帧）和 data.status=2（结束帧）。
@@ -617,7 +527,7 @@ function sliceAudioForISE(audioData: Uint8Array): Array<{ data: string }> {
   
   // AMR 帧大小约 32 bytes/帧 @ 12.2kbps
   // 640 bytes ≈ 20 帧 ≈ 400ms 音频
-  const CHUNK_SIZE = 640;
+  const CHUNK_SIZE = isAmr ? 640 : 1280;
   const totalFrames = Math.ceil(effectiveLength / CHUNK_SIZE);
   const chunks: Array<{ data: string }> = [];
 
@@ -647,7 +557,7 @@ function sliceAudioForISE(audioData: Uint8Array): Array<{ data: string }> {
  * 
  * 这是推荐的评测方式，与 IAT 不同：
  * - ISE 直接返回音素级准确性/流利度/完整度等维度分数
- * - 原生支持 AMR_NB 编码（适用于 Android 3GP 录音）
+ * - 官方 ISE 文档未列出 AMR；Android AMR 被拒绝时仅尝试 IAT 内容识别
  * - 不需要本地 Levenshtein 距离计算
  * 
  * @param audioUri 录音文件的 URI
@@ -656,27 +566,46 @@ function sliceAudioForISE(audioData: Uint8Array): Array<{ data: string }> {
  */
 export async function evaluateWithISE(
   audioUri: string,
-  targetText: string
+  targetText: string,
+  stage?: 'word' | 'sentence',
 ): Promise<{
   score: number;
   recognized: string;
   target: string;
   isSilent: boolean;
   detail?: XFIseResult;
+  source: 'ise' | 'iat';
+  valid: boolean;
+  errorReason?: string;
 }> {
+  // ISE 官方格式列表没有 AMR。旧 Android 客户端只能录 3GP/AMR，
+  // 因此直接做 IAT 内容识别，避免浪费一次必然不可信的正式评测请求。
+  if (getCurrentAudioEncoding().encoding === 'amr') {
+    const iatResult = await evaluateWithIflytek(audioUri, targetText);
+    return {
+      score: 0,
+      recognized: iatResult.recognized,
+      target: targetText,
+      isSilent: iatResult.isSilent,
+      source: 'iat',
+      valid: !!iatResult.recognized && !iatResult.isSilent,
+      errorReason: 'ISE_UNSUPPORTED_AUDIO_FORMAT',
+    };
+  }
+
   // 1. 读取音频文件
   let audioPayload: Uint8Array;
   try {
     audioPayload = await readAudioFile(audioUri);
   } catch (err: any) {
     console.error('[iflytekService] ❌ ISE 音频读取失败:', err.message);
-    return { score: 0, recognized: '', target: targetText, isSilent: true };
+    throw err;
   }
 
   // 2. 静音检测（★ 降低阈值：从 200 降到 100 bytes）
   if (audioPayload.length < 100) {
     console.warn('[iflytekService] ⚠️ ISE: 音频数据量过低，视为静音');
-    return { score: 0, recognized: '', target: targetText, isSilent: true };
+    throw new Error('EMPTY_AUDIO');
   }
 
   // 3. 根据文本类型确定题型和试题格式
@@ -688,8 +617,8 @@ export async function evaluateWithISE(
   // ⚠️ 重要：传给评测接口的文本必须经过 cleanTextForSpeech 处理，
   // 移除下划线等特殊符号，避免干扰评分准确性
   const cleanTarget = cleanTextForSpeech(targetText);
-  const isSingleWord = cleanTarget.split(/\s+/).length <= 2 && !cleanTarget.includes(',') && !cleanTarget.includes('.');
-  const category = isSingleWord ? 'read_word' : 'read_sentence';
+  const isSingleWord = cleanTarget.split(/\s+/).length === 1;
+  const category = stage === 'sentence' ? 'read_sentence' : stage === 'word' ? 'read_word' : isSingleWord ? 'read_word' : 'read_sentence';
 
   // 构建带标记的试题文本（API 严格要求的格式）
   let formattedText: string;
@@ -700,7 +629,7 @@ export async function evaluateWithISE(
     // 英文句子题型: [content]\n句子内容
     formattedText = `[content]\n${cleanTarget}`;
   }
-  console.log(`[iflytekService] 📝 试题格式: category=${category}, formattedText="${formattedText}"`);
+  console.log(`[iflytekService] 📝 试题格式: category=${category}, textLength=${formattedText.length}`);
 
   // ⚠️ 关键修复：text 字段必须是 BOM + 纯文本字符串（参考 Java Demo 的 '\uFEFF'+text），
   // 不是 Base64 编码！API 文档示例中也直接使用纯文本字符串。
@@ -722,7 +651,7 @@ export async function evaluateWithISE(
   const iseApiKey = process.env.EXPO_PUBLIC_XF_API_KEY || process.env.XF_API_KEY || '';
   const iseApiSecret = process.env.EXPO_PUBLIC_XF_API_SECRET || process.env.XF_API_SECRET || '';
   const url = generateXFUrl(iseApiKey, iseApiSecret);
-  console.log(`[iflytekService] 🔐 ISE 鉴权 URL 已生成 (apiKey=${iseApiKey.substring(0, 8)}...)`);
+  console.log('[iflytekService] 🔐 ISE 鉴权 URL 已生成');
 
   // 6. 执行评测
   const client = new XFiseClient(url, IFLYTEK_APP_ID);
@@ -738,8 +667,7 @@ export async function evaluateWithISE(
     } catch (err: any) {
     console.error(`[iflytekService] ❌ ISE 评测失败: code=${err.code}, message=${err.message}`);
 
-    // 如果 ISE 返回错误（如 10223 服务未激活、40007 音频解码失败），
-    // 自动回退到 IAT 转写 + Levenshtein 评分
+    // IAT 只能给内容识别反馈，不能作为 ISE 发音成绩。
     //
     // IAT 已支持 AMR 自动检测 (aue=amr)，所以 AMR 录音也可 fallback
     const fallbackCodes = [10223, 40007, 10043, 10105, 10106];
@@ -750,28 +678,31 @@ export async function evaluateWithISE(
       }
 
       try {
-        console.log(`[iflytekService] 🔄 开始 IAT fallback (audioUri=${audioUri.substring(0, 50)}..., targetText="${targetText}")`);
+        console.log('[iflytekService] 🔄 开始 IAT 内容识别');
         const iatResult = await evaluateWithIflytek(audioUri, targetText);
-        console.log(`[iflytekService] ℹ️ IAT fallback 结果: score=${iatResult.score}, recognized="${iatResult.recognized}", isSilent=${iatResult.isSilent}`);
+        console.log(`[iflytekService] ℹ️ IAT fallback 完成，hasText=${!!iatResult.recognized}`);
         return {
-          score: iatResult.score,
+          score: 0,
           recognized: iatResult.recognized,
           target: targetText,
           isSilent: iatResult.isSilent,
+          source: 'iat',
+          valid: !!iatResult.recognized && !iatResult.isSilent,
+          errorReason: `ISE_ERROR_${err.code}`,
         };
       } catch (fallbackErr: any) {
         console.error(`[iflytekService] ❌ IAT fallback 也失败: ${fallbackErr.message}`);
-        return { score: 0, recognized: '', target: targetText, isSilent: false };
+        throw fallbackErr;
       }
     }
 
-    console.warn(`[iflytekService] ⚠️ ISE 错误 code=${err.code} 不在 fallback 列表中，返回空结果`);
-    return { score: 0, recognized: '', target: targetText, isSilent: false };
+    throw err;
   }
 
   // 7. 提取分数
-  const score = iseResult.totalScore || iseResult.dimensions?.total_score || 0;
-  const recognized = iseResult.words?.map(w => w.text).join(' ') || '';
+  const score = iseResult.totalScore;
+  // ISE 词节点是试题评测节点，不是独立 ASR 转写。
+  const recognized = '';
 
   console.log(
     `[iflytekService] ✅ ISE 评测完成: score=${score}, words=${recognized || '(无逐词数据)'}, ` +
@@ -779,32 +710,32 @@ export async function evaluateWithISE(
   );
 
   // ===== 8. 结果有效性验证 =====
-  // 即使 code=0，以下情况仍应触发 IAT fallback：
-  //   a) isRejected === true（引擎拒绝评测）
-  //   b) 全零分 + 无逐词数据（音频解码失败但未显式报错）
-  //
-  // 引擎拒绝通常是因为音频格式不兼容：
-  //   - AMR 编码用 aue=raw 发送，引擎无法解码音频流
-  //   - 用户未发音导致音频数据过短
-  const isAllZeroScores = score === 0 && (!iseResult.words || iseResult.words.length === 0);
-  const shouldFallback = iseResult.isRejected === true || isAllZeroScores;
+  // 只有引擎明确拒绝时才降级；有效 0 分仍应记录。
+  const shouldFallback = iseResult.isRejected === true;
 
   if (shouldFallback) {
-    console.warn(`[iflytekService] ⚠️ ISE 结果无效 (isRejected=${iseResult.isRejected}, allZero=${isAllZeroScores}), 触发 IAT fallback`);
+    console.warn('[iflytekService] ⚠️ ISE 拒绝评测，尝试 IAT 内容识别');
 
     try {
       const iatResult = await evaluateWithIflytek(audioUri, targetText);
-      console.log(`[iflytekService] ℹ️ IAT fallback 结果: score=${iatResult.score}, recognized="${iatResult.recognized}"`);
+      console.log(`[iflytekService] ℹ️ IAT fallback 完成，hasText=${!!iatResult.recognized}`);
       return {
-        score: iatResult.score,
+        score: 0,
         recognized: iatResult.recognized,
         target: targetText,
         isSilent: iatResult.isSilent,
+        source: 'iat',
+        valid: !!iatResult.recognized && !iatResult.isSilent,
+        errorReason: 'ISE_REJECTED',
       };
     } catch (fallbackErr: any) {
       console.error('[iflytekService] ❌ IAT fallback 也失败:', fallbackErr.message);
-      return { score: 0, recognized: '', target: targetText, isSilent: false };
+      throw fallbackErr;
     }
+  }
+
+  if (!iseResult.validScore || iseResult.error) {
+    throw new Error(`ISE_PARSE_ERROR: ${iseResult.error || '无有效总分'}`);
   }
 
   return {
@@ -813,14 +744,16 @@ export async function evaluateWithISE(
     target: targetText,
     isSilent: false,
     detail: iseResult,
+    source: 'ise',
+    valid: true,
   };
 }
 
-// ========== 讯飞 IAT 帧协议（仅支持 raw/speex/speex-wb） ==========
+// ========== 讯飞 IAT 帧协议 ==========
 
 /**
  * 检测音频数据是否为 AMR 格式（AMR-NB magic: #!AMR, AMR-WB magic: #!AMR-WB）
- * 现在 Android 使用 AMR_WB，魔数为 "#!AMR-WB\n"（8 字节）
+ * Android 跟读录音使用 AMR-NB；仍识别 AMR-WB 魔数以兼容其他输入。
  */
 function isAmrData(audioData: Uint8Array): boolean {
   // AMR-WB: "#!AMR-WB\n" (8 bytes)
@@ -1018,6 +951,7 @@ export function transcribeWithIflytek(
     let finalText = '';
     let partialText = '';
     let finished = false;
+    let receivedFinalStatus = false;
 
     const timeoutId = setTimeout(() => {
       if (!finished) {
@@ -1061,10 +995,7 @@ export function transcribeWithIflytek(
         if (chunk.length > 0) {
           const base64 = base64Encode(chunk);
 
-          if (offset === effectiveDataStart) {
-            const headerHint = base64.substring(0, 50);
-            console.log(`[iflytekService] 🔊 首帧 base64[0:50]=${headerHint} | chunkSize=${chunk.length}bytes | isAmr=${isAmr}`);
-          }
+          if (offset === effectiveDataStart) console.log(`[iflytekService] 🔊 首帧 chunkSize=${chunk.length}bytes | isAmr=${isAmr}`);
 
           const frame = buildContinueFrame(base64, encoding, format, sampleRate, audioData);
           try {
@@ -1100,9 +1031,7 @@ export function transcribeWithIflytek(
           return;
         }
 
-        // 调试：打印收到的完整帧数据（截断）
-        const debugFrame = JSON.stringify(result).substring(0, 500);
-        console.log(`[iflytekService] 📩 完整帧: ${debugFrame}`);
+        // IAT 帧可能包含用户话语，不写入设备日志。
 
         if (result.data?.result) {
           const wsData = result.data.result;
@@ -1126,7 +1055,7 @@ export function transcribeWithIflytek(
           }
 
           if (text) {
-            console.log(`[iflytekService] 🎙 识别文本: "${text}" (status=${result.data.status})`);
+            console.log(`[iflytekService] 🎙 识别文本片段长度: ${text.length} (status=${result.data.status})`);
             // ★ 修复：讯飞 IAT 流式返回，每帧只包含增量文本（如标点符号在最后一帧）。
             // 必须拼接所有帧的文本，不能只取最后一帧（status=2）的文本。
             partialText += text;
@@ -1140,6 +1069,7 @@ export function transcribeWithIflytek(
         }
 
         if (result.data?.status === 2) {
+          receivedFinalStatus = true;
           console.log('[iflytekService] ✅ 服务端确认处理完成');
           if (!finished) {
             finished = true;
@@ -1158,7 +1088,8 @@ export function transcribeWithIflytek(
       if (!finished) {
         finished = true;
         clearTimeout(timeoutId);
-        resolve(finalText || partialText || '');
+        if (receivedFinalStatus) resolve(finalText || partialText || '');
+        else reject(new Error(`讯飞 WebSocket 意外关闭 (${event.code})`));
       }
     };
 
@@ -1174,11 +1105,9 @@ export function transcribeWithIflytek(
 }
 
 /**
- * 使用 IAT（语音转写）进行发音评估（旧方法）
+ * 使用 IAT（语音转写）提供内容识别；不生成发音分
  * 
- * 注意：此方法是 IAT + Levenshtein 距离的间接评分方式，
- * 推荐使用 evaluateWithISE() 获取更精准的评测结果。
- * 此函数保留作为 ISE 不可用时的回退。
+ * 此函数只在 ISE 不可用时提供文字，不给正式发音成绩。
  */
 export async function evaluateWithIflytek(
   audioUri: string,
@@ -1200,19 +1129,13 @@ export async function evaluateWithIflytek(
       throw new Error('EMPTY_AUDIO');
     }
 
-    return {
-      score: 0,
-      recognized: '',
-      target: targetText,
-      isSilent: false,
-    } as any;
+    throw err;
   }
 
-  const cleanTargetIAT = cleanTextForSpeech(targetText);
   const cleaned = recognized.trim().toLowerCase().replace(/[.,!?;:'"(){}[\]«»-]/g, '').trim();
   if (!cleaned || cleaned.length < 1) {
-    // IAT 返回空文本（静音或无法解码），不抛异常，直接返回 0 分
-    console.warn('[iflytekService] ⚠️ IAT 识别结果为空，与是否为 EMPTY_AUDIO？返回 score=0');
+    // 空文本可能是静音或无法解码，不能据此确认有人声。
+    console.warn('[iflytekService] ⚠️ IAT 未识别到文本');
     return {
       score: 0,
       recognized: '',
@@ -1221,10 +1144,8 @@ export async function evaluateWithIflytek(
     };
   }
 
-  const score = levenshteinScore(recognized, cleanTargetIAT);
-
   return {
-    score,
+    score: 0,
     recognized,
     target: targetText,
     isSilent: false,

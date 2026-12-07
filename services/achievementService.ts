@@ -148,8 +148,8 @@ export const ALL_BADGES: BadgeDefinition[] = [
     id: 'vocab_master_10',
     name: '词汇学徒',
     icon: 'book',
-    description: '你已高分掌握 10 个词汇，发音非常标准 📚',
-    unlockHint: '掌握 10 个词汇（口语得分 >= 80 分）',
+    description: '已有 10 个单词记录达到跟读高分 📚',
+    unlockHint: '10 个单词的历史跟读分 >= 80',
     color: COLORS.PURPLE,
     category: 'basic',
   },
@@ -157,8 +157,8 @@ export const ALL_BADGES: BadgeDefinition[] = [
     id: 'vocab_master_50',
     name: '词汇能手',
     icon: 'book-open',
-    description: '你已高分掌握 50 个词汇，口语能力正在稳步提升 📖',
-    unlockHint: '掌握 50 个词汇（口语得分 >= 80 分）',
+    description: '已有 50 个单词记录达到跟读高分 📖',
+    unlockHint: '50 个单词的历史跟读分 >= 80',
     color: COLORS.PURPLE,
     category: 'basic',
   },
@@ -222,8 +222,8 @@ export const ALL_BADGES: BadgeDefinition[] = [
     id: 'vocab_master_100',
     name: '百词达人',
     icon: 'bookmark',
-    description: '100个高分单词标志着你的英语基础已固若金汤 🎯',
-    unlockHint: '掌握 100 个词汇（口语得分 >= 80 分）',
+    description: '已有 100 个单词记录达到跟读高分 🎯',
+    unlockHint: '100 个单词的历史跟读分 >= 80',
     color: COLORS.PURPLE,
     category: 'advanced',
   },
@@ -231,8 +231,8 @@ export const ALL_BADGES: BadgeDefinition[] = [
     id: 'vocab_master_500',
     name: '词汇大师',
     icon: 'award',
-    description: '500个标准发音词汇，你已正式跨入英语高手行列 🏆',
-    unlockHint: '掌握 500 个词汇（口语得分 >= 80 分）',
+    description: '已有 500 个单词记录达到跟读高分 🏆',
+    unlockHint: '500 个单词的历史跟读分 >= 80',
     color: COLORS.PURPLE,
     category: 'advanced',
   },
@@ -490,8 +490,7 @@ export async function checkWordCollector(userId?: string): Promise<boolean> {
 }
 
 /**
- * 获取已掌握的词汇量（best_oral_score >= 80 的唯一单词数）
- * 定义"掌握"：单个单词的历史最高口语得分（best_oral_score）必须 >= 80 分
+ * 统计历史跟读高分词（包括旧版记录，不代表长期记忆掌握）。
  */
 async function getMasteredVocabCount(userId?: string): Promise<number> {
   const uid = userId || await getCurrentUserId();
@@ -501,6 +500,7 @@ async function getMasteredVocabCount(userId?: string): Promise<number> {
       .from('user_word_scores')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', uid)
+      .eq('source', 'practice')
       .gte('score', 80);
 
     if (error) {

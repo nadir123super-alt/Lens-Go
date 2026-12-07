@@ -3,14 +3,14 @@
  * 使用 expo-av (Audio.Recording) 实现录音功能
  *
  * 安全模式配置 (Safe Config) — Android 高兼容性：
- *   - Android: 3GP/AMR_NB — 8kHz, mono
- *     · extension: .3gp, sampleRate: 8000, encoder: AMR_NB, outputFormat: THREE_GPP
+ *   - Android: 3GP/AMR_NB — 编码器实际输出 8kHz, mono
+ *     · extension: .3gp, requested sampleRate: 16000, encoder: AMR_NB, outputFormat: THREE_GPP
  *     · 原因：.wav LINEARPCM 在很多 Android 版本上会导致崩溃/自动停止
  *   - iOS: LINEARPCM WAV — 16kHz, 16bit, mono
  *     · extension: .wav, sampleRate: 16000
  *
  * 编码同步 (Encoding Sync)：
- *   Android: encoding='amr', sampleRate=8000
+ *   Android: encoding='amr', codec sampleRate=8000 (ISE 文档未列出 AMR 支持)
  *   iOS:     encoding='raw', sampleRate=16000
  *   供 iflytekService/xfiseClient 读取
  */
@@ -302,19 +302,18 @@ export async function prepareToRecord(preload: boolean = false): Promise<void> {
 
 // ====== 音频编码常量 ======
 // Android 使用 AMR_NB (8kHz) — 兼容性最佳
-// 讯飞 ISE API 原生支持 aue=amr
-// 参考: https://www.xfyun.cn/doc/Ise/Ise-API.html
+// 当前 ISE 文档未列出 AMR 支持；Android 正式评分需经真机录音和接口确认。
+// 参考: https://www.xfyun.cn/doc/Ise/IseAPI.html
 //
 // 编码同步 (Encoding Sync)：
-//   Android AMR_NB → 讯飞 encoding='amr', sample_rate=8000
+//   Android AMR_NB → 8kHz；IAT 可尝试 AMR 内容识别，ISE 拒绝时不生成发音分
 //   iOS LINEARPCM  → 讯飞 encoding='raw',  sample_rate=16000
 
 export const AUDIO_ENCODING_ANDROID = 'amr-nb';  // AV 编码器参数
-export const AUDIO_ISE_ENCODING_ANDROID = 'amr';  // 讯飞 API 兼容名称
-// ★ 与 RECORDING_OPTIONS.android.sampleRate 保持一致（16000Hz）
-// 更高的采样率提供更丰富的音频细节，有助于 ASR/ISE 引擎识别
-export const AUDIO_SAMPLE_RATE_ANDROID = 16000;
-export const AUDIO_FORMAT_ANDROID = 'audio/L16;rate=16000';
+export const AUDIO_ISE_ENCODING_ANDROID = 'amr';  // 仅表示录音编码，不能推断 ISE 必然支持
+// AMR-NB 真实采样率固定为 8kHz，不能把请求值 16kHz 作为有效格式声明。
+export const AUDIO_SAMPLE_RATE_ANDROID = 8000; // AMR-NB 编码器实际采样率
+export const AUDIO_FORMAT_ANDROID = 'audio/AMR;rate=8000';
 
 export const AUDIO_ENCODING_IOS = 'raw';
 export const AUDIO_ISE_ENCODING_IOS = 'raw';
@@ -327,8 +326,7 @@ export const AUDIO_FORMAT_IOS = 'audio/L16;rate=16000';
 const RECORDING_OPTIONS: Audio.RecordingOptions = {
   android: {
     extension: '.3gp',
-    // ★ 从 8000 Hz 提升到 16000 Hz，给 ISE 引擎提供更多音频数据
-    // 更高的采样率意味着更丰富的音频细节，有助于 ISE 识别微弱声音
+    // AMR-NB 编码器实际工作在 8kHz；这里的请求值不提高编码后带宽。
     sampleRate: 16000,
     numberOfChannels: 1,
     outputFormat: Audio.AndroidOutputFormat.THREE_GPP,
@@ -543,9 +541,9 @@ export async function startRecording(): Promise<void> {
     throw new Error(`录音启动失败: ${startErr?.message || '未知错误'}`);
   }
 
-  // 6. 自动停止安全阀：20秒后强制结束（从15秒延长，给用户更多思考和喘气时间）
+  // 6. 自动停止安全阀：15 秒
   _autoStopTimer = setTimeout(async () => {
-    console.warn('[recordingService] ⏰ 录音超过 20 秒，自动停止安全阀触发');
+    console.warn('[recordingService] ⏰ 录音超过 15 秒，自动停止安全阀触发');
     if (_onAutoStopCallback) {
       _onAutoStopCallback();
     } else {
@@ -668,20 +666,26 @@ export async function stopRecording(): Promise<string | null> {
   }
 }
 
-export async function stopRecordingWithVolume(): Promise<{
+export function minRecordingDurationMs(stage: 'word' | 'sentence'): number {
+  return stage === 'word' ? 250 : 500;
+}
+
+export async function stopRecordingWithVolume(stage: 'word' | 'sentence' = 'word'): Promise<{
   uri: string | null;
   maxVolume: number;
   tooShort: boolean;
+  meteringAvailable: boolean;
 }> {
   const duration = Date.now() - _startTimestamp;
   let volume = _maxVolume;
 
-  if (duration < MIN_RECORDING_DURATION_MS) {
+  const minDuration = minRecordingDurationMs(stage);
+  if (duration < minDuration) {
     console.warn(
-      `[recordingService] ⚠️ 录音太短 (${duration}ms < ${MIN_RECORDING_DURATION_MS}ms)，静默清理`
+      `[recordingService] ⚠️ 录音太短 (${duration}ms < ${minDuration}ms)，静默清理`
     );
     await safeStopAndUnload();
-    return { uri: null, maxVolume: volume, tooShort: true };
+    return { uri: null, maxVolume: volume, tooShort: true, meteringAvailable: volume > -159 };
   }
 
   const uri = await stopRecording();
@@ -702,18 +706,8 @@ export async function stopRecordingWithVolume(): Promise<{
   // 因为某些 Android 设备上 expo-av metering 可能完全不准确，
   // 用户明明说话了但 dBFS 值始终为 -160（未触发）
   // 而文件确实录到了声音
-  if (volume <= -159 && fileSize > 0) {
-    console.warn(`[recordingService] ⚠️ metering 未触发但文件有效 (${fileSize} bytes)，放行并设置默认音量`);
-    volume = -20;
-  }
-
-  // 即使 metering 很低但文件有一定大小，也降低阈值判断
-  // ★ 进一步降低文件大小门槛：从 1024 降到 512 bytes
-  // AMR 编码下 512 bytes ≈ 320ms 音频，足够包含一个单词的发音
-  if (volume < VOLUME_THRESHOLD_DB && volume > -159 && fileSize > 512) {
-    console.warn(`[recordingService] ⚠️ metering=${volume.toFixed(1)}dBFS 低于阈值但文件有效 (${fileSize} bytes)，提升音量值`);
-    volume = Math.max(volume, -40);
-  }
+  const meteringAvailable = Number.isFinite(volume) && volume > -159;
+  if (!meteringAvailable) console.warn('[recordingService] ⚠️ metering 不可用，交由评测服务判断音频');
 
   // ★ 诊断：检查文件有效性（3GP 文件最小约 400 bytes，AMR 数据至少几十 bytes）
   if (fileExists && fileSize > 0 && fileSize < 200) {
@@ -725,5 +719,5 @@ export async function stopRecordingWithVolume(): Promise<{
     `文件: ${uri || '(null)'} | 存在: ${fileExists} | 大小: ${fileSize} bytes`
   );
 
-  return { uri, maxVolume: volume, tooShort: false };
+  return { uri, maxVolume: volume, tooShort: false, meteringAvailable };
 }

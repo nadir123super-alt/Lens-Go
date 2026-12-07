@@ -22,6 +22,7 @@ import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
 import { usePracticeContext } from '@/services/practiceContext';
 import {
   getAverageScore,
+  getScoredStageCount,
   getScoreFeedback,
   isAllPerfect
 } from '@/services/practiceService';
@@ -46,6 +47,8 @@ export default function EvaluationSummaryScreen() {
   // 直接从 Context 读取成绩，不依赖组件内临时内存
   const scores = lastScores;
   const avgScore = getAverageScore(scores);
+  const scoredStageCount = getScoredStageCount(scores);
+  const hasLegacyScores = scores.some(s => s.scoreVersion !== 2);
   const perfect = isAllPerfect(scores);
 
   const handleRestart = async () => {
@@ -117,8 +120,9 @@ export default function EvaluationSummaryScreen() {
           />
         </View>
         <Text style={styles.summaryTitle}>练习完成！</Text>
-        <Text style={styles.summaryScore}>{Math.round(avgScore)}<Text style={{fontSize:18}}> 分</Text></Text>
-        <Text style={styles.summaryFeedback}>整体表现 · {getScoreFeedback(avgScore).level}</Text>
+        <Text style={styles.summaryScore}>{scoredStageCount ? Math.round(avgScore) : '--'}<Text style={{fontSize:18}}> 分</Text></Text>
+        <Text style={styles.summaryFeedback}>{hasLegacyScores ? '旧版练习均分' : '正式发音均分'} · 已评测 {scoredStageCount} 项</Text>
+        <Text style={styles.summaryFeedback}>{scoredStageCount ? `整体表现 · ${getScoreFeedback(avgScore).level}` : '暂无正式发音成绩'}</Text>
         {perfect && (
           <Text style={styles.perfectBadge}>今日口语任务达成！</Text>
         )}
@@ -142,25 +146,25 @@ export default function EvaluationSummaryScreen() {
                 <Text style={styles.scoreStageLabel}>单词发音</Text>
                 <View style={styles.scoreValueRow}>
                   <View
-                    style={[styles.scoreDot, { backgroundColor: wFb.color }]}
+                    style={[styles.scoreDot, { backgroundColor: s.scoreVersion === 2 && s.wordStatus !== 'ise' ? '#9BA1A6' : wFb.color }]}
                   />
-                  <Text style={[styles.scoreStarsSmall, { color: wFb.color }]}>
-                    {Math.round(s.wordScore)} 分
+                  <Text style={[styles.scoreStarsSmall, { color: s.scoreVersion === 2 && s.wordStatus !== 'ise' ? '#9BA1A6' : wFb.color }]}>
+                    {s.scoreVersion === 2 && s.wordStatus !== 'ise' ? (s.wordStatus === 'iat' ? '仅内容识别' : '未尝试') : `${Math.round(s.wordScore)} 分`}
                   </Text>
-                  <Text style={styles.scoreLevelText}>{wFb.level}</Text>
+                  <Text style={styles.scoreLevelText}>{s.scoreVersion === 2 && s.wordStatus !== 'ise' ? '' : wFb.level}</Text>
                 </View>
               </View>
-              {s.sentenceScore > 0 && (
+              {(s.scoreVersion === 2 || s.sentenceScore > 0) && (
                 <View style={styles.scoreRow}>
                   <Text style={styles.scoreStageLabel}>例句发音</Text>
                   <View style={styles.scoreValueRow}>
                     <View
-                      style={[styles.scoreDot, { backgroundColor: sFb.color }]}
+                      style={[styles.scoreDot, { backgroundColor: s.scoreVersion === 2 && s.sentenceStatus !== 'ise' ? '#9BA1A6' : sFb.color }]}
                     />
-                    <Text style={[styles.scoreStarsSmall, { color: sFb.color }]}>
-                      {Math.round(s.sentenceScore)} 分
+                    <Text style={[styles.scoreStarsSmall, { color: s.scoreVersion === 2 && s.sentenceStatus !== 'ise' ? '#9BA1A6' : sFb.color }]}>
+                      {s.scoreVersion === 2 && s.sentenceStatus !== 'ise' ? (s.sentenceStatus === 'iat' ? '仅内容识别' : '未尝试') : `${Math.round(s.sentenceScore)} 分`}
                     </Text>
-                    <Text style={styles.scoreLevelText}>{sFb.level}</Text>
+                    <Text style={styles.scoreLevelText}>{s.scoreVersion === 2 && s.sentenceStatus !== 'ise' ? '' : sFb.level}</Text>
                   </View>
                 </View>
               )}

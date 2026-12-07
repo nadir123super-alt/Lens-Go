@@ -31,6 +31,9 @@ export interface XFBusinessParams {
   aue: XFAue;
   /** 是否开启多维度评分（准确度/流畅度/完整度等） */
   extra_ability: string;
+  /** 官方英文百分制推荐：完整结果 + 统一分制 */
+  rst: 'entirety';
+  ise_unite: '1';
   /** 待评测文本的 Base64（UTF-8 + BOM） */
   text: string;
 }
@@ -50,6 +53,8 @@ export const XF_PARAMS_DEFAULTS: Omit<XFBusinessParams, 'text'> = {
   category: 'read_sentence',
   aue: 'raw',
   extra_ability: 'multi_dimension',
+  rst: 'entirety',
+  ise_unite: '1',
 };
 
 // ========== 工具函数 ==========

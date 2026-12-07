@@ -253,7 +253,7 @@ export default function HomeScreen() {
 
         {/* ===== 统计卡片 ===== */}
         <View style={s.statsRow}>
-          <StatCard value={String(vocabCount)} label="词汇量" icon="book" color={ANCHOR_COLOR} />
+          <StatCard value={String(vocabCount)} label="跟读高分词" icon="book" color={ANCHOR_COLOR} />
           <StatCard value={String(studyDays)} label="学习天数" icon="calendar" color="#4A90D9" />
           <StatCard value={String(badgeCount)} label="用品" icon="package" color="#FFD93D" />
         </View>

@@ -212,6 +212,9 @@ export class XFiseClient {
             ent: businessParams.ent,
             category: businessParams.category,
             aue: businessParams.aue,
+            rst: businessParams.rst,
+            ise_unite: businessParams.ise_unite,
+            extra_ability: businessParams.extra_ability,
             text: businessParams.text,
             tte: 'utf-8',
             auf: cfg.format,
@@ -298,7 +301,7 @@ export class XFiseClient {
 
           try {
             ws.send(JSON.stringify(audioFrame));
-            console.log(`[XFiseClient] 📤 发送音频帧 #${chunkIndex + 1}/${audioChunks.length} (aus=${aus}, data=${chunk.data.substring(0, 40)}...)`);
+            console.log(`[XFiseClient] 📤 发送音频帧 #${chunkIndex + 1}/${audioChunks.length} (aus=${aus}, bytes=${chunk.data.length})`);
           } catch (err: any) {
             this.cleanup(reject, new XFiseError(`音频帧 #${chunkIndex + 1} 发送失败: ${err.message}`));
             return;
@@ -336,7 +339,6 @@ export class XFiseClient {
 
             // 详细打印错误信息，方便排查
             console.error(`[XFiseClient] ❌ 服务器返回错误: code=${errCode}, message="${errMsg}"`);
-            console.error(`[XFiseClient] ❌ 完整错误帧:`, JSON.stringify(result).substring(0, 800));
 
             this.cleanup(reject, new XFiseError(
               `${errMsg} (code: ${errCode})`,
@@ -362,7 +364,7 @@ export class XFiseClient {
 
             // Base64 解码 → 原始 XML 字符串
             const xmlString = base64Decode(combinedBase64);
-            console.log(`[XFiseClient] 📄 解码后 XML (前 500 字符):`, xmlString.substring(0, 500));
+            console.log(`[XFiseClient] 📄 已解码 XML (${xmlString.length} 字符)`);
 
             // 从 XML 中提取分数
             const iseResult = this.parseResultFromXml(xmlString, result);
@@ -401,12 +403,7 @@ export class XFiseClient {
     xmlString: string,
     rawResult: Record<string, any>,
   ): XFIseResult {
-    // 开发环境诊断：打印原始 XML + 解析后的 JSON
-    if (__DEV__) {
-      console.log('[XFiseClient] 🔍 ===== 原始 XML (调试) =====');
-      console.log(xmlString);
-      console.log('[XFiseClient] 🔍 ===== 原始 XML 结束 =====');
-    }
+    // 评测 XML 可能包含用户录音对应的文本，不写入设备日志。
 
     let parsed: ParsedIseResult;
     try {
@@ -421,6 +418,7 @@ export class XFiseClient {
         detectedLanguage: 'unknown',
         scoreNormalized: false,
         rawParsed: {},
+        validScore: false,
         error: `parseResultFromXml 异常: ${err?.message ?? String(err)}`,
       };
     }
@@ -435,14 +433,7 @@ export class XFiseClient {
         scoreNormalized: parsed.scoreNormalized,
         error: parsed.error,
         wordCount: parsed.words.length,
-        words: parsed.words.map(w => ({
-          text: w.text,
-          score: w.score,
-          errorType: w.errorType,
-          errorLabel: w.errorLabel,
-          syllCount: w.sylls?.length ?? 0,
-          phoneCount: w.phones?.length ?? 0,
-        })),
+        errorWordCount: parsed.words.filter(w => w.errorType !== 'normal').length,
       }, null, 2));
       console.log('[XFiseClient] 🔍 ===== 解析后 JSON 结束 =====');
     }

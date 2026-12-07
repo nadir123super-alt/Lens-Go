@@ -5,10 +5,8 @@
  *   Stage 'word'    → 练习单词本身
  *   Stage 'sentence' → 练习唯一例句
  *
- * 评分策略（真实反馈型）：
- *   - 单词：基于 Levenshtein Distance 计算字符串相似度，从 0 起算
- *   - 例句：基于单词匹配率计算，准确率 60% 对应 60 分
- *   - 完全无法识别：保持低分，不强制重试
+ * 评分策略：ISE 百分制总分用于正式发音成绩；IAT 只用于内容反馈。
+ * 静音、解析失败和网络错误不生成发音成绩。
  *
  * 数据库同步：
  *   - wordScore  → masteryScore（单词掌握度）
@@ -21,6 +19,7 @@
  */
 import { evaluateWithISE } from './iflytekService';
 import { sanitizeSentence } from './textCleaner';
+import { describeSpeechContent } from './speechContentAlignment';
 import { getVocabulary, updateMastery, updateSentenceMastery, VocabEntry } from './vocabularyService';
 
 export interface CardScore {
@@ -28,6 +27,10 @@ export interface CardScore {
   word: string;
   wordScore: number;      // 单词阶段得分（真实反馈型）
   sentenceScore: number;  // 例句阶段得分（真实反馈型）
+  /** v2 只记录可信 ISE 发音成绩。旧记录无标记，按旧口径展示。 */
+  scoreVersion?: 2;
+  wordStatus?: 'ise' | 'iat' | 'unattempted';
+  sentenceStatus?: 'ise' | 'iat' | 'unattempted';
 }
 
 export interface PracticeSession {
@@ -144,221 +147,17 @@ export function getCurrentSentence(session: PracticeSession): string {
   return '';
 }
 
-// ====== 真实评分算法 ======
-
-/**
- * Levenshtein Distance（编辑距离）算法
- * 计算两个字符串之间的最小编辑操作次数
- */
-function levenshteinDistance(a: string, b: string): number {
-  const matrix: number[][] = [];
-
-  // 初始化矩阵
-  for (let i = 0; i <= b.length; i++) {
-    matrix[i] = [i];
-  }
-  for (let j = 0; j <= a.length; j++) {
-    matrix[0][j] = j;
-  }
-
-  // 填充矩阵
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      const cost = a[j - 1] === b[i - 1] ? 0 : 1;
-      matrix[i][j] = Math.min(
-        matrix[i - 1][j] + 1,     // 删除
-        matrix[i][j - 1] + 1,     // 插入
-        matrix[i - 1][j - 1] + cost // 替换
-      );
-    }
-  }
-
-  return matrix[b.length][a.length];
+// ISE 总分是唯一的正式发音分。独立 IAT 文本仅用于内容反馈。
+// 以下兼容导出保留旧调用签名，但不再混合文本相似度与发音成绩。
+export function calculateRealWordScore(_transcribedText: string, _targetText: string, rawScore: number): number {
+  return Math.round(Math.max(0, Math.min(100, rawScore)));
 }
 
-/**
- * 计算字符串相似度（基于 Levenshtein Distance）
- * @returns 0-100 的相似度分数
- */
-function calculateStringSimilarity(a: string, b: string): number {
-  if (!a || !b) return 0;
-  
-  // 预处理：转小写、移除首尾空格、移除标点
-  const cleanA = a.toLowerCase().trim().replace(/[^\w\s]/g, '');
-  const cleanB = b.toLowerCase().trim().replace(/[^\w\s]/g, '');
-  
-  if (!cleanA || !cleanB) return 0;
-  
-  const maxLen = Math.max(cleanA.length, cleanB.length);
-  const distance = levenshteinDistance(cleanA, cleanB);
-  
-  // 计算相似度分数
-  const similarity = ((maxLen - distance) / maxLen) * 100;
-  
-  return Math.round(similarity);
+export function calculateRealSentenceScore(_transcribedText: string, _targetText: string, rawScore: number): number {
+  return Math.round(Math.max(0, Math.min(100, rawScore)));
 }
 
-/**
- * 真实反馈型单词评分
- * 
- * 基于 Levenshtein Distance 计算识别结果与目标单词的相似度
- * 从 0 分起算，真实反映发音质量
- * 
- * @param transcribedText AI 识别出的文本
- * @param targetText 目标单词
- * @param rawScore ISE 原始分数（作为参考）
- * @returns 0-100 得分
- */
-export function calculateRealWordScore(
-  transcribedText: string,
-  targetText: string,
-  rawScore: number
-): number {
-  if (!transcribedText || !targetText) return 0;
-  
-  // 使用字符串相似度作为主要评分依据
-  const similarity = calculateStringSimilarity(transcribedText, targetText);
-  
-  // ★ 乱读检测：如果相似度低于 40%，说明用户读的单词与目标单词差异很大
-  // 例如目标词是 "toothpaste"，用户读 "Apple" 或随便说了别的词，直接给 0 分
-  if (similarity < 40) {
-    console.log(
-      `[practiceService] 🚫 单词乱读检测: similarity=${similarity}%, ` +
-      `transcribed="${transcribedText}", target="${targetText}", 返回 0 分`
-    );
-    return 0;
-  }
-  
-  // 将 ISE 原始分数与字符串相似度结合
-  // ISE 分数反映发音准确度，字符串相似度反映单词识别正确性
-  // ★ 相似度权重 0.85，ISE 原始分 0.15（ISE 对"读对了但口音重"的情况更宽容）
-  let finalScore = similarity * 0.85 + rawScore * 0.15;
-
-  // ★ 评分曲线放宽（修复"正确读音低分"）：
-  // 旧版对 80-94 用指数 1.5、95+ 用指数 4.0 并附加 rawScore>=85 准入门槛，
-  // 导致"读得很标准"的用户也只能拿到 76-88 分，体验极差。
-  // 新版只做轻微压缩，保证：
-  //   - 识别完全正确（similarity=100）且 ISE 分不错 → 92-100
-  //   - 识别基本正确（similarity≈90）→ 85-92
-  //   - 识别有明显偏差（similarity≈70）→ 65-75
-  if (finalScore >= 85) {
-    // 85-100 区间：轻微压缩，保留高分可达性
-    // 85→85, 90→91, 95→97, 100→100
-    finalScore = 85 + Math.pow((finalScore - 85) / 15, 0.85) * 15;
-  } else if (finalScore >= 60) {
-    // 60-85 区间：几乎线性，不做惩罚性压缩
-    finalScore = 60 + Math.pow((finalScore - 60) / 25, 0.95) * 25;
-  }
-
-  finalScore = Math.round(finalScore);
-  console.log(
-    `[practiceService] 📊 单词评分: similarity=${similarity}%, rawScore=${rawScore}, final=${finalScore}`
-  );
-
-  return Math.min(100, Math.max(0, finalScore));
-}
-
-/**
- * 真实反馈型例句评分
- * 
- * 基于单词匹配率计算得分，准确率 60% 对应 60 分
- * 
- * @param transcribedText AI 识别出的文本
- * @param targetText 目标例句
- * @param rawScore ISE 原始分数（作为参考）
- * @param words ISE 返回的逐词详情（可选）
- * @returns 0-100 得分
- */
-export function calculateRealSentenceScore(
-  transcribedText: string,
-  targetText: string,
-  rawScore: number,
-  words?: Array<{ text: string; score: number }>
-): number {
-  if (!transcribedText || !targetText) return 0;
-  
-  // 提取目标单词列表
-  const targetWords = targetText
-    .toLowerCase()
-    .replace(/[^\w\s]/g, '')
-    .split(/\s+/)
-    .filter(w => w.length > 0);
-  
-  if (targetWords.length === 0) {
-    return Math.round(rawScore);
-  }
-  
-  // 使用逐词数据计算匹配率（如果有）
-  let matchRate: number;
-  let matchedCount = 0;
-  
-  if (words && words.length > 0) {
-    // 使用 ISE 返回的逐词数据
-    const recognizedWords = words.filter(w => w.score > 0).map(w => w.text.toLowerCase());
-    matchedCount = recognizedWords.filter(rw => targetWords.includes(rw)).length;
-    matchRate = matchedCount / targetWords.length;
-  } else {
-    // 回退到字符串匹配
-    const cleanTranscribed = transcribedText.toLowerCase().replace(/[^\w\s]/g, '');
-    const transcribedWords = cleanTranscribed.split(/\s+/).filter(w => w.length > 0);
-    matchedCount = transcribedWords.filter(tw => targetWords.includes(tw)).length;
-    matchRate = matchedCount / targetWords.length;
-  }
-  
-  // ★ 乱读检测：如果整个句子没有一个单词匹配到目标单词，说明用户完全在乱读，直接给 0 分
-  if (matchedCount === 0) {
-    console.log(
-      `[practiceService] 🚫 例句乱读检测: matchedCount=0, ` +
-      `transcribed="${transcribedText.substring(0, 50)}", target="${targetText.substring(0, 50)}", 返回 0 分`
-    );
-    return 0;
-  }
-  
-  // 计算得分：基于匹配率的非线性映射
-  // ★ 放宽版（修复"读对了却低分"）：
-  //   0-30%   准确率：线性映射 0-30（乱读惩罚）
-  //   30-60%  准确率：30-65（有明显漏读/错读）
-  //   60-100% 准确率：65-100（基本读对 → 高分）
-  let finalScore: number;
-
-  if (matchRate < 0.30) {
-    finalScore = matchRate * 100;
-  } else if (matchRate < 0.60) {
-    // 30%→30, 60%→65
-    finalScore = 30 + ((matchRate - 0.30) / 0.30) * 35;
-  } else {
-    // 60%→65, 100%→100
-    finalScore = 65 + ((matchRate - 0.60) / 0.40) * 35;
-  }
-
-  // ★ 结合 ISE 原始分数作为微调（ISE 对"读对但口音重"更宽容）
-  finalScore = finalScore * 0.85 + rawScore * 0.15;
-
-  // ★ 轻微压缩，避免分数虚高但不再惩罚性压低
-  if (finalScore >= 85) {
-    finalScore = 85 + Math.pow((finalScore - 85) / 15, 0.85) * 15;
-  }
-
-  finalScore = Math.round(finalScore);
-
-  console.log(
-    `[practiceService] 📊 例句评分: matchRate=${(matchRate * 100).toFixed(0)}%, ` +
-    `matchedCount=${matchedCount}/${targetWords.length}, ` +
-    `raw=${rawScore}, final=${finalScore}`
-  );
-
-  return Math.min(100, Math.max(0, finalScore));
-}
-
-/**
- * 语音评测入口（真实反馈型评分）
- *
- * 调用 ISE API 获取识别结果，然后根据阶段应用真实评分：
- *   - word 阶段：calculateRealWordScore()
- *   - sentence 阶段：calculateRealSentenceScore()
- *
- * @returns { score: number; detail?: { rawScore: number; transcribedText: string; words?: Array<{ text: string; score: number }> } }
- */
+/** ISE 总分作为正式发音分；IAT 只比较独立听写的内容，不生成发音分。 */
 export async function evaluateSpeech(
   audioUri: string,
   targetText: string,
@@ -366,131 +165,59 @@ export async function evaluateSpeech(
 ): Promise<{
   score: number;
   isEmpty: boolean;
+  source: 'ise' | 'iat';
+  valid: boolean;
+  errorReason?: string;
+  contentFeedback?: string;
   detail?: {
     rawScore: number;
     transcribedText: string;
-    words?: Array<{ text: string; score: number }>;
+    words?: Array<{ text: string; score: number; errorType?: string }>;
   };
 }> {
   // 使用讯飞 ISE WebSocket API 进行语音评测（发音评分引擎）
-  const result = await evaluateWithISE(audioUri, targetText);
+  const result = await evaluateWithISE(audioUri, targetText, stage);
 
   const rawScore = result.score;
-  const transcribedText = (result.recognized || '').trim();
+  const transcribedText = result.source === 'iat' ? (result.recognized || '').trim() : '';
   const words = result.detail?.words?.map(w => ({
     text: w.text,
     score: w.score,
+    errorType: w.errorType,
   }));
 
   // 调试日志
-  console.log(`[practiceService] [Target]: ${result.target}`);
-  console.log(`[practiceService] [Recognized]: ${transcribedText || '(空/无声音)'}`);
   console.log(`[practiceService] [Raw Score]: ${rawScore}`);
   console.log(`[practiceService] [IsSilent]: ${result.isSilent}`);
-  if (words) {
-    console.log(`[practiceService] [Word Details]: ${JSON.stringify(words)}`);
+
+  if (result.source === 'iat' && !transcribedText && result.errorReason) {
+    throw new Error(`NO_RECOGNIZED_CONTENT: ${result.errorReason}`);
+  }
+  if (result.isSilent || (result.source === 'iat' && !transcribedText)) {
+    return { score: 0, isEmpty: true, source: result.source, valid: false,
+      errorReason: 'EMPTY_AUDIO', detail: { rawScore, transcribedText, words } };
   }
 
-  // ★★★ 空录音判定（修复"空录音也有分数"，同时避免误杀正常录音）★★★
-  //
-  // 判定为"没听到声音"（isEmpty）的条件必须同时满足：
-  //   1. 引擎没有明确给出有效分数（rawScore <= 0）
-  //   2. 且没有任何逐词打分数据（words 为空）
-  //   3. 且没有转写文本（transcribedText 为空）
-  //
-  // ⚠️ 历史坑：之前用 `isSilent || !transcribedText || !hasWords` 做硬拦截，
-  // 但 `recognized` 是由 `words.map(w => w.text).join(' ')` 推导出来的，
-  // 讯飞 ISE 在 read_word 等场景可能只返回 total_score 而不返回逐词节点，
-  // 于是 transcribedText 和 words 同时为空 → 正常录音被误判成"未检测到声音"。
-  //
-  // 现在改为：只要引擎给出了 > 0 的总分，就认为"确实听到了声音"，
-  // 转写文本缺失时用目标文本兜底，保证评分链路继续走下去。
-  const hasWords = !!words && words.length > 0;
-  const hasValidScore = rawScore > 0;
-  const hasTranscription = !!transcribedText;
-
-  if (result.isSilent || (!hasValidScore && !hasWords && !hasTranscription)) {
-    console.warn(
-      `[practiceService] 🔇 空录音拦截: isSilent=${result.isSilent}, ` +
-      `rawScore=${rawScore}, transcribed="${transcribedText}", words=${words?.length ?? 0} → 不产生分数`
-    );
-    return {
-      score: 0,
-      isEmpty: true,
-      detail: { rawScore, transcribedText, words },
-    };
-  }
-
-  // ★ 兜底：引擎给了分数但没有逐词/转写文本时，用目标文本作为转写文本，
-  // 让相似度计算走"完全匹配"分支，避免因缺少文本而算出 0 分。
-  const effectiveTranscribed = hasTranscription ? transcribedText : targetText;
-  if (!hasTranscription) {
-    console.log(
-      `[practiceService] ℹ️ 引擎未返回转写文本（rawScore=${rawScore}, words=${words?.length ?? 0}），` +
-      `使用目标文本兜底: "${targetText}"`
-    );
-  }
-
-  // 根据阶段应用真实评分（使用兜底后的转写文本）
-  let finalScore: number;
-  if (stage === 'sentence') {
-    finalScore = calculateRealSentenceScore(effectiveTranscribed, targetText, rawScore, words);
-  } else {
-    // 默认按单词评分（也兼容无 stage 参数的情况）
-    finalScore = calculateRealWordScore(effectiveTranscribed, targetText, rawScore);
-  }
-
-  console.log(`[practiceService] 🎯 真实评分结果: raw=${rawScore}, final=${finalScore}, stage=${stage || 'word'}`);
+  if (!result.valid) throw new Error(result.errorReason || 'ASSESSMENT_INVALID');
+  const contentFeedback = result.source === 'iat'
+    ? describeSpeechContent(targetText, transcribedText) : undefined;
 
   return {
-    score: finalScore,
+    score: result.source === 'ise' ? Math.round(rawScore) : 0,
     isEmpty: false,
+    source: result.source,
+    valid: result.source === 'ise',
+    errorReason: result.errorReason,
+    contentFeedback,
     detail: {
       rawScore,
-      transcribedText: effectiveTranscribed,
+      transcribedText,
       words,
     },
   };
 }
 
-/**
- * 静音检测（不调用 API 的快速预检，基于文件大小）
- * @param audioUri 录音文件 URI
- * @returns { isSilent: boolean; reason?: string }
- */
-export async function checkAudioSilence(audioUri: string): Promise<{
-  isSilent: boolean;
-  reason?: string;
-}> {
-  try {
-    const { getInfoAsync } = await import('expo-file-system/legacy');
-    const info = await getInfoAsync(audioUri);
-    if (!info.exists) {
-      return { isSilent: true, reason: '录音文件不存在' };
-    }
-    const size = info.size ?? 0;
-    if (size < 512) {
-      return { isSilent: true, reason: '没听到声音，请大声读出来' };
-    }
-    return { isSilent: false };
-  } catch {
-    return { isSilent: true, reason: '无法读取录音文件' };
-  }
-}
-
-/**
- * 强制补全逻辑 — 当 ISE/IAT 返回空结果时，自动重试一次
- *
- * 流程：
- *   1. 第一次识别结果为空 → 检查音频文件是否存在且有效
- *   2. 如果文件有效 → 自动重试第二次识别
- *   3. 如果第二次仍为空 → 返回 0 分（真实反馈）
- *
- * @param audioUri 录音文件 URI
- * @param targetText 目标文本
- * @param stage 当前阶段
- * @param maxRetries 最大重试次数（默认 1 次）
- */
+/** 仅对连接中断与超时重试同一段录音；静音、解析及拒绝不自动重试。 */
 export async function evaluateSpeechWithRetry(
   audioUri: string,
   targetText: string,
@@ -501,27 +228,21 @@ export async function evaluateSpeechWithRetry(
   detail?: {
     rawScore: number;
     transcribedText: string;
-    words?: Array<{ text: string; score: number }>;
+    words?: Array<{ text: string; score: number; errorType?: string }>;
   };
   retried: boolean;
   isEmpty: boolean;
+  source: 'ise' | 'iat';
+  valid: boolean;
+  errorReason?: string;
+  contentFeedback?: string;
 }> {
-  let lastResult: {
-    score: number;
-    isEmpty: boolean;
-    detail?: { rawScore: number; transcribedText: string; words?: Array<{ text: string; score: number }> };
-  } | null = null;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    console.log(`[practiceService] 🔄 评测尝试 ${attempt + 1}/${maxRetries + 1} (audioUri=${audioUri})`);
+  for (let attempt = 0; attempt <= Math.max(0, maxRetries); attempt++) {
+    console.log(`[practiceService] 🔄 评测尝试 ${attempt + 1}/${maxRetries + 1}`);
 
     try {
       const result = await evaluateSpeech(audioUri, targetText, stage);
-      lastResult = result;
-
-      // ★ 有效性判定完全交给 evaluateSpeech 的 isEmpty 标记：
-      // 只有"确实听到了声音且引擎给出了逐词打分"才算有效结果。
-      // 不再用 score > 0 作为有效条件（避免引擎异常分数被当成有效成绩）。
+      // 有效的 ISE 0 分同样是正式结果；静音才要求重录。
       if (!result.isEmpty) {
         console.log(`[practiceService] ✅ 第 ${attempt + 1} 次评测成功: score=${result.score}`);
         return {
@@ -531,17 +252,13 @@ export async function evaluateSpeechWithRetry(
         };
       }
 
-      // 结果为空但还有重试次数 → 等待 500ms 后重试
-      if (attempt < maxRetries) {
-        console.warn(`[practiceService] ⚠️ 第 ${attempt + 1} 次评测结果为空，等待 500ms 后重试...`);
-        await new Promise((r) => setTimeout(r, 500));
-      }
+      // 静音和录音无效需要重新录制；重复提交同一文件无意义。
+      return { ...result, retried: attempt > 0 };
     } catch (err: any) {
       console.error(`[practiceService] ❌ 第 ${attempt + 1} 次评测异常:`, err.message);
 
-      // 如果是 EMPTY_AUDIO 错误且还有重试次数，等待后重试
-      if (err.message === 'EMPTY_AUDIO' && attempt < maxRetries) {
-        console.warn(`[practiceService] ⚠️ EMPTY_AUDIO，等待 500ms 后重试...`);
+      // 只重试连接中断、超时等瞬时错误。解析、拒绝和空录音不重试。
+      if (/超时|timeout|连接失败|WebSocket 意外关闭|network/i.test(err.message || '') && attempt < maxRetries) {
         await new Promise((r) => setTimeout(r, 500));
         continue;
       }
@@ -551,14 +268,7 @@ export async function evaluateSpeechWithRetry(
     }
   }
 
-  // 所有重试都失败，返回空结果（不产生分数）
-  console.warn(`[practiceService] ⚠️ 所有 ${maxRetries + 1} 次评测均返回空结果`);
-  return {
-    score: 0,
-    detail: lastResult?.detail || { rawScore: 0, transcribedText: '' },
-    retried: true,
-    isEmpty: true,
-  };
+  throw new Error('ASSESSMENT_INVALID');
 }
 
 /**
@@ -578,6 +288,9 @@ export async function recordStageScore(
   updatedSession: PracticeSession;
   action: 'advance_to_sentence' | 'advance_to_next_card' | 'session_complete';
 }> {
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
+    throw new Error('INVALID_ISE_SCORE');
+  }
   const current = getCurrentWord(session);
   if (!current) {
     return { updatedSession: session, action: 'session_complete' };
@@ -593,13 +306,17 @@ export async function recordStageScore(
       word: current.word,
       wordScore: 0,
       sentenceScore: 0,
+      scoreVersion: 2,
+      wordStatus: 'unattempted',
+      sentenceStatus: 'unattempted',
     });
     idx = newScores.length - 1;
   }
 
   // 记录得分（无论分数多少，均正常通过，不强制重试）
   if (stage === 'word') {
-    newScores[idx] = { ...newScores[idx], wordScore: score };
+    if (newScores[idx].wordStatus === 'ise') return { updatedSession: session, action: 'advance_to_sentence' };
+    newScores[idx] = { ...newScores[idx], wordScore: score, wordStatus: 'ise', scoreVersion: 2 };
 
     // 写回数据库（单词掌握度）
     try {
@@ -613,7 +330,8 @@ export async function recordStageScore(
   }
 
   // stage === 'sentence'
-  newScores[idx] = { ...newScores[idx], sentenceScore: score };
+  if (newScores[idx].sentenceStatus === 'ise') return { updatedSession: session, action: session.completed ? 'session_complete' : 'advance_to_next_card' };
+  newScores[idx] = { ...newScores[idx], sentenceScore: score, sentenceStatus: 'ise', scoreVersion: 2 };
 
   // 写回数据库（例句掌握度）
   const sentenceText = getCurrentSentence(session);
@@ -633,6 +351,33 @@ export async function recordStageScore(
   return { updatedSession, action: 'advance_to_next_card' };
 }
 
+/** IAT 仅确认完成内容识别，不写发音分、掌握分或高分统计。 */
+export function recordContentOnlyStage(session: PracticeSession, stage: TaskStage): {
+  updatedSession: PracticeSession;
+  action: 'advance_to_sentence' | 'advance_to_next_card' | 'session_complete';
+} {
+  const current = getCurrentWord(session);
+  if (!current) return { updatedSession: session, action: 'session_complete' };
+  const scores = [...session.scores];
+  let index = scores.findIndex(s => s.id === current.id);
+  if (index < 0) {
+    scores.push({ id: current.id, word: current.word, wordScore: 0, sentenceScore: 0,
+      scoreVersion: 2, wordStatus: 'unattempted', sentenceStatus: 'unattempted' });
+    index = scores.length - 1;
+  }
+  if (stage === 'word') {
+    if (scores[index].wordStatus !== 'unattempted') return { updatedSession: session, action: 'advance_to_sentence' };
+    scores[index] = { ...scores[index], wordStatus: 'iat' };
+    return { updatedSession: { ...session, scores }, action: 'advance_to_sentence' };
+  }
+  if (scores[index].sentenceStatus !== 'unattempted') return { updatedSession: session, action: session.completed ? 'session_complete' : 'advance_to_next_card' };
+  scores[index] = { ...scores[index], sentenceStatus: 'iat' };
+  const currentIndex = session.currentIndex + 1;
+  const completed = currentIndex >= session.words.length;
+  return { updatedSession: { ...session, scores, currentIndex, completed },
+    action: completed ? 'session_complete' : 'advance_to_next_card' };
+}
+
 /**
  * 生成评测评语（中文多级反馈）
  *
@@ -648,8 +393,8 @@ export function getScoreFeedback(score: number): {
 } {
   if (score >= 92) {
     return {
-      level: '完美 🌟',
-      feedback: '发音非常标准，重音和语调都很出色！',
+      level: '出色 🌟',
+      feedback: '本次跟读评测得分很高，继续保持。',
       color: '#2ECC71',
       stars: 5,
     };
@@ -657,7 +402,7 @@ export function getScoreFeedback(score: number): {
   if (score >= 85) {
     return {
       level: '优秀 👍',
-      feedback: '发音很好，继续保持！',
+      feedback: '本次跟读评测表现不错，继续保持。',
       color: '#27AE60',
       stars: 4,
     };
@@ -665,7 +410,7 @@ export function getScoreFeedback(score: number): {
   if (score >= 75) {
     return {
       level: '良好 ✅',
-      feedback: '大部分发音准确，注意个别重音和语调',
+      feedback: '再跟着示范音读一遍，留意每个词。',
       color: '#3498DB',
       stars: 3,
     };
@@ -673,17 +418,31 @@ export function getScoreFeedback(score: number): {
   if (score >= 60) {
     return {
       level: '不错 💪',
-      feedback: '基本正确，注意发音细节和语调起伏',
+      feedback: '可以放慢速度，分段跟读。',
       color: '#F39C12',
       stars: 2,
     };
   }
   return {
     level: '再试一次 🔄',
-    feedback: '有些词没读清楚，放慢语速再读一遍吧',
+    feedback: '这次得分较低，可以听示范后重读。',
     color: '#E67E22',
     stars: 1,
   };
+}
+
+/** 仅使用 ISE 明确提供的逐词错误标签，不从总分猜测音素、重音或语调。 */
+export function getIseEvidenceFeedback(words?: Array<{ text: string; errorType?: string }>): string | null {
+  const word = words?.find(w => ['miss', 'replace', 'extra', 'backtrack'].includes(w.errorType || ''));
+  if (!word) return null;
+  const name = word.text ? `“${word.text}”` : '这个词';
+  switch (word.errorType) {
+    case 'miss': return `${name}可能漏读了，请听示范后补读。`;
+    case 'replace': return `${name}的读法与示范有差异，可以单独练习。`;
+    case 'extra': return `${name}附近可能有增读，按原句顺序再读一遍。`;
+    case 'backtrack': return `${name}附近有回读，试着连贯读完。`;
+    default: return null;
+  }
 }
 
 /**
@@ -695,26 +454,38 @@ export function getScoreStars(score: number): string {
 }
 
 /**
- * 检查是否全对（真实评分下，所有单词和例句 >= 85 视为完美）
+ * 整组“出色”：全部正式 ISE 阶段达到与单项最高星级一致的 92 分。
  */
-export function isAllPerfect(scores: CardScore[]): boolean {
-  if (scores.length === 0) return false;
-  return scores.every((s) => s.wordScore >= 85 && s.sentenceScore >= 85);
+export function isAllPerfect(scores: CardScore[], expectedCount = scores.length): boolean {
+  if (scores.length === 0 || scores.length !== expectedCount) return false;
+  return scores.every((s) => s.wordStatus === 'ise' && s.sentenceStatus === 'ise' && s.wordScore >= 92 && s.sentenceScore >= 92);
 }
 
 /**
  * 计算总平均分
  */
 export function getAverageScore(scores: CardScore[]): number {
-  if (scores.length === 0) return 0;
-  const all = scores.flatMap((s) => [s.wordScore, s.sentenceScore]);
-  return Math.round(all.reduce((a, b) => a + b, 0) / all.length);
+  const all = scores.flatMap(s => s.scoreVersion === 2
+    ? [s.wordStatus === 'ise' ? s.wordScore : null, s.sentenceStatus === 'ise' ? s.sentenceScore : null]
+    : [s.wordScore, s.sentenceScore]).filter((score): score is number => score !== null);
+  return all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0;
+}
+
+export function getScoredStageCount(scores: CardScore[]): number {
+  return scores.reduce((count, s) => count + (s.scoreVersion === 2
+    ? Number(s.wordStatus === 'ise') + Number(s.sentenceStatus === 'ise') : 2), 0);
+}
+
+/** 高分奖励只看整组所有正式 ISE 阶段的均分；未评、IAT 均不凑分。 */
+export function getPracticeRewardScore(scores: CardScore[]): number | null {
+  return scores.length > 0 && scores.every(s => s.scoreVersion === 2 && s.wordStatus === 'ise' && s.sentenceStatus === 'ise')
+    ? getAverageScore(scores) : null;
 }
 
 /**
  * fillSkippedScores — 为 session 中所有单词补全 CardScore 记录
  *
- * 跳过单词默认记录为 { wordScore: 0, sentenceScore: 0 }，确保：
+ * 跳过单词的数字字段仅用于旧调用兼容，状态明确标记为未尝试：
  *   - 成绩统计对象（Result Object）结构完整
  *   - evaluation-summary 页面不会因数据缺失而显示空状态
  *
@@ -729,12 +500,15 @@ export function fillSkippedScores(session: PracticeSession): CardScore[] {
     if (existing) {
       filled.push(existing);
     } else {
-      // 跳过的单词 → 默认 0 分
+      // 跳过的单词 → 未尝试；占位数字不参与新版均分和奖励
       filled.push({
         id: word.id,
         word: word.word,
         wordScore: 0,
         sentenceScore: 0,
+        scoreVersion: 2,
+        wordStatus: 'unattempted',
+        sentenceStatus: 'unattempted',
       });
     }
   }

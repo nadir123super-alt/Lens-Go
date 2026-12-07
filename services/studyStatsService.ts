@@ -77,9 +77,9 @@ export interface PracticeLog {
 // ─── 1. 词汇量统计 ────────────────────────────────────
 
 /**
- * 统计已掌握词汇量（score >= 80 的唯一单词数）
+ * 统计历史跟读高分词（包括旧版评分记录；不代表长期记忆掌握）
  * @param userId 用户 ID，不传则从当前登录会话获取
- * @returns 掌握词汇总数
+ * @returns 历史跟读分 >= 80 的单词数
  */
 export async function countMasteredWords(userId?: string, throwOnError = false): Promise<number> {
   try {
@@ -89,6 +89,7 @@ export async function countMasteredWords(userId?: string, throwOnError = false):
       .from('user_word_scores')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', uid)
+      .eq('source', 'practice')
       .gte('score', 80);
 
     if (error) {
@@ -99,7 +100,7 @@ export async function countMasteredWords(userId?: string, throwOnError = false):
 
     // count 可能为 null（表不存在时），安全处理
     const result = count ?? 0;
-    console.log(`📊 [studyStats] 已掌握词汇量: ${result}`);
+    console.log(`📊 [studyStats] 历史跟读高分词: ${result}`);
     return result;
   } catch (err: any) {
     console.warn('⚠️ [studyStats] countMasteredWords 异常:', err?.message || err);
@@ -109,7 +110,7 @@ export async function countMasteredWords(userId?: string, throwOnError = false):
 }
 
 /**
- * 获取所有已掌握单词列表（score >= 80）
+ * 获取历史跟读高分词列表（包括旧版记录）
  * @param userId 用户 ID，不传则从当前登录会话获取
  * @returns 单词列表
  */
@@ -120,6 +121,7 @@ export async function getMasteredWords(userId?: string): Promise<string[]> {
       .from('user_word_scores')
       .select('word')
       .eq('user_id', uid)
+      .eq('source', 'practice')
       .gte('score', 80);
 
     if (error) {
@@ -246,7 +248,7 @@ export async function saveWordScore(
     // 先查询该单词的现有分数
     const { data: existing, error: queryError } = await supabase
       .from('user_word_scores')
-      .select('score')
+      .select('score, source')
       .eq('user_id', uid)
       .eq('word', normalizedWord)
       .maybeSingle();
@@ -257,7 +259,9 @@ export async function saveWordScore(
     }
 
     // 保留最高分：如果已有记录且新分数不高于旧分数，跳过更新
-    if (existing && score <= existing.score) {
+    // 相机初始占位 0 分不能挡住后来有效的 0 分跟读记录。
+    // 仍保留历史最高分，不批量改写旧数据。
+    if (existing && score <= existing.score && !(source === 'practice' && existing.source === 'camera' && score === existing.score)) {
       console.log(`📊 [studyStats] 保留最高分: ${normalizedWord} = ${existing.score}（新分数 ${score} 未超越）`);
       return;
     }

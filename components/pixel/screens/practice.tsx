@@ -45,12 +45,15 @@ import {
   evaluateSpeechWithRetry,
   fetchNextPracticeSet,
   fillSkippedScores,
+  getPracticeRewardScore,
   getCurrentSentence,
   getCurrentWord,
   getScoreFeedback,
+  getIseEvidenceFeedback,
   getScoreStars,
   isAllPerfect,
   PracticeSession,
+  recordContentOnlyStage,
   recordStageScore,
   savePendingScores,
   skipCard,
@@ -256,6 +259,13 @@ export default function PracticeScreen() {
   // 网络错误重试
   const [lastAudioUri, setLastAudioUri] = useState<string | null>(null);
   const [lastTargetText, setLastTargetText] = useState<string | null>(null);
+  const [assessmentMessage, setAssessmentMessage] = useState('评测服务暂不可用，请稍后重试');
+  const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
+  const scoringInFlightRef = useRef(false);
+  const contentContinueRef = useRef(false);
+  const [contentOnlyReady, setContentOnlyReady] = useState(false);
+  const [assessmentRetryable, setAssessmentRetryable] = useState(true);
+  const [showFormalScore, setShowFormalScore] = useState(true);
 
   // --- 动画 ---
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -569,6 +579,13 @@ export default function PracticeScreen() {
     
     // 设置音量监听回调
     setVolumeMeteringCallback((volume) => {
+      if (!Number.isFinite(volume) || volume <= -159) {
+        // Android 上 metering 可能不可用；不把不可用读数当成低音量。
+        setNormalizedVolume(0);
+        setGainWarning(false);
+        volumeHistoryRef.current = [];
+        return;
+      }
       // ★ 改进的 dBFS 归一化：使用更宽的范围（-80 到 0），让微弱声音也能显示
       // dBFS 范围通常是 -160 到 0
       // 旧逻辑：取 -60 到 0 的范围
@@ -627,12 +644,17 @@ export default function PracticeScreen() {
   };
 
   const performScoring = async (uri: string, targetText: string, _keepPhase: Phase) => {
+    if (scoringInFlightRef.current) return;
+    scoringInFlightRef.current = true;
     setPhase('scoring');
     setScore(0);
+    setContentOnlyReady(false);
+    contentContinueRef.current = false;
+    setAssessmentRetryable(true);
 
     try {
       // ★ 使用带重试的评测函数：如果第一次结果为空，自动重试一次
-      const { score: resultScore, isEmpty, retried } = await evaluateSpeechWithRetry(
+      const { score: resultScore, isEmpty, retried, source, valid, contentFeedback, detail } = await evaluateSpeechWithRetry(
         uri, targetText, currentTask, 1
       );
 
@@ -662,6 +684,19 @@ export default function PracticeScreen() {
         console.log('[practice] ✅ 第二次重试成功');
       }
 
+      if (source === 'iat' || !valid) {
+        setAssessmentMessage(contentFeedback || '本次只有内容识别，没有正式发音成绩');
+        setContentOnlyReady(true);
+        setAssessmentRetryable(false);
+        setShowFormalScore(false);
+        setLastAudioUri(uri);
+        setLastTargetText(targetText);
+        setPhase('network_error');
+        return;
+      }
+      setAssessmentMessage('评测服务暂不可用，请稍后重试');
+      setEvidenceFeedback(getIseEvidenceFeedback(detail?.words));
+      setShowFormalScore(true);
       setScore(resultScore);
 
       const { updatedSession, action } = await recordStageScore(session!, currentTask, resultScore);
@@ -685,7 +720,7 @@ export default function PracticeScreen() {
 
       if (action === 'session_complete') {
         setPhase('result_complete');
-        if (isAllPerfect(updatedSession.scores)) {
+        if (isAllPerfect(updatedSession.scores, updatedSession.words.length)) {
           setTimeout(() => { animateBadge(); setShowBadge(true); }, 800);
         }
         return;
@@ -713,9 +748,14 @@ export default function PracticeScreen() {
         return;
       }
       console.error('[practice] ❌ 评测失败:', err.message);
+      const errorText = err?.message || '';
+      setAssessmentRetryable(/超时|timeout|连接失败|WebSocket 意外关闭|network/i.test(errorText));
+      setAssessmentMessage(/AUDIO_DATA_TOO_SMALL|AUDIO_DATA_INVALID|音频文件读取失败/i.test(errorText) ? '录音文件不完整，请重新录制' : /NO_RECOGNIZED_CONTENT/.test(errorText) ? '没有识别到有效内容，请重录或检查麦克风' : /ISE_PARSE_ERROR/.test(errorText) ? '评测结果无法解析，请重新录制' : /拒绝|REJECTED/.test(errorText) ? '评测服务未接受本次录音，请重新录制' : '评测服务暂不可用，请稍后重试');
       setPhase('network_error');
       setLastAudioUri(uri);
       setLastTargetText(targetText);
+    } finally {
+      scoringInFlightRef.current = false;
     }
   };
 
@@ -735,7 +775,7 @@ export default function PracticeScreen() {
     let tooShort: boolean = false;
     
     try {
-      ({ uri, maxVolume, tooShort } = await stopRecordingWithVolume());
+      ({ uri, maxVolume, tooShort } = await stopRecordingWithVolume(currentTask));
     } catch (error) {
       console.warn('[practice] ⚠️ 停止录音时出错:', error);
       // 如果停止录音失败，尝试强制停止
@@ -775,55 +815,13 @@ export default function PracticeScreen() {
     try {
       const { getInfoAsync } = await import('expo-file-system/legacy');
       const info: any = await getInfoAsync(uri);
-      console.log(`[practice] 📁 录音文件诊断: uri=${uri.substring(0, 60)}..., exists=${info.exists}, size=${info.size ?? 0}bytes, maxVolume=${maxVolume.toFixed(1)}dBFS, targetText="${targetText}"`);
+      console.log(`[practice] 📁 录音文件诊断: exists=${info.exists}, size=${info.size ?? 0}bytes, metering=${maxVolume > -159 ? `${maxVolume.toFixed(1)} dBFS` : "不可用"}`);
     } catch (e: any) {
-      console.log(`[practice] 📁 录音文件诊断: uri=${uri.substring(0, 60)}..., 无法获取文件信息: ${e?.message}`);
+      console.log(`[practice] 📁 录音文件诊断: 无法获取录音文件信息: ${e?.message}`);
     }
 
-    // ★ 关键修复：不再用 volume_low_toast 阻塞评分流程
-    // 因为某些设备上 expo-av metering 可能不准确，用户明明说话了但音量值很低
-    // 改为：如果音量低但文件存在且有数据，直接放行让评分引擎判断
-    // 如果文件不存在或太小，才显示音量低提示
-    if (maxVolume < VOLUME_THRESHOLD_DB) {
-      // 异步检查文件是否存在且有一定大小
-      let shouldSkipVolumeCheck = false;
-      try {
-        const { getInfoAsync } = await import('expo-file-system/legacy');
-        const info: any = await getInfoAsync(uri);
-        const fileSize = info.size ?? 0;
-        if (info.exists && fileSize > 1024) {
-          console.log(`[practice] ⚠️ 音量低 (${maxVolume.toFixed(1)}dBFS) 但文件有效 (${fileSize} bytes)，放行评分`);
-          shouldSkipVolumeCheck = true;
-        } else {
-          console.warn(`[practice] ⚠️ 音量低且文件无效 (size=${fileSize})，显示提示`);
-        }
-      } catch {
-        // 如果检查文件失败，仍然放行评分（宁放过，不误杀）
-        console.log(`[practice] ⚠️ 音量低 (${maxVolume.toFixed(1)}dBFS) 但无法检查文件，放行评分`);
-        shouldSkipVolumeCheck = true;
-      }
-
-      if (!shouldSkipVolumeCheck) {
-        setPhase('volume_low_toast');
-        setTimeout(() => {
-          setPhase('ready');
-          const w = getCurrentWord(session!);
-          if (w) {
-            if (currentTask === 'word') {
-              playWithHighlightHelper(w.word, true, setHighlightProgress, undefined, globalSpeak);
-            } else {
-              const s = getCurrentSentence(session!);
-              if (s) {
-                playWithHighlightHelper(s, false, setHighlightProgress, setCurrentWordCharProgress, globalSpeak);
-              }
-            }
-          }
-        }, 2500);
-        return;
-      }
-      // 文件有效，继续评分
-    }
-
+    // 低音量及不可用的 metering 不能证明静音；文件大小也不能证明有人声。
+    // 交给 ISE 评测，明确拒绝/无效时提示重录。
     await performScoring(uri, targetText, 'ready');
   };
 
@@ -835,9 +833,26 @@ export default function PracticeScreen() {
     await performScoring(lastAudioUri, lastTargetText, 'network_error');
   };
 
+  const handleContinueContentOnly = () => {
+    if (!session || !contentOnlyReady || contentContinueRef.current) return;
+    contentContinueRef.current = true;
+    const { updatedSession, action } = recordContentOnlyStage(session, currentTask);
+    setSession(updatedSession);
+    setContentOnlyReady(false);
+    if (currentTask === 'word') {
+      switchToSentence(updatedSession);
+    } else if (action === 'session_complete') {
+      setPhase('result_complete');
+    } else {
+      setCompletedSentence(getCurrentSentence(session));
+      setPhase('result_next');
+    }
+  };
+
   const handleReRecord = () => {
     setLastAudioUri(null);
     setLastTargetText(null);
+    setContentOnlyReady(false);
     setPhase('ready');
   };
 
@@ -849,9 +864,9 @@ export default function PracticeScreen() {
   const finalizeToSummary = () => {
     if (!session) return;
     const filledScores = fillSkippedScores(session);
-    if (!practiceRecorded.current && filledScores.some(card => Math.max(card.wordScore || 0, card.sentenceScore || 0) > 0)) {
+    if (!practiceRecorded.current && filledScores.some(card => card.wordStatus === 'ise' || card.sentenceStatus === 'ise' || card.wordStatus === 'iat' || card.sentenceStatus === 'iat')) {
       practiceRecorded.current = true;
-      const average = Math.round(filledScores.reduce((total, card) => total + Math.max(card.wordScore || 0, card.sentenceScore || 0), 0) / filledScores.length);
+      const average = getPracticeRewardScore(filledScores) ?? undefined;
       void recordCatActivity('practice', practiceEventId.current, { score: average }).catch(error => console.warn('[Practice] 小咪资产记录失败:', error));
     }
     savePendingScores(filledScores);
@@ -860,9 +875,9 @@ export default function PracticeScreen() {
     // 记录学习活动（异步，不阻塞 UI）
     (async () => {
       for (const card of filledScores) {
-        const bestScore = Math.max(card.wordScore || 0, card.sentenceScore || 0);
-        if (bestScore > 0) {
-          await recordLearningActivity(card.word, bestScore, 'practice');
+        const wordScore = card.wordStatus === 'ise' ? card.wordScore : null;
+        if (wordScore !== null) {
+          await recordLearningActivity(card.word, wordScore, 'practice');
         }
       }
     })();
@@ -913,7 +928,7 @@ export default function PracticeScreen() {
           <Animated.View style={[styles.badgeContainer, { transform: [{ scale: badgeScale }] }]}>
             <Feather name="award" size={40} />
             <Text style={styles.badgeTitle}>今日口语任务达成！</Text>
-            <Text style={styles.badgeSub}>所有单词和例句发音完美，继续保持！</Text>
+            <Text style={styles.badgeSub}>本组所有单词和例句评测均达到 92 分，继续保持！</Text>
             <TouchableOpacity style={styles.primaryBtn} onPress={handleCloseBadge}>
               <Text style={styles.primaryBtnText}>查看成绩</Text>
             </TouchableOpacity>
@@ -927,10 +942,10 @@ export default function PracticeScreen() {
 
   const isWordStage = currentTask === 'word';
 
-  const showScoreOverlay =
+  const showScoreOverlay = showFormalScore && (
     phase === 'sentence_transition_pause' ||
     phase === 'result_next' ||
-    phase === 'result_complete';
+    phase === 'result_complete');
 
   const isRecordingDisabled =
     phase === 'scoring' ||
@@ -956,9 +971,9 @@ export default function PracticeScreen() {
         : phase === 'sentence_transition_pause'
           ? ''
           : phase === 'network_error'
-              ? '网络不稳定'
+              ? '评测未完成'
               : phase === 'empty_audio_toast'
-                ? '声音较小，请重试'
+                ? '请重新录制'
                 : phase === 'volume_low_toast'
                   ? '未检测到有效声音'
                   : phase === 'too_short_toast'
@@ -1155,7 +1170,7 @@ export default function PracticeScreen() {
                 {getScoreStars(score)}
               </Text>
               <Text style={[styles.scoreLevel, { color: feedback.color }]}>{feedback.level}</Text>
-              <Text style={styles.scoreFeedback}>{feedback.feedback}</Text>
+              <Text style={styles.scoreFeedback}>{evidenceFeedback || feedback.feedback}</Text>
               {phase === 'sentence_transition_pause' && (
                 <Text style={styles.transitionHint}>即将练习例句...</Text>
               )}
@@ -1167,7 +1182,7 @@ export default function PracticeScreen() {
            <View style={styles.toastOverlay}>
              <View style={styles.toastBox}>
                <Feather name="volume-x" size={28} color="#FF9500" />
-               <Text style={styles.toastText}>未检测到声音，请再试一次</Text>
+               <Text style={styles.toastText}>未识别到语音，请重新录制</Text>
              </View>
            </View>
          )}
@@ -1249,13 +1264,18 @@ export default function PracticeScreen() {
         ) : phase === 'network_error' ? (
           <View style={styles.networkErrorSection}>
             <View style={styles.networkErrorContent}>
-              <Feather name="wifi-off" size={28} color="#FF9500" />
-              <Text style={styles.networkErrorTitle}>网络有点拥挤，请稍后再试</Text>
+              <Feather name={contentOnlyReady ? "message-circle" : "wifi-off"} size={28} color="#FF9500" />
+              <Text style={styles.networkErrorTitle}>{assessmentMessage}</Text>
             </View>
-            <TouchableOpacity style={styles.retryBtn} onPress={handleRetryScoring} activeOpacity={0.7}>
+            {contentOnlyReady && (
+              <TouchableOpacity style={styles.retryBtn} onPress={handleContinueContentOnly} activeOpacity={0.7}>
+                <Text style={styles.retryBtnText}>继续练习（仅内容反馈）</Text>
+              </TouchableOpacity>
+            )}
+            {assessmentRetryable && <TouchableOpacity style={styles.retryBtn} onPress={handleRetryScoring} activeOpacity={0.7}>
               <Feather name="refresh-cw" size={18} color="#fff" />
               <Text style={styles.retryBtnText}>重新评分</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
             <TouchableOpacity style={styles.reRecordBtn} onPress={handleReRecord} activeOpacity={0.7}>
               <Feather name="mic" size={18} color="#fff" />
               <Text style={styles.reRecordBtnText}>重新录制</Text>

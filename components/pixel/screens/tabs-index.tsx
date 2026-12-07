@@ -307,7 +307,7 @@ export default function HomeScreen() {
         <Cottage userId={userId} onCamera={() => router.push('/(tabs)/camera')} />
         {/* ===== 统计卡片 ===== */}
         <View style={s.statsRow}>
-          <StatCard value={String(vocabCount)} label="词汇量" icon="book" color={ANCHOR_COLOR} onPress={() => router.push('/(tabs)/vocabulary')} />
+          <StatCard value={String(vocabCount)} label="跟读高分词" icon="book" color={ANCHOR_COLOR} onPress={() => router.push('/(tabs)/vocabulary')} />
           <StatCard value={String(studyDays)} label="学习天数" icon="calendar" color="#4A90D9" onPress={() => setCheckinMode('calendar')} />
           <StatCard value={String(badgeCount)} label="用品" icon="package" color="#FFD93D" onPress={() => router.push('/(tabs)/achievements')} />
         </View>

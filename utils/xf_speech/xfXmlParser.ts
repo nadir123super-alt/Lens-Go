@@ -8,10 +8,10 @@
  *   - 自动识别中/英文评测（cn_vip / en_vip）
  *   - 中文：解析 syll 节点 → 声母/韵母/声调正确性
  *   - 英文：解析 phone 节点 → 标准音标 vs 用户发音
- *   - 分数归一化：任意分制 → 统一 0-100
+ *   - 分数归一化：按配置的 ISE 分制 → 统一 0-100
  *   - dp_message 错误标签：转换为可读字符串（含中文描述）
  *
- * 参考文档：https://www.xfyun.cn/doc/Ise/Ise-API.html
+ * 参考文档：https://www.xfyun.cn/doc/Ise/IseAPI.html
  */
 
 // ========== 类型定义 ==========
@@ -150,6 +150,8 @@ export interface ParsedIseResult {
   rawParsed: Record<string, any>;
   /** 解析错误信息（无错误时为 undefined） */
   error?: string;
+  /** XML 中是否明确提供了合法总分；0 分也可以有效 */
+  validScore: boolean;
 }
 
 // ========== 分数归一化 ==========
@@ -157,47 +159,28 @@ export interface ParsedIseResult {
 /**
  * 将讯飞返回的分数统一映射为 0-100 数值区间
  *
- * 检测规则：
- *   - 所有维度分 ≤ 10 且存在 > 0 的值 → 5 分制 → ×20 到百分制
- *   - 所有维度分 ≤ 10 且最大值 > 5 → 10 分制 → ×10 到百分制
- *   - 否则假定已是百分制，直接使用
+ * 业务请求显式要求百分制；低分不会按数值大小自动放大。
  *
  * @returns { normalized: ParsedDimensions, wasNormalized: boolean }
  */
+// 与 businessParams 的 rst=entirety / ise_unite=1 对应，按官方推荐请求百分制。
+// 不可按数值大小猜测：百分制下的 3 分仍应是 3 分。
+export const ISE_SCORE_MAX = 100;
+
 function normalizeScores(dimensions: ParsedDimensions): {
   normalized: ParsedDimensions;
   wasNormalized: boolean;
 } {
-  const scores = [
-    dimensions.total_score,
-    dimensions.accuracy_score,
-    dimensions.fluency_score,
-    dimensions.integrity_score,
-  ];
-  const maxScore = Math.max(...scores);
-  const allNonNegative = scores.every(s => s >= 0);
-
-  // 全部 ≤ 10 → 小分制，需要放大
-  if (allNonNegative && maxScore <= 10 && maxScore > 0) {
-    // 判断是 5 分制还是 10 分制
-    // 如果总分或维度分中有 > 5 的值，可能是 10 分制
-    const hasAbove5 = scores.some(s => s > 5 && s <= 10);
-    const multiplier = hasAbove5 ? 10 : 20;
-
-    console.log(`[XFXmlParser] 🔄 分数归一化: ${hasAbove5 ? '10分制' : '5分制'} → ×${multiplier} → 百分制, max=${maxScore}`);
-
-    return {
-      normalized: {
-        total_score: Math.round(dimensions.total_score * multiplier),
-        accuracy_score: Math.round(dimensions.accuracy_score * multiplier),
-        fluency_score: Math.round(dimensions.fluency_score * multiplier),
-        integrity_score: Math.round(dimensions.integrity_score * multiplier),
-      },
-      wasNormalized: true,
-    };
-  }
-
-  return { normalized: dimensions, wasNormalized: false };
+  const convert = (value: number) => Math.round(value * 100 / ISE_SCORE_MAX);
+  return {
+    normalized: {
+      total_score: convert(dimensions.total_score),
+      accuracy_score: convert(dimensions.accuracy_score),
+      fluency_score: convert(dimensions.fluency_score),
+      integrity_score: convert(dimensions.integrity_score),
+    },
+    wasNormalized: ISE_SCORE_MAX !== 100,
+  };
 }
 
 // ========== fast-xml-parser 选项 ==========
@@ -315,7 +298,6 @@ export class XFXmlParser {
     } catch (err: any) {
       const errorMsg = err?.message ?? String(err);
       console.error('[XFXmlParser] ❌ 解析异常（已捕获）:', errorMsg);
-      console.error('[XFXmlParser] ❌ 原始 XML (前 1000 字符):', xmlString?.substring(0, 1000));
       return XFXmlParser.emptyResult(`解析异常: ${errorMsg}`);
     }
   }
@@ -333,7 +315,6 @@ export class XFXmlParser {
     } catch (err: any) {
       const errorMsg = err?.message ?? String(err);
       console.error('[XFXmlParser] ❌ 解析异常（已捕获）:', errorMsg);
-      console.error('[XFXmlParser] ❌ 原始 XML (前 1000 字符):', xmlString?.substring(0, 1000));
       return XFXmlParser.emptyResult(`解析异常: ${errorMsg}`);
     }
   }
@@ -341,7 +322,9 @@ export class XFXmlParser {
   // ========== fast-xml-parser 路径 ==========
 
   private static parseWithFastXml(xmlString: string, parser: any): ParsedIseResult {
-    const { XMLParser } = parser;
+    const { XMLParser, XMLValidator } = parser;
+    const validation = XMLValidator?.validate(xmlString);
+    if (validation !== true) return XFXmlParser.emptyResult('ISE XML 结构不完整');
     const xmlParser = new XMLParser(XML_PARSER_OPTIONS);
 
     let parsedObj: Record<string, any>;
@@ -358,38 +341,52 @@ export class XFXmlParser {
     // 英语单词: xml_result → read_word → rec_paper → read_word → sentence → word
     // 英语句子: xml_result → read_sentence → rec_paper → read_sentence → sentence → word
     // 中文字词: xml_result → read_word → rec_paper → read_word → sentence → word
-    const xmlRoot = parsedObj?.xml_result ?? parsedObj;
+    const first = (value: any): any => Array.isArray(value) ? value[0] : value;
+    const field = (node: any, key: string): any => {
+      const value = first(node)?.[`@_${key}`] ?? first(node)?.[key];
+      return value && typeof value === 'object' && '#text' in value ? value['#text'] : value;
+    };
+    const xmlRoot = first(parsedObj?.xml_result ?? parsedObj);
 
     // 尝试 read_word 路径（单词题型）
-    const readWordRoot = xmlRoot?.read_word;
+    const readWordRoot = first(xmlRoot?.read_word);
     const innerReadWord =
-      readWordRoot?.rec_paper?.read_word
+      first(first(readWordRoot?.rec_paper)?.read_word)
       ?? readWordRoot;
 
     // 尝试 read_sentence 路径（句子+篇章题型）
-    const readSentRoot = xmlRoot?.read_sentence;
+    const readSentRoot = first(xmlRoot?.read_sentence);
+    const sentencePaper = first(readSentRoot?.rec_paper);
     const innerReadSentence =
-      readSentRoot?.rec_paper?.read_sentence
+      first(sentencePaper?.read_sentence)
+      ?? first(first(sentencePaper?.read_chapter)?.sentence)
+      ?? first(sentencePaper?.sentence)
       ?? readSentRoot;
 
     // 选择有数据的分支：优先 read_word（单词题型常见），其次 read_sentence
-    const innerNode = (innerReadWord?.word || innerReadWord?.sentence)
+    const innerNode = (innerReadWord && (field(innerReadWord, 'total_score') !== undefined || innerReadWord?.word || innerReadWord?.sentence))
       ? innerReadWord
       : innerReadSentence;
 
+    const rawTotal = field(innerNode, 'total_score');
+    const numericTotal = Number(rawTotal);
+    const validScore = rawTotal !== undefined && rawTotal !== '' && Number.isFinite(numericTotal)
+      && numericTotal >= 0 && numericTotal <= ISE_SCORE_MAX;
+
     // 提取原始维度分
     const rawDimensions: ParsedDimensions = {
-      total_score: XFXmlParser.parseFloatSafe(innerNode?.total_score),
-      accuracy_score: XFXmlParser.parseFloatSafe(innerNode?.accuracy_score),
-      fluency_score: XFXmlParser.parseFloatSafe(innerNode?.fluency_score),
-      integrity_score: XFXmlParser.parseFloatSafe(innerNode?.integrity_score),
+      total_score: validScore ? numericTotal : 0,
+      accuracy_score: XFXmlParser.parseFloatSafe(field(innerNode, 'accuracy_score')),
+      fluency_score: XFXmlParser.parseFloatSafe(field(innerNode, 'fluency_score')),
+      integrity_score: XFXmlParser.parseFloatSafe(field(innerNode, 'integrity_score')),
     };
 
     // 分数归一化
     const { normalized: dimensions, wasNormalized } = normalizeScores(rawDimensions);
 
     // 提取逐词详情 + 自动检测语言
-    const rawWords = innerNode?.word;
+    const sentences = (Array.isArray(innerNode?.sentence) ? innerNode.sentence : innerNode?.sentence ? [innerNode.sentence] : []);
+    const rawWords = innerNode?.word ?? sentences.flatMap((s: any) => Array.isArray(s.word) ? s.word : s.word ? [s.word] : []);
     const words: ParsedWord[] = XFXmlParser.extractWords(rawWords);
 
     // 自动检测评测语言
@@ -410,14 +407,28 @@ export class XFXmlParser {
       detectedLanguage,
       scoreNormalized: wasNormalized,
       rawParsed: parsedObj,
+      validScore,
+      ...(!validScore ? { error: 'ISE XML 缺少合法总分或分制不匹配' } : {}),
     };
   }
 
   // ========== 正则 fallback 路径 ==========
 
   private static parseWithRegex(xmlString: string): ParsedIseResult {
+    const isSentenceCategory = /<read_sentence\b/.test(xmlString);
+    const resultNode = xmlString.match(/<(read_word|read_sentence)\b[^>]*total_score\s*=\s*"[^"]*"[^>]*>/g)?.[0]
+      ?? (isSentenceCategory ? xmlString.match(/<sentence\b[^>]*total_score\s*=\s*"[^"]*"[^>]*>/g)?.[0] : undefined)
+      ?? '';
+    const rootStart = Math.max(xmlString.lastIndexOf('<read_word'), xmlString.lastIndexOf('<read_sentence'));
+    const firstWord = xmlString.indexOf('<word', rootStart);
+    const firstSentence = xmlString.indexOf('<sentence', rootStart);
+    const firstDetail = [firstWord, firstSentence].filter(pos => pos >= 0).sort((a,b) => a-b)[0] ?? xmlString.length;
+    const directScore = xmlString.indexOf('<total_score>', rootStart);
+    const hasDirectScore = rootStart >= 0 && directScore > rootStart && directScore < firstDetail;
     const extract = (tag: string): number => {
-      const match = xmlString.match(new RegExp(`<${tag}>(.+?)</${tag}>`));
+      const attr = XFXmlParser.extractAttr(resultNode, tag);
+      if (attr !== '') return XFXmlParser.parseFloatSafe(attr);
+      const match = (tag === 'total_score' && !hasDirectScore) ? null : xmlString.match(new RegExp(`<${tag}>(.+?)</${tag}>`));
       if (match) {
         const num = parseFloat(match[1]);
         return isNaN(num) ? 0 : num;
@@ -425,8 +436,11 @@ export class XFXmlParser {
       return 0;
     };
 
+    const rawScore = extract('total_score');
+    const scorePresent = XFXmlParser.extractAttr(resultNode, 'total_score') !== '' || hasDirectScore;
+    const validScore = scorePresent && Number.isFinite(rawScore) && rawScore >= 0 && rawScore <= ISE_SCORE_MAX;
     const rawDimensions: ParsedDimensions = {
-      total_score: extract('total_score'),
+      total_score: validScore ? rawScore : 0,
       accuracy_score: extract('accuracy_score'),
       fluency_score: extract('fluency_score'),
       integrity_score: extract('integrity_score'),
@@ -501,6 +515,8 @@ export class XFXmlParser {
       detectedLanguage,
       scoreNormalized: wasNormalized,
       rawParsed: {},
+      validScore,
+      ...(!validScore ? { error: 'ISE XML 缺少合法总分或分制不匹配' } : {}),
     };
   }
 
@@ -566,7 +582,7 @@ export class XFXmlParser {
 
       const word: ParsedWord = {
         text: String(text).trim(),
-        score,
+        score: XFXmlParser.normalizeWordScore(score, ISE_SCORE_MAX !== 100),
         errorType: errorLabel.type,
         dpMessage,
         errorLabel,
@@ -855,17 +871,7 @@ export class XFXmlParser {
 
   /** 将单词分数归一化到 0-100 */
   private static normalizeWordScore(score: number, wasNormalized: boolean): number {
-    if (!wasNormalized) return score;
-    // 如果维度分已归一化，单词分数也需要同步缩放
-    // 单词分通常和维度分同单位
-    if (score <= 10 && score > 0) {
-      // 判断分制：score ≤ 5 → 5分制, 5 < score ≤ 10 → 10分制
-      if (score > 5) {
-        return Math.round(score * 10);
-      }
-      return Math.round(score * 20);
-    }
-    return score;
+    return wasNormalized ? Math.round(score * 100 / ISE_SCORE_MAX) : score;
   }
 
   /** 从属性字符串中提取值：<word attr="value"/> */
@@ -903,6 +909,7 @@ export class XFXmlParser {
       detectedLanguage: 'unknown',
       scoreNormalized: false,
       rawParsed: {},
+      validScore: false,
       ...(error ? { error } : {}),
     };
   }
