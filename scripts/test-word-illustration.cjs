@@ -298,6 +298,7 @@ const ready = { status: 'ready', sprite };
       assert.equal(calls.filter(x => x.url.endsWith('/images/generations')).length, 1);
     }
     assert.equal((await providerScenario({ taskStatus: 'FAILED' })).result.status, 'unavailable');
+    assert.equal((await providerScenario({ pollStatus: 404 })).result.status,'unavailable','expired provider tasks are not polled forever');
   });
   await test('handler persists task, resumes it and never exposes its identifier', async () => {
     const task = { id: 'private-task-id', label: '瓶盖' };
@@ -428,6 +429,17 @@ const ready = { status: 'ready', sprite };
       assert.equal(readyDone.rows[0].done,true);
       assert.equal((await db.query("select count(*)::int n from word_illustration_requests where outcome='accepted' and cache_key=$1",[key])).rows[0].n,1);
       assert.equal((await claim(key,secondUser)).status,'ready');
+    });
+    await test('provider task remains resumable after the app is closed overnight',async()=>{
+      await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');
+      await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261207110000_word_illustration_task_recovery.sql'),'utf8'));
+      let lease=await claim();assert.equal(lease.status,'claimed');
+      await db.query('select complete_word_illustration($1,$2,$3)',[key,lease.token,JSON.stringify({status:'pending',retryAfterMs:1000,task:{id:'overnight-task',label:'瓶盖'}})]);
+      await db.exec("update word_illustration_jobs set task_created_at=now()-interval '16 minutes',retry_at=now()-interval '1 second'");
+      lease=await claim();assert.equal(lease.status,'claimed');assert.equal(lease.task.id,'overnight-task');
+      await db.exec("update word_illustration_jobs set task_created_at=now()-interval '49 hours',lease_token=null,lease_until=null,retry_at=now()-interval '1 second'");
+      assert.equal((await claim()).status,'unavailable');
+      assert.equal((await db.query('select provider_task_id from word_illustration_jobs where cache_key=$1',[key])).rows[0].provider_task_id,null);
     });
     await test('failed generation never becomes final cache, retries can succeed and reuse across users',async()=>{
       await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');

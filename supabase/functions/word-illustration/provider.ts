@@ -47,6 +47,7 @@ export function createImageProvider(options: ProviderOptions) {
           headers: { Authorization: `Bearer ${options.key}`, 'X-ModelScope-Task-Type': 'image_generation' },
           signal: AbortSignal.timeout(12_000),
         });
+        if (response.status === 404 || response.status === 410) return { status: 'unavailable', retryAfterMs: 600_000 };
         if (!response.ok) return { status: 'pending', task, retryAfterMs: 30_000 };
         result = await response.json();
       } catch { return { status: 'pending', task, retryAfterMs: 30_000 }; }
