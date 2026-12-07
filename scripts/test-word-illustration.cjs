@@ -148,6 +148,18 @@ const ready = { status: 'ready', sprite };
     assert.equal((await client.get(input)).status, 'skipped'); await client.get(input);
     assert.equal(calls, 2); assert.equal(pauses, 1);
   });
+  await test('corrected server classifications are not masked by old local skipped entries',async()=>{
+    const old={key:core.illustrationIdentity(input),expires:Date.now()+7*86400_000,result:{status:'skipped'}};
+    const disk={getItem:async()=>JSON.stringify([old]),setItem:async()=>{}};
+    let calls=0;
+    const client=createIllustrationClient({storage:disk,request:async()=>{calls++;return ready;}});
+    assert.equal((await client.get(input)).status,'ready');assert.equal(calls,1);
+    const saved=storage();
+    const skipped=createIllustrationClient({storage:saved,request:async()=>({status:'skipped'})});
+    assert.equal((await skipped.get(other)).status,'skipped');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(JSON.parse(saved.data()).length,0,'negative classifications are memory-only');
+  });
   await test('failure cooldown expires; absent service backs off across words', async () => {
     let now = 100000, calls = 0;
     const client = createIllustrationClient({ storage: storage(), now: () => now, request: async () => { calls++; throw new Error('offline'); } });
@@ -231,6 +243,20 @@ const ready = { status: 'ready', sprite };
   });
 
   const provider = createImageProvider({ key: 'test-key-not-real', classifierModel: 'test-text-model', imageModel: 'test-image-model' });
+  await test('classifier timeout gets one bounded retry before image submission',async()=>{
+    let classifications=0,submissions=0;
+    io.fetch=async(url)=>{
+      if(String(url).endsWith('/chat/completions')){
+        classifications++;
+        if(classifications===1)throw Object.assign(new Error('timed out'),{name:'TimeoutError'});
+        return Response.json({choices:[{message:{content:JSON.stringify({drawable:true,subject:'a flowerpot',label:'花盆'})}}]});
+      }
+      submissions++;
+      return Response.json({task_id:'retry-task'});
+    };
+    const result=await provider({word:'flowerpot',translation:'花盆'},'fixture-user');
+    assert.equal(result.status,'pending');assert.equal(classifications,2);assert.equal(submissions,1);
+  });
   async function providerScenario({ drawable = true, source = 'https://modelscope-aigc.oss-cn-hangzhou.aliyuncs.com/mock.png', format = 'png', fail = false, taskStatus = 'SUCCEED', pollStatus = 200 } = {}) {
     const calls = [];
     io.fetch = async (url, init) => {
@@ -382,6 +408,26 @@ const ready = { status: 'ready', sprite };
       assert.equal((await db.query('select count(*)::int n from word_illustrations')).rows[0].n,2);
       assert.equal((await db.query('select count(*)::int n from word_illustration_jobs')).rows[0].n,1);
       await assert.rejects(()=>db.query("insert into word_illustrations(cache_key,style_version,word,translation,status) values($1,$2,'cup','杯','pending')",['f'.repeat(64),core.ILLUSTRATION_STYLE]));
+    });
+    await test('transient provider failures release daily quota but retain hourly retry caps',async()=>{
+      await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');
+      let lease=await claim();assert.equal(lease.status,'claimed');
+      const failed=async()=>{
+        const done=await db.query('select complete_word_illustration($1,$2,$3) done',[key,lease.token,JSON.stringify({status:'unavailable',retryAfterMs:1000})]);
+        assert.equal(done.rows[0].done,true);
+        await db.exec("update word_illustration_jobs set retry_at=now()-interval '1 second'");
+      };
+      await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/20261207090000_word_illustration_failure_quota.sql'),'utf8'));
+      await failed();
+      assert.equal((await db.query("select outcome from word_illustration_requests where cache_key=$1",[key])).rows[0].outcome,'failed');
+      for(let n=0;n<2;n++){lease=await claim();assert.equal(lease.status,'claimed');await failed();}
+      assert.equal((await claim()).status,'unavailable','three failures in an hour stop hot-looping');
+      await db.exec("update word_illustration_requests set created_at=now()-interval '2 hours' where outcome='failed'");
+      lease=await claim();assert.equal(lease.status,'claimed','failed attempts no longer block the whole next day');
+      const readyDone=await db.query('select complete_word_illustration($1,$2,$3) done',[key,lease.token,JSON.stringify(ready)]);
+      assert.equal(readyDone.rows[0].done,true);
+      assert.equal((await db.query("select count(*)::int n from word_illustration_requests where outcome='accepted' and cache_key=$1",[key])).rows[0].n,1);
+      assert.equal((await claim(key,secondUser)).status,'ready');
     });
     await test('failed generation never becomes final cache, retries can succeed and reuse across users',async()=>{
       await db.exec('truncate word_illustration_requests,word_illustrations,word_illustration_jobs');

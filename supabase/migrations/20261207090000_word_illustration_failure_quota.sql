@@ -1,0 +1,123 @@
+-- Transient provider timeouts should not exhaust a user's daily image-generation quota.
+-- Accepted classification/image tasks retain the original rolling 24-hour limits.
+alter table public.word_illustration_requests add column if not exists outcome text not null default 'claimed'
+ check (outcome in ('claimed','accepted','failed'));
+
+-- Existing unavailable jobs without a provider task are the failed submissions
+-- that previously occupied the whole daily quota. Preserve the audit rows.
+update public.word_illustration_requests r set outcome='failed'
+from public.word_illustration_jobs j
+where r.cache_key=j.cache_key and j.status='unavailable' and j.provider_task_id is null;
+update public.word_illustration_requests r set outcome='accepted'
+where outcome='claimed' and (
+ exists(select 1 from public.word_illustrations f where f.cache_key=r.cache_key)
+ or exists(select 1 from public.word_illustration_jobs j where j.cache_key=r.cache_key and j.provider_task_id is not null)
+);
+
+create or replace function public.claim_word_illustration(
+  p_key text, p_style text, p_word text, p_translation text, p_user uuid
+) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  cached public.word_illustration_jobs%rowtype;
+  final_result public.word_illustrations%rowtype;
+  token uuid;
+  cutoff timestamptz := now() - interval '24 hours';
+begin
+  if p_key !~ '^[a-f0-9]{64}$' or p_style not in ('mint-object-48-v1', 'natural-object-48-v2') or p_user is null
+    or char_length(p_word) not between 1 and 100 or char_length(p_translation) not between 1 and 1200 then
+    raise exception 'invalid illustration input';
+  end if;
+
+  -- Serialize claims for a sense, including cache misses (which have no row to lock).
+  perform pg_advisory_xact_lock(hashtextextended('illustration-key:' || p_key, 0));
+  select * into final_result from public.word_illustrations where cache_key = p_key;
+  if found then
+    if final_result.status = 'ready' then return jsonb_build_object('status','ready','sprite',final_result.sprite); end if;
+    if final_result.status = 'skipped' then return jsonb_build_object('status','skipped'); end if;
+  end if;
+  select * into cached from public.word_illustration_jobs where cache_key = p_key;
+  if found then
+    if cached.status = 'pending' and cached.lease_until > now() then
+      return jsonb_build_object('status', 'pending', 'retryAfterMs', 3000);
+    end if;
+    if cached.provider_task_id is not null and cached.task_created_at < now() - interval '15 minutes' then
+      update public.word_illustration_jobs set status = 'unavailable', provider_task_id = null,
+        provider_label = null, task_created_at = null, lease_token = null, lease_until = null,
+        retry_at = now() + interval '10 minutes', updated_at = now() where cache_key = p_key;
+      return jsonb_build_object('status', 'unavailable', 'retryAfterMs', 600000);
+    end if;
+    if cached.retry_at > now() then
+      if cached.provider_task_id is not null then return jsonb_build_object('status', 'pending', 'retryAfterMs', 5000); end if;
+      return jsonb_build_object('status', 'unavailable', 'retryAfterMs', ceil(extract(epoch from (cached.retry_at - now())) * 1000));
+    end if;
+    if cached.provider_task_id is not null then
+      -- Resume the existing ModelScope task, including after the app is closed.
+      -- Checking its status consumes no new generation quota.
+      token := gen_random_uuid();
+      update public.word_illustration_jobs set lease_token = token, lease_until = now() + interval '2 minutes',
+        updated_at = now() where cache_key = p_key;
+      return jsonb_build_object('status', 'claimed', 'token', token,
+        'task', jsonb_build_object('id', cached.provider_task_id, 'label', cached.provider_label));
+    end if;
+  end if;
+
+  -- A single global lock makes the global limit exact across simultaneous users/words.
+  -- Cache hits above take no quota and never enter this short critical section.
+  perform pg_advisory_xact_lock(hashtextextended('illustration-quota', 0));
+  if (select count(*) from public.word_illustration_requests where user_id = p_user and outcome in ('claimed','accepted') and created_at > cutoff) >= 20
+    or (select count(*) from public.word_illustration_requests where outcome in ('claimed','accepted') and created_at > cutoff) >= 300
+    or (select count(*) from public.word_illustration_requests where cache_key = p_key and outcome in ('claimed','accepted') and created_at > cutoff) >= 3
+    or (select count(*) from public.word_illustration_requests where user_id = p_user and outcome = 'failed' and created_at > now() - interval '1 hour') >= 10
+    or (select count(*) from public.word_illustration_requests where outcome = 'failed' and created_at > now() - interval '1 hour') >= 60
+    or (select count(*) from public.word_illustration_requests where cache_key = p_key and outcome = 'failed' and created_at > now() - interval '1 hour') >= 3 then
+    return jsonb_build_object('status', 'unavailable', 'retryAfterMs', 3600000);
+  end if;
+  token := gen_random_uuid();
+  insert into public.word_illustration_jobs(cache_key, style_version, word, translation, status, lease_token, lease_until)
+  values(p_key, p_style, p_word, p_translation, 'pending', token, now() + interval '2 minutes')
+  on conflict (cache_key) do update set status = 'pending', sprite = null, lease_token = token,
+    lease_until = now() + interval '2 minutes', retry_at = null, updated_at = now();
+  insert into public.word_illustration_requests(user_id, cache_key) values(p_user, p_key);
+  -- Keep the small quota ledger bounded. It contains no raw words or images.
+  delete from public.word_illustration_requests where created_at < now() - interval '7 days';
+  return jsonb_build_object('status', 'claimed', 'token', token);
+end;
+$$;
+create or replace function public.complete_word_illustration(p_key text,p_token uuid,p_result jsonb)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare job public.word_illustration_jobs%rowtype; state text := p_result->>'status';
+begin
+ perform pg_advisory_xact_lock(hashtextextended('illustration-key:'||p_key,0));
+ select * into job from public.word_illustration_jobs where cache_key=p_key and lease_token=p_token and status='pending' for update;
+ if not found then return false; end if;
+ if state in ('ready','skipped') then
+  if state='ready' and not public.valid_word_illustration_sprite(p_result->'sprite') then
+   raise exception 'invalid sprite';
+  end if;
+  insert into public.word_illustrations(cache_key,style_version,word,translation,status,sprite)
+  values(job.cache_key,job.style_version,job.word,job.translation,state,case when state='ready' then p_result->'sprite' else null end)
+  on conflict(cache_key) do nothing;
+  delete from public.word_illustration_jobs where cache_key=p_key and lease_token=p_token;
+  update public.word_illustration_requests set outcome='accepted' where id=(
+   select id from public.word_illustration_requests where cache_key=p_key and outcome='claimed' order by id desc limit 1
+  );
+  return true;
+ end if;
+ if state not in ('pending','unavailable') or state is null then raise exception 'invalid completion'; end if;
+ if state='pending' and (p_result->'task'->>'id' is null or p_result->'task'->>'label' is null) then raise exception 'invalid task'; end if;
+ update public.word_illustration_jobs set status=state,lease_token=null,lease_until=null,
+  retry_at=now()+make_interval(secs=>greatest(1,least(coalesce((p_result->>'retryAfterMs')::numeric,60000)/1000,86400))::double precision),
+  provider_task_id=case when state='pending' then p_result->'task'->>'id' else null end,
+  provider_label=case when state='pending' then p_result->'task'->>'label' else null end,
+  task_created_at=case when state='pending' then coalesce(job.task_created_at,now()) else null end,
+  updated_at=now() where cache_key=p_key and lease_token=p_token;
+ update public.word_illustration_requests set outcome=
+  case when state='pending' or job.provider_task_id is not null then 'accepted' else 'failed' end
+  where id=(select id from public.word_illustration_requests where cache_key=p_key and outcome='claimed' order by id desc limit 1);
+ return true;
+end; $$;
+revoke all on function public.claim_word_illustration(text,text,text,text,uuid) from public,anon,authenticated;
+grant execute on function public.claim_word_illustration(text,text,text,text,uuid) to service_role;
+revoke all on function public.complete_word_illustration(text,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.complete_word_illustration(text,uuid,jsonb) to service_role;

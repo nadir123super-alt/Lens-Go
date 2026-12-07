@@ -46,7 +46,9 @@ export function createIllustrationClient(deps: Dependencies) {
           for (const entry of entries.slice(-MAX_ENTRIES)) {
             if (!entry || typeof entry.key !== 'string' || entry.key.length > 3000 || !Number.isFinite(entry.expires) || entry.expires <= now()) continue;
             const result = parseIllustrationResult(entry.result);
-            if (result && (result.status === 'ready' || result.status === 'skipped')) cache.set(entry.key, { key: entry.key, result, expires: entry.expires });
+            // Negative classifications can be corrected on the server. Keep
+            // finished art locally, but do not pin an old "skipped" result.
+            if (result?.status === 'ready') cache.set(entry.key, { key: entry.key, result, expires: entry.expires });
           }
         }
       } catch { /* Corrupt or unavailable local storage must not block the page. */ }
@@ -55,13 +57,13 @@ export function createIllustrationClient(deps: Dependencies) {
 
   function remember(key: string, result: IllustrationResult) {
     if (result.status === 'pending') return;
-    const ttl = result.status === 'ready' ? 30 * 86400_000 : result.status === 'skipped' ? 7 * 86400_000 : result.retryAfterMs;
+    const ttl = result.status === 'ready' ? 30 * 86400_000 : result.status === 'skipped' ? 3600_000 : result.retryAfterMs;
     cache.delete(key);
     cache.set(key, { key, result, expires: now() + ttl });
     for (const [id, entry] of cache) if (entry.expires <= now()) cache.delete(id);
     while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
     // Serialize writes so an older response cannot overwrite a newer disk snapshot.
-    persistQueue = persistQueue.catch(() => {}).then(() => deps.storage.setItem(STORAGE_KEY, JSON.stringify([...cache.values()].filter(entry => entry.result.status === 'ready' || entry.result.status === 'skipped')))).catch(() => {});
+    persistQueue = persistQueue.catch(() => {}).then(() => deps.storage.setItem(STORAGE_KEY, JSON.stringify([...cache.values()].filter(entry => entry.result.status === 'ready')))).catch(() => {});
   }
 
   async function load(input: IllustrationInput, key: string): Promise<IllustrationResult> {
