@@ -365,7 +365,7 @@ function extractPcmFromWav(bytes: Uint8Array): Uint8Array {
 }
 
 async function readAudioFile(fileUri: string): Promise<Uint8Array> {
-  const { encoding, extension } = getCurrentAudioEncoding();
+  const { encoding, extension } = getCurrentAudioEncoding(fileUri);
 
   const base64 = await FileSystem.readAsStringAsync(fileUri, {
     encoding: FileSystem.EncodingType.Base64,
@@ -389,6 +389,9 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
   if (originalSize === 0) {
     throw new Error('AUDIO_DATA_TOO_SMALL: 录音文件为空（0 bytes）');
   }
+  if (fileExt === '.pcm' && (originalSize % 2 !== 0 || originalSize > 16_000 * 2 * 20)) {
+    throw new Error('AUDIO_DATA_INVALID: PCM 文件字节数或时长异常');
+  }
 
   // 检测文件类型
   const magicBytes = bytes.slice(0, 4);
@@ -398,7 +401,9 @@ async function readAudioFile(fileUri: string): Promise<Uint8Array> {
   // 3GP/MP4 文件检测: ftyp box 位于偏移 4 处，字节 4-7 为 "ftyp"
   const hasFtyp = bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
   const isRiff = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
-  const isWave = isRiff && (bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45);
+  if (fileExt === '.pcm' && (hasFtyp || isRiff || (bytes[0] === 0x23 && bytes[1] === 0x21 && bytes[2] === 0x41 && bytes[3] === 0x4d))) {
+    throw new Error('AUDIO_DATA_INVALID: PCM 文件包含容器或 AMR 文件头');
+  }
 
   let audioPayload: Uint8Array = new Uint8Array(0);
 
@@ -580,7 +585,7 @@ export async function evaluateWithISE(
 }> {
   // ISE 官方格式列表没有 AMR。旧 Android 客户端只能录 3GP/AMR，
   // 因此直接做 IAT 内容识别，避免浪费一次必然不可信的正式评测请求。
-  if (getCurrentAudioEncoding().encoding === 'amr') {
+  if (getCurrentAudioEncoding(audioUri).encoding === 'amr') {
     const iatResult = await evaluateWithIflytek(audioUri, targetText);
     return {
       score: 0,
@@ -637,7 +642,7 @@ export async function evaluateWithISE(
   // API 文档要求：text = BOM(0xFEFF) + 试题文本
   // Java Demo: .add("text", '\uFEFF'+text)
   const textWithBOM = '\uFEFF' + formattedText;
-  const { encoding, sampleRate, format } = getCurrentAudioEncoding();
+  const { encoding, sampleRate, format } = getCurrentAudioEncoding(audioUri);
   const businessParams = getBusinessParams(textWithBOM, {
     ent: 'en_vip',
     category,
@@ -922,7 +927,7 @@ export function transcribeWithIflytek(
   onProgress?: (partialText: string) => void
 ): Promise<string> {
   // 动态获取当前平台的编码配置
-  const { encoding, sampleRate, format } = getCurrentAudioEncoding();
+  const { encoding, sampleRate, format } = getCurrentAudioEncoding(audioUri);
 
   return new Promise(async (resolve, reject) => {
     if (!IFLYTEK_APP_ID || !IFLYTEK_API_KEY || !IFLYTEK_API_SECRET) {

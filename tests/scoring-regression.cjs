@@ -154,6 +154,31 @@ async function main() {
   assert.equal(androidIseCalls, 0);
   syntheticAudio = box('ftyp', Buffer.alloc(128, 1));
   await assert.rejects(androidIflytek.evaluateWithISE('synthetic.3gp', 'hello', 'word'), /AUDIO_DATA_INVALID/);
+  let pcmPayload;
+  const pcmIflytek = load('services/iflytekService.ts', {
+    'expo-file-system/legacy': { EncodingType: { Base64: 'base64' }, readAsStringAsync: async () => syntheticAudio.toString('base64') },
+    './recordingService': { getCurrentAudioEncoding: uri => uri.endsWith('.pcm')
+      ? { extension: '.pcm', encoding: 'raw', format: 'audio/L16;rate=16000', sampleRate: 16000 }
+      : { extension: '.3gp', encoding: 'amr', format: 'audio/AMR;rate=8000', sampleRate: 8000 } },
+    './textCleaner': { cleanTextForSpeech: text => text },
+    '../utils/xf_speech/businessParams': { getBusinessParams },
+    '../utils/xf_speech/index': { generateXFUrl: () => 'wss://synthetic' },
+    '../utils/xf_speech/xfiseClient': { XFiseClient: class { async evaluate(params, chunks, audio) { pcmPayload = { params, chunks, audio }; return { totalScore: 82, validScore: true, words: [] }; } } },
+  }, { process: { env: { EXPO_PUBLIC_XF_APP_ID: 'synthetic', EXPO_PUBLIC_XF_API_KEY: 'synthetic', EXPO_PUBLIC_XF_API_SECRET: 'synthetic' } } });
+  syntheticAudio = Buffer.alloc(32000);
+  syntheticAudio.writeInt16LE(1000, 0);
+  const pcmScore = await pcmIflytek.evaluateWithISE('file:///cache/lensgo-practice-test.pcm', 'hello', 'word');
+  assert.equal(pcmScore.source, 'ise');
+  assert.equal(pcmScore.score, 82);
+  assert.equal(pcmPayload.params.aue, 'raw');
+  assert.equal(pcmPayload.audio.sampleRate, 16000);
+  assert.equal(pcmPayload.audio.format, 'audio/L16;rate=16000');
+  syntheticAudio = Buffer.alloc(32000);
+  await assert.rejects(pcmIflytek.evaluateWithISE('synthetic.pcm', 'hello', 'word'), /EMPTY_AUDIO/);
+  syntheticAudio = wav(Buffer.alloc(32000, 1));
+  await assert.rejects(pcmIflytek.evaluateWithISE('synthetic.pcm', 'hello', 'word'), /AUDIO_DATA_INVALID/);
+  syntheticAudio = Buffer.alloc(321, 1);
+  await assert.rejects(pcmIflytek.evaluateWithISE('synthetic.pcm', 'hello', 'word'), /AUDIO_DATA_INVALID/);
   syntheticAudio = wav(Buffer.alloc(2048, 1));
   providerResult = { totalScore: 0, validScore: false, error: 'ISE XML 缺少合法总分', words: [], dimensions: { total_score: 0 } };
   await assert.rejects(iflytek.evaluateWithISE('synthetic.wav', 'hello', 'word'), /ISE_PARSE_ERROR/);
@@ -191,9 +216,52 @@ async function main() {
       IOSOutputFormat: { LINEARPCM: 1 }, IOSAudioQuality: { MAX: 1 } }, InterruptionModeAndroid: {}, InterruptionModeIOS: {} },
     'expo-file-system/legacy': { getInfoAsync: async () => ({ exists: true, size: 2048 }) },
     'react-native': { NativeModules: {}, Platform: { OS: 'android' } },
+    './androidPcmRecorder': { getAndroidPcmRecorder: () => null },
   });
   assert.equal(recording.minRecordingDurationMs('word'), 250);
   assert.equal(recording.minRecordingDurationMs('sentence'), 500);
+  assert.equal(recording.getCurrentAudioEncoding('file:///cache/old.3gp').encoding, 'amr');
+
+  const pcmMock = {
+    startCount: 0, stopCalls: [], active: false,
+    async start() { this.startCount++; this.active = true; return 'file:///cache/lensgo-practice-test.pcm'; },
+    async stop(discard) {
+      this.stopCalls.push(discard); this.active = false;
+      return { uri: discard ? null : 'file:///cache/lensgo-practice-test.pcm', bytesWritten: 32000, sampleRate: 16000, channels: 1, bitsPerSample: 16 };
+    },
+    getStatus() { return { isRecording: this.active, meteringAvailable: true, meteringDbfs: -25, bytesWritten: 32000, error: null }; },
+  };
+  const pcmRecording = load('services/recordingService.ts', {
+    'expo-av': { Audio: { requestPermissionsAsync: async () => ({ status: 'granted' }), setAudioModeAsync: async () => {},
+      AndroidOutputFormat: { THREE_GPP: 1 }, AndroidAudioEncoder: { AMR_NB: 1 }, IOSOutputFormat: { LINEARPCM: 1 }, IOSAudioQuality: { MAX: 1 } },
+      InterruptionModeAndroid: {}, InterruptionModeIOS: {} },
+    'expo-file-system/legacy': { getInfoAsync: async () => ({ exists: true, size: 32000 }) },
+    'react-native': { NativeModules: {}, Platform: { OS: 'android' } },
+    './androidPcmRecorder': { getAndroidPcmRecorder: () => pcmMock },
+    './soundManager': { stopAll() {} },
+  }, { setInterval, clearInterval });
+  assert.equal(pcmRecording.getCurrentAudioEncoding('file:///cache/lensgo-practice-test.pcm').encoding, 'raw');
+  assert.equal(pcmRecording.getCurrentAudioEncoding('file:///cache/old.3gp').encoding, 'amr');
+  await pcmRecording.startRecording();
+  assert.equal(pcmMock.startCount, 1);
+  assert.equal((await pcmRecording.stopRecording()).endsWith('.pcm'), true);
+  assert.equal(pcmMock.stopCalls.at(-1), false);
+  await pcmRecording.startRecording();
+  await pcmRecording.forceStopRecording();
+  assert.equal(pcmMock.stopCalls.at(-1), true);
+  let releaseStart;
+  const originalPcmStart = pcmMock.start;
+  pcmMock.start = async function () {
+    await new Promise(resolve => { releaseStart = resolve; });
+    return originalPcmStart.call(this);
+  };
+  const pendingStart = pcmRecording.startRecording();
+  for (let i = 0; i < 50 && !releaseStart; i++) await new Promise(resolve => setTimeout(resolve, 1));
+  assert.equal(typeof releaseStart, 'function');
+  await pcmRecording.forceStopRecording();
+  releaseStart();
+  await assert.rejects(pendingStart, /RECORDER_CANCELLED/);
+  assert.equal(pcmMock.stopCalls.at(-1), true);
 
   let sequence = [], calls = 0, masteryWrites = 0;
   const service = load('services/practiceService.ts', {

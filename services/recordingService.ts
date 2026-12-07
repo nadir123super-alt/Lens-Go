@@ -18,6 +18,7 @@
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from 'expo-av';
 import { getInfoAsync } from 'expo-file-system/legacy';
 import { NativeModules, Platform } from 'react-native';
+import { getAndroidPcmRecorder } from './androidPcmRecorder';
 
 // 音量阈值（dBFS）：低于此值视为"未检测到有效声音"
 // 从 -55 进一步降低到 -65，让系统对极微弱声音也更敏感
@@ -147,10 +148,13 @@ export const LEAD_IN_SILENCE_MS = 100;
 
 // ====== 状态变量 ======
 let recorder: Audio.Recording | null = null;
+let nativePcmActive = false;
+let recordingGeneration = 0;
 let onMeteringCallback: ((value: number) => void) | null = null;
 
 let _maxVolume: number = -160;
 let _currentMetering: number = -160;
+let _meteringAvailable = false;
 let _startTimestamp: number = 0;
 let _meteringTimer: ReturnType<typeof setInterval> | null = null;
 let _autoStopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,6 +179,7 @@ export function getMaxVolume(): number {
 export function resetVolumeTracking(): void {
   _maxVolume = -160;
   _currentMetering = -160;
+  _meteringAvailable = false;
 }
 
 export function stopVolumeMetering(): void {
@@ -248,6 +253,11 @@ async function safeStopAndUnload(): Promise<void> {
     clearTimeout(_autoStopTimer);
     _autoStopTimer = null;
   }
+  if (nativePcmActive) {
+    nativePcmActive = false;
+    try { await getAndroidPcmRecorder()?.stop(true); }
+    catch (error) { console.warn('[recordingService] PCM 录音丢弃失败:', error); }
+  }
   await internalStopAndUnload();
 }
 
@@ -264,6 +274,8 @@ export async function prepareToRecord(preload: boolean = false): Promise<void> {
   // 先清理残余
   await safeStopAndUnload();
   resetVolumeTracking();
+  // 原生 PCM 不需要用 AMR 预录来预热麦克风。
+  if (getAndroidPcmRecorder()) return;
 
   // 重新设置音频模式
   try {
@@ -353,17 +365,19 @@ const RECORDING_OPTIONS: Audio.RecordingOptions = {
 /**
  * 获取当前平台的音频编码信息（用于 ISE API 通信）
  * 
- * 注意：encoding 返回的是 ISE API 兼容的名称（amr / raw），
- * 而非 expo-av 编码器名称（amr-nb）。因为 ISE API 的 encoding 
- * 字段要求 "amr" 而非 "amr-nb"。
+ * 新 Android APK 的 .pcm 使用 raw/16kHz；旧 APK 的 .3gp 仍走 AMR/IAT。
+ * audioUri 存在时以实际文件后缀选择，避免恢复录音时误报格式。
  */
-export function getCurrentAudioEncoding(): {
+export function getCurrentAudioEncoding(audioUri?: string): {
   encoding: string;
   sampleRate: number;
   format: string;
   extension: string;
 } {
   if (Platform.OS === 'android') {
+    if (audioUri?.toLowerCase().endsWith('.pcm') || (!audioUri && getAndroidPcmRecorder())) {
+      return { encoding: 'raw', sampleRate: 16000, format: 'audio/L16;rate=16000', extension: '.pcm' };
+    }
     return {
       encoding: AUDIO_ISE_ENCODING_ANDROID,  // "amr" — ISE API 兼容名称
       sampleRate: AUDIO_SAMPLE_RATE_ANDROID,
@@ -385,8 +399,9 @@ export function getCurrentAudioEncoding(): {
  * 开始录音
  */
 export async function startRecording(): Promise<void> {
+  const generation = ++recordingGeneration;
   // 0. 防御性清理
-  if (recorder) {
+  if (recorder || nativePcmActive) {
     console.log('[recordingService] 🔄 检测到旧录音实例，强制清理后再启动');
     await safeStopAndUnload();
     if (Platform.OS === 'android') {
@@ -424,6 +439,42 @@ export async function startRecording(): Promise<void> {
     console.log('[recordingService] ✅ Audio.setAudioModeAsync 已设置 [Speaker+NoDuck]');
   } catch (e: any) {
     console.warn('[recordingService] ⚠️ setAudioModeAsync 失败:', e?.message);
+  }
+
+  const pcm = getAndroidPcmRecorder();
+  if (pcm) {
+    if (generation !== recordingGeneration) throw new Error('RECORDER_CANCELLED');
+    try {
+      const { stopAll: stopAllSound } = await import('./soundManager');
+      stopAllSound();
+    } catch {}
+    await pcm.start();
+    if (generation !== recordingGeneration) {
+      await pcm.stop(true);
+      throw new Error('RECORDER_CANCELLED');
+    }
+    nativePcmActive = true;
+    _startTimestamp = Date.now();
+    _autoStopTimer = setTimeout(() => {
+      if (_onAutoStopCallback) _onAutoStopCallback();
+      else void stopRecordingWithVolume();
+    }, 15000);
+    _meteringTimer = setInterval(() => {
+      if (!nativePcmActive) return;
+      try {
+        const status = pcm.getStatus();
+        if (status.error) console.warn('[recordingService] PCM 采集异常:', status.error);
+        if (status.meteringAvailable && Number.isFinite(status.meteringDbfs)) {
+          const dbfs = status.meteringDbfs as number;
+          _meteringAvailable = true;
+          _currentMetering = dbfs;
+          if (dbfs > _maxVolume) _maxVolume = dbfs;
+          onMeteringCallback?.(dbfs);
+        }
+      } catch (error) { console.warn('[recordingService] PCM 音量读取失败:', error); }
+    }, 100);
+    console.log('[recordingService] Android PCM 16kHz 单声道录音已启动');
+    return;
   }
 
   // 3. 检查 canRecord
@@ -558,6 +609,7 @@ export async function startRecording(): Promise<void> {
       const recStatus = await recorder.getStatusAsync();
       if (recStatus.isRecording) {
         const metering = (recStatus as any).metering ?? -160;
+        if (Number.isFinite((recStatus as any).metering)) _meteringAvailable = true;
         _currentMetering = metering;
         if (metering > _maxVolume) _maxVolume = metering;
 
@@ -598,6 +650,7 @@ export function evaluateRecording(_originalText: string, _userText?: string): {
 }
 
 export async function forceStopRecording(): Promise<void> {
+  recordingGeneration++;
   await safeStopAndUnload();
   resetVolumeTracking();
 }
@@ -609,6 +662,15 @@ export async function stopRecording(): Promise<string | null> {
   if (_autoStopTimer) {
     clearTimeout(_autoStopTimer);
     _autoStopTimer = null;
+  }
+  if (nativePcmActive) {
+    nativePcmActive = false;
+    if (_meteringTimer) { clearInterval(_meteringTimer); _meteringTimer = null; }
+    const result = await getAndroidPcmRecorder()!.stop(false);
+    if (result.sampleRate !== 16000 || result.channels !== 1 || result.bitsPerSample !== 16 || !result.uri) {
+      throw new Error('AUDIO_DATA_INVALID: PCM 录音格式不符');
+    }
+    return result.uri;
   }
   if (!recorder) return null;
 
@@ -685,7 +747,7 @@ export async function stopRecordingWithVolume(stage: 'word' | 'sentence' = 'word
       `[recordingService] ⚠️ 录音太短 (${duration}ms < ${minDuration}ms)，静默清理`
     );
     await safeStopAndUnload();
-    return { uri: null, maxVolume: volume, tooShort: true, meteringAvailable: volume > -159 };
+    return { uri: null, maxVolume: volume, tooShort: true, meteringAvailable: _meteringAvailable };
   }
 
   const uri = await stopRecording();
@@ -706,7 +768,7 @@ export async function stopRecordingWithVolume(stage: 'word' | 'sentence' = 'word
   // 因为某些 Android 设备上 expo-av metering 可能完全不准确，
   // 用户明明说话了但 dBFS 值始终为 -160（未触发）
   // 而文件确实录到了声音
-  const meteringAvailable = Number.isFinite(volume) && volume > -159;
+  const meteringAvailable = _meteringAvailable;
   if (!meteringAvailable) console.warn('[recordingService] ⚠️ metering 不可用，交由评测服务判断音频');
 
   // ★ 诊断：检查文件有效性（3GP 文件最小约 400 bytes，AMR 数据至少几十 bytes）

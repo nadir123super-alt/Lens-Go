@@ -1,0 +1,6 @@
+{
+  "name": "lensgo-pcm-recorder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android PCM microphone recorder for Lens Go reading assessment"
+}

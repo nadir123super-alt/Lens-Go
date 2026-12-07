@@ -32,6 +32,7 @@ import { useGlobalSpeech } from '@/hooks/useGlobalSpeech';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -69,6 +70,7 @@ import {
 import edgeTtsService from '@/services/edgeTtsService';
 import { newCatEventId, recordCatActivity } from '@/services/catAssetService';
 import { recordLearningActivity } from '@/services/studyStatsService';
+import { deleteAndroidPracticePcm } from '@/services/androidPcmRecorder';
 import { sanitizeSentence } from '@/services/textCleaner';
 import { destroyTTS, initTTS, stopTTS } from '@/services/ttsService';
 
@@ -254,6 +256,11 @@ export default function PracticeScreen() {
 
   // 网络错误重试
   const [lastAudioUri, setLastAudioUri] = useState<string | null>(null);
+  const lastAudioUriRef = useRef<string | null>(null);
+  lastAudioUriRef.current = lastAudioUri;
+  const assessmentEpochRef = useRef(0);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const [lastTargetText, setLastTargetText] = useState<string | null>(null);
   const [assessmentMessage, setAssessmentMessage] = useState('评测服务暂不可用，请稍后重试');
   const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
@@ -309,13 +316,40 @@ export default function PracticeScreen() {
     useCallback(() => {
       // 页面获得焦点时不需要做任何事
       return () => {
+        assessmentEpochRef.current++;
+        void deleteAndroidPracticePcm(lastAudioUriRef.current);
+        setLastAudioUri(null);
+        setLastTargetText(null);
+        setAutoStopCallback(null);
+        if (phaseRef.current === 'recording' || phaseRef.current === 'scoring' || phaseRef.current === 'network_error') setPhase('ready');
         // 页面失去焦点时（blur）停止音频
         console.log('[practice] 🚫 页面失去焦点，停止所有音频播放');
         stopGlobalSpeech();
         stopTTS();
+        void forceStopRecording();
       };
     }, [stopGlobalSpeech])
   );
+
+  useEffect(() => () => { void deleteAndroidPracticePcm(lastAudioUri); }, [lastAudioUri]);
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') return;
+      assessmentEpochRef.current++;
+      void deleteAndroidPracticePcm(lastAudioUriRef.current);
+      setLastAudioUri(null);
+      setLastTargetText(null);
+      setAutoStopCallback(null);
+      if (phaseRef.current === 'recording' || phaseRef.current === 'scoring' || phaseRef.current === 'network_error') setPhase('ready');
+      void forceStopRecording();
+      stopGlobalSpeech();
+      stopTTS();
+      if (autoTimerRef.current) { clearTimeout(autoTimerRef.current); autoTimerRef.current = null; }
+      if (session?.scores.length) savePendingScores(session.scores);
+    });
+    return () => listener.remove();
+  }, [stopGlobalSpeech, session]);
 
   // ===== 脉冲动画（评分中） =====
   useEffect(() => {
@@ -625,6 +659,7 @@ export default function PracticeScreen() {
 
   const performScoring = async (uri: string, targetText: string, _keepPhase: Phase) => {
     if (scoringInFlightRef.current) return;
+    const assessmentEpoch = assessmentEpochRef.current;
     scoringInFlightRef.current = true;
     setPhase('scoring');
     setScore(0);
@@ -637,8 +672,13 @@ export default function PracticeScreen() {
       const { score: resultScore, isEmpty, retried, source, valid, contentFeedback, detail } = await evaluateSpeechWithRetry(
         uri, targetText, currentTask, 1
       );
+      if (assessmentEpoch !== assessmentEpochRef.current) {
+        void deleteAndroidPracticePcm(uri);
+        return;
+      }
 
       if (isEmpty) {
+        void deleteAndroidPracticePcm(uri);
         // 所有重试都返回空结果 → 显示温和提示，保持页面状态
         console.warn('[practice] ⚠️ 所有评测尝试均返回空结果，显示温和提示');
         setScore(0);
@@ -688,6 +728,8 @@ export default function PracticeScreen() {
       }
       
       setSession(updatedSession);
+      void deleteAndroidPracticePcm(uri);
+      setLastAudioUri(null);
 
       if (currentTask === 'word') {
         setWordScoreLabel(resultScore);
@@ -708,7 +750,12 @@ export default function PracticeScreen() {
 
       setPhase('result_next');
     } catch (err: any) {
+      if (assessmentEpoch !== assessmentEpochRef.current) {
+        void deleteAndroidPracticePcm(uri);
+        return;
+      }
       if (err?.message === 'EMPTY_AUDIO') {
+        void deleteAndroidPracticePcm(uri);
         setScore(0);
         setPhase('empty_audio_toast');
         setTimeout(() => {
@@ -750,6 +797,7 @@ export default function PracticeScreen() {
   };
   
   const processRecordingEnd = async () => {
+    const assessmentEpoch = assessmentEpochRef.current;
     let uri: string | null = null;
     let maxVolume: number = VOLUME_THRESHOLD_DB;
     let tooShort: boolean = false;
@@ -763,6 +811,10 @@ export default function PracticeScreen() {
         await forceStopRecording();
       } catch {}
       setPhase('ready');
+      return;
+    }
+    if (assessmentEpoch !== assessmentEpochRef.current) {
+      void deleteAndroidPracticePcm(uri);
       return;
     }
     const word = getCurrentWord(session!);
@@ -819,6 +871,8 @@ export default function PracticeScreen() {
     const { updatedSession, action } = recordContentOnlyStage(session, currentTask);
     setSession(updatedSession);
     setContentOnlyReady(false);
+    setLastAudioUri(null);
+    setLastTargetText(null);
     if (currentTask === 'word') {
       switchToSentence(updatedSession);
     } else if (action === 'session_complete') {

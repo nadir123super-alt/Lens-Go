@@ -63,6 +63,7 @@ app-example
 # Local UI backups and generated preview exports
 /.local-ui-backups/
 /dist-ui-preview/
+/.codex-pcm-export/
 /supabase/.temp/
 
 # Python interpreter caches

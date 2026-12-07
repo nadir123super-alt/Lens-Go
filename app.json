@@ -53,7 +53,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": "1.1.0",
+    "runtimeVersion": "1.2.0",
     "updates": {
       "enabled": true,
       "url": "https://u.expo.dev/70d63b6c-b3ed-4030-8813-ef8fed5daa48",
